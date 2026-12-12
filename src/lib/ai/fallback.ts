@@ -61,16 +61,29 @@ export function answerFromArchives(ctx: AskContext): AskResult {
         source: "modele",
       };
     }
-    let matched = eventHits.map((h) => byId.get(h.item.id)).filter((e): e is Event => Boolean(e));
+    const discipline = detectDiscipline(q);
+    // Discipline citée : on part de toutes les fiches événement, filtrées strictement sur cette discipline.
+    let matched = discipline ? [...ctx.events] : eventHits.map((h) => byId.get(h.item.id)).filter((e): e is Event => Boolean(e));
+    if (discipline) matched = matched.filter((e) => e.category === discipline);
     if (year) matched = matched.filter((e) => e.startDate.startsWith(year));
+    matched.sort((a, b) => a.startDate.localeCompare(b.startDate));
     const counted = matched.filter((e) => e.actualAttendees !== null || e.endDate >= ctx.today);
     if (!counted.length) return { answer: NO_RESULT, citations: [], source: "modele" };
     const past = counted.filter((e) => e.actualAttendees !== null);
     const total = past.reduce((s, e) => s + (e.actualAttendees ?? 0), 0);
     const detail = counted.map((e, i) => `• ${e.title} : ${attendanceOf(e, ctx.today)} [${i + 1}]`);
+    const n = counted.length;
+    const scope = `${discipline ? ` (${CATEGORY_LABELS[discipline].toLowerCase()})` : ""}${year ? ` en ${year}` : ""}`;
+    const upcomingCount = n - past.length;
+    const head = past.length
+      ? `Au total, ${formatNumber(total)} participants sur ${n} événement${n > 1 ? "s" : ""}${scope}${upcomingCount ? `, dont ${upcomingCount} à venir (participants attendus)` : ""}`
+      : `${n} événement${n > 1 ? "s" : ""}${scope}, participants attendus`;
     return {
-      answer: `${past.length ? `Au total, ${formatNumber(total)} participants sur ${past.length} événement${past.length > 1 ? "s" : ""}${year ? ` en ${year}` : ""}` : "Participants attendus"}${past.length < counted.length ? ` ; ${counted.length - past.length} événement${counted.length - past.length > 1 ? "s" : ""} à venir` : ""} :\n${detail.join("\n")}`,
-      citations: counted.map((e) => toCitation(eventHits.find((h) => h.item.id === e.id) as SearchHit)),
+      answer: `${head} :\n${detail.join("\n")}`,
+      citations: counted.map((e) => {
+        const hit = eventHits.find((h) => h.item.id === e.id);
+        return hit ? toCitation(hit) : eventCitation(e);
+      }),
       source: "modele",
     };
   }
@@ -93,6 +106,24 @@ export function answerFromArchives(ctx: AskContext): AskResult {
         source: "modele",
       };
     }
+  }
+
+  // « Quels événements … à la Médiathèque ? » : uniquement les fiches événement de ce lieu.
+  const space = detectVenue(q);
+  if (space && /evenement|programmation|spectacle|activite|rendez-vous/.test(q) && !/convention|document|contrat/.test(q)) {
+    const past = /ont eu lieu|a eu lieu|ont eu|passe|passes|deroule/.test(q);
+    const list = ctx.events
+      .filter((e) => e.space === space && (!year || e.startDate.startsWith(year)) && (!past || e.endDate < ctx.today || (e.endDate <= ctx.today && e.actualAttendees !== null)))
+      .sort((a, b) => b.startDate.localeCompare(a.startDate));
+    const label = SPACES[space].label;
+    if (!list.length) return { answer: `Aucun événement${past ? " passé" : ""} n'est archivé pour l'espace ${label}${year ? ` en ${year}` : ""}.`, citations: [], source: "modele" };
+    return {
+      answer: `${list.length} événement${list.length > 1 ? "s" : ""}${past ? (list.length > 1 ? " ont eu lieu" : " a eu lieu") : ""} à l'espace ${label}${year ? ` en ${year}` : ""} :\n${list
+        .map((e, i) => `• ${formatDate(e.startDate)} — ${e.title} (${CATEGORY_LABELS[e.category].toLowerCase()}) [${i + 1}]`)
+        .join("\n")}`,
+      citations: list.map(eventCitation),
+      source: "modele",
+    };
   }
 
   if (!ctx.hits.length) return { answer: NO_RESULT, citations: [], source: "modele" };
@@ -148,6 +179,41 @@ export function namedEvents(question: string, events: Event[]): Event[] {
   const best = Math.max(0, ...scored.map((s) => s.score));
   if (!best) return [];
   return scored.filter((s) => s.score === best).map((s) => s.e).slice(0, 3);
+}
+
+const DISCIPLINE_PATTERNS: [EventCategory, RegExp][] = [
+  ["numerique", /\b(numeriques?|digital|ia|intelligence artificielle|tech|no-code)\b/],
+  ["litterature", /\b(litteratures?|litteraires?|lecture publique)\b/],
+  ["cinema", /\b(cinemas?|cine|cinematographiques?|projections?)\b/],
+  ["education", /\b(education|educati(f|fs|ve|ves)|jeunesse|scolaires?)\b/],
+  ["festival", /\b(festivals?)\b/],
+  ["musique", /\b(musique|musiques|musicaux|musical|musicales|concerts?)\b/],
+  ["arts-visuels", /\b(arts visuels|expositions?|photographie)\b/],
+  ["spectacle", /\b(spectacles?|theatre|danse|cirque)\b/],
+  ["debat-idees", /\b(debats?|idees|conferences?)\b/],
+  ["entrepreneuriat", /\b(entrepreneuriat|entrepreneurial)\b/],
+];
+
+/** Discipline mentionnée dans une question normalisée, s'il n'y en a qu'une. */
+export function detectDiscipline(q: string): EventCategory | null {
+  const found = DISCIPLINE_PATTERNS.filter(([, re]) => re.test(q)).map(([c]) => c);
+  return found.length === 1 ? found[0] : null;
+}
+
+const VENUE_PATTERNS: [IftSpace, RegExp][] = [
+  ["mediatheque", /\bmediatheque\b/],
+  ["scene-jimi-hope", /\b(scene )?jimi hope\b|\bscene\b/],
+  ["auditorium", /\bauditorium\b/],
+  ["jardins", /\bjardins?\b/],
+  ["salle-conference", /\bsalle de conference\b/],
+  ["salle-cours", /\bsalles? de cours\b|\bsalle bleue\b/],
+  ["hors-les-murs", /\bhors les murs\b/],
+];
+
+/** Lieu de l'IFT mentionné dans une question normalisée, s'il n'y en a qu'un. */
+export function detectVenue(q: string): IftSpace | null {
+  const found = VENUE_PATTERNS.filter(([, re]) => re.test(q)).map(([s]) => s);
+  return found.length === 1 ? found[0] : null;
 }
 
 /* Bilan */

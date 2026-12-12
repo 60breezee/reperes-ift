@@ -80,6 +80,52 @@ describe("corrections Mémoire IA (audit V5)", () => {
   });
 });
 
+describe("questions suggérées de la page Recherche", () => {
+  const eventsById = new Map(DEMO_EVENTS.map((e) => [e.id, e]));
+
+  it("« Quelles conventions sont à renouveler ? » liste les conventions à échéance sous 60 jours", () => {
+    const r = ask("Quelles conventions sont à renouveler ?");
+    expect(r.answer).toMatch(/3 conventions arrivent à échéance/);
+    expect(r.citations).toHaveLength(3);
+    expect(r.citations.every((c) => c.type === "communaute")).toBe(true);
+  });
+
+  it("« Quels événements avec le Ciné-Club de Lomé ? » cite les événements du Ciné-Club", () => {
+    const r = ask("Quels événements avec le Ciné-Club de Lomé ?");
+    const eventIds = r.citations.filter((c) => c.type === "evenement").map((c) => c.id);
+    expect(eventIds.length).toBeGreaterThan(0);
+    expect(eventIds.every((id) => eventsById.get(id)?.communityIds.includes("com-cine-club"))).toBe(true);
+  });
+
+  it("« Combien de participants aux rencontres numériques en 2026 ? » ne retient que la discipline numérique et un compteur exact", () => {
+    const r = ask("Combien de participants aux rencontres numériques en 2026 ?");
+    expect(r.citations.length).toBeGreaterThan(0);
+    for (const c of r.citations) {
+      const e = eventsById.get(c.id)!;
+      expect(c.type).toBe("evenement");
+      expect(e.category).toBe("numerique");
+      expect(e.startDate.startsWith("2026")).toBe(true);
+    }
+    const listed = r.answer.split("\n").filter((l) => l.startsWith("• ")).length;
+    const announced = Number(r.answer.match(/sur (\d+) événement/)?.[1]);
+    expect(listed).toBe(r.citations.length);
+    expect(announced).toBe(r.citations.length);
+    expect(r.answer).not.toMatch(/littéraire|Cinéma Togolais/);
+  });
+
+  it("« Quels événements ont eu lieu à la Médiathèque ? » ne cite que des événements de la Médiathèque", () => {
+    const r = ask("Quels événements ont eu lieu à la Médiathèque ?");
+    expect(r.citations.length).toBeGreaterThan(0);
+    for (const c of r.citations) {
+      expect(c.type).toBe("evenement");
+      expect(eventsById.get(c.id)?.space).toBe("mediatheque");
+    }
+    expect(r.citations.some((c) => c.type === "document" || c.type === "communaute")).toBe(false);
+    const listed = r.answer.split("\n").filter((l) => l.startsWith("• ")).length;
+    expect(listed).toBe(r.citations.length);
+  });
+});
+
 describe("bilan post-événement", () => {
   it("rédige un bilan prévisionnel au présent ou au futur pour un événement à venir", () => {
     const event = DEMO_EVENTS.find((e) => e.id === "EVT-2026-0143")!;
