@@ -19,7 +19,7 @@ Sans clé, tout fonctionne en **mode démonstration** : données de démonstrati
 
 ```bash
 npm install
-cp .env.example .env.local   # facultatif
+cp .env.example .env.local   # facultatif : clés xAI (Grok), AI Gateway, Groq ou OpenAI, et Notion
 npm run dev
 ```
 

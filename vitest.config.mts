@@ -11,6 +11,6 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/**/*.test.ts"],
-    env: { AI_GATEWAY_API_KEY: "", OPENAI_API_KEY: "", VERCEL_OIDC_TOKEN: "", TZ: "UTC" },
+    env: { AI_GATEWAY_API_KEY: "", OPENAI_API_KEY: "", XAI_API_KEY: "", GROQ_API_KEY: "", VERCEL_OIDC_TOKEN: "", TZ: "UTC" },
   },
 });
