@@ -67,6 +67,7 @@ export const eventSchema = z.object({
   category: eventCategorySchema,
   startDate: isoDate,
   endDate: isoDate,
+  startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Heure attendue au format HH:MM.").nullable().optional(),
   space: iftSpaceSchema,
   venue: z.string().min(2).max(160),
   status: eventStatusSchema,

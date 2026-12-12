@@ -10,7 +10,7 @@ import type { BlockPreview } from "@/lib/notion/blocks";
 import { formatNumber } from "@/lib/text";
 import type { EventReport } from "@/lib/types";
 import type { EventView } from "@/lib/views";
-import { buttonClass, Meta, Status } from "./ui";
+import { buttonClass, Meta, Status, Tag } from "./ui";
 
 type Notice = { id: string; tone: "ok" | "err" | "info"; text: string } | null;
 
@@ -30,7 +30,7 @@ export function ReportSummary({ report }: { report: EventReport }) {
           {report.chiffresCles.slice(0, 6).map((c) => (
             <div key={c.libelle} className="min-w-0 border-b border-line py-2.5 pr-3">
               <dt className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-stone">{c.libelle}</dt>
-              <dd className="font-serif text-[22px] leading-[28px]">{c.valeur}</dd>
+              <dd className="text-[20px] font-bold leading-[28px] text-blue">{c.valeur}</dd>
             </div>
           ))}
         </dl>
@@ -86,7 +86,7 @@ export function EventDrawer({ event, onClose, onUpdate }: { event: EventView | n
     setNotice(null);
     try {
       const data = await post<{ report: EventReport; engine: "ia" | "modele"; warning?: string }>("/api/ai/bilan", { eventId: event.id, save: true });
-      onUpdate({ ...event, report: data.report });
+      onUpdate({ ...event, report: data.report, archive: event.archive.label === "Terminé" ? { label: "Archivé", tone: "ok" } : event.archive });
       setNotice({ tone: "ok", text: data.warning ?? (data.engine === "ia" ? "Bilan généré et enregistré dans la fiche." : "Bilan rédigé à partir des données de la fiche et enregistré.") });
     } catch (error) {
       setNotice({ tone: "err", text: error instanceof Error ? error.message : "Opération impossible." });
@@ -138,14 +138,14 @@ export function EventDrawer({ event, onClose, onUpdate }: { event: EventView | n
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.98, transition: { duration: DUR.ficheOut, ease: EASE_OUT } }}
               transition={{ duration: DUR.fiche, ease: EASE_OUT }}
-              className="pointer-events-auto relative grid h-dvh w-full grid-rows-[200px_1fr] overflow-hidden bg-paper-2 shadow-fiche md:h-[min(640px,calc(100dvh-64px))] md:max-w-[1040px] md:grid-cols-[minmax(0,40%)_1fr] md:grid-rows-1 md:rounded-media"
+              className="pointer-events-auto relative grid h-dvh w-full grid-rows-[200px_1fr] overflow-hidden bg-white shadow-fiche md:h-[min(660px,calc(100dvh-64px))] md:max-w-[1080px] md:grid-cols-[minmax(0,40%)_1fr] md:grid-rows-1 md:rounded-card"
             >
-              <button ref={closeRef} type="button" onClick={onClose} aria-label="Fermer la fiche" className="absolute right-4 top-4 z-10 grid size-[38px] place-items-center rounded-full border border-line-strong bg-paper-2 transition-colors hover:border-ink md:right-5 md:top-[18px]">
-                <X aria-hidden className="size-4" strokeWidth={1.4} />
+              <button ref={closeRef} type="button" onClick={onClose} aria-label="Fermer la fiche" className="absolute right-4 top-4 z-10 grid size-10 place-items-center border border-line bg-white transition-colors hover:border-blue hover:text-blue md:right-5 md:top-[18px]">
+                <X aria-hidden className="size-4" strokeWidth={1.8} />
               </button>
               <motion.div layoutId={`photo-${event.id}`} transition={{ duration: DUR.fiche, ease: EASE_OUT }} className="relative overflow-hidden">
                 <Image src={event.image.src} alt={event.image.alt} fill sizes="(min-width: 768px) 420px, 100vw" className="object-cover photo" />
-                <p className="absolute bottom-3 left-3 rounded-[4px] bg-paper-2/90 px-2 py-0.5 font-mono text-[10px] tracking-[0.04em] text-ink-2">{event.image.illustration ? "Visuel d'illustration" : "© Institut français du Togo"}</p>
+                <p className="absolute bottom-3 left-3 bg-white px-2 py-0.5 font-mono text-[10px] tracking-[0.04em] text-ink-2">{event.image.illustration ? "Visuel d'illustration" : "© Institut français du Togo"}</p>
               </motion.div>
               <motion.div
                 initial={{ opacity: 0 }}
@@ -153,15 +153,17 @@ export function EventDrawer({ event, onClose, onUpdate }: { event: EventView | n
                 exit={{ opacity: 0, transition: { duration: 0.1 } }}
                 className="min-h-0 overflow-y-auto overscroll-contain px-5 pb-8 pt-6 md:px-11 md:py-10"
               >
-                <p className="mono-label pr-12">
-                  {event.cote} · {event.categoryLabel}
+                <p className="flex flex-wrap items-center gap-x-3 gap-y-2 pr-12">
+                  <span className="font-mono text-[12px] font-medium uppercase tracking-[0.06em] text-blue">{event.dateTag.replace(/^(\d+ \S+)/, `$1 ${event.year}`)}</span>
+                  <Tag>{event.categoryLabel}</Tag>
+                  <Status tone={event.archive.tone}>{event.archive.label}</Status>
                 </p>
-                <h2 id="fiche-titre" className="mb-5 mt-2.5 text-balance pr-10 font-serif text-[34px] font-light leading-[38px] tracking-[-0.01em] md:mb-6 md:text-[46px] md:leading-[48px]">
+                <h2 id="fiche-titre" className="mb-5 mt-4 text-balance pr-10 text-[26px] font-bold leading-[33px] tracking-[-0.02em] text-ink md:mb-6 md:text-[32px] md:leading-[40px]">
                   {event.title}
                 </h2>
                 <div className="grid grid-cols-2 border-t border-line sm:grid-cols-3">
-                  <Meta label="Date">{event.dateLabel}</Meta>
-                  <Meta label="Lieu">{event.spaceLabel}</Meta>
+                  <Meta label="Cote">{event.cote}</Meta>
+                  <Meta label="Lieu">{event.venue}</Meta>
                   <Meta label="Participants">{event.actual !== null ? formatNumber(event.actual) : `${formatNumber(event.expected)} attendus`}</Meta>
                   <Meta label="Communauté">{event.communities.length ? event.communities.map((c) => c.name).join(", ") : "IFT seul"}</Meta>
                   <Meta label="Convention">
@@ -172,7 +174,7 @@ export function EventDrawer({ event, onClose, onUpdate }: { event: EventView | n
                   </Meta>
                 </div>
 
-                <h3 className="mb-2 mt-6 font-serif text-[24px] leading-[28px]">Bilan</h3>
+                <h3 className="mb-2 mt-7 text-[17px] font-bold leading-[26px]">Bilan</h3>
                 {event.report ? (
                   <ReportSummary report={event.report} />
                 ) : (

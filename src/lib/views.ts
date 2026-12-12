@@ -1,5 +1,5 @@
 import { eventImage } from "./brand";
-import { formatShortDate } from "./dates";
+import { formatShortDate, todayIso } from "./dates";
 import { CATEGORY_LABELS, EVENT_STATUS, SPACES, type Tone } from "./labels";
 import type { Community, ConventionStatus, DocumentRecord, Event, EventReport } from "./types";
 
@@ -25,6 +25,12 @@ export interface EventView {
   startDate: string;
   endDate: string;
   dateLabel: string;
+  /** Étiquette de date structurée : « 19 DÉC · 15:00 ». */
+  dateTag: string;
+  startTime: string | null;
+  month: string;
+  /** Statut d'archive affiché sur les cartes. */
+  archive: { label: string; tone: Tone };
   year: number;
   status: Event["status"];
   statusLabel: string;
@@ -47,7 +53,22 @@ export function coteOf(id: string): string {
   return `N° ${id.replace(/^[A-Z]+-/, "")}`;
 }
 
-export function toEventView(event: Event, communities: Community[], documents: DocumentRecord[]): EventView {
+const MONTHS_SHORT = ["JANV", "FÉVR", "MARS", "AVR", "MAI", "JUIN", "JUIL", "AOÛT", "SEPT", "OCT", "NOV", "DÉC"];
+
+export function dateTagOf(startDate: string, startTime?: string | null): string {
+  const day = Number(startDate.slice(8, 10));
+  const month = MONTHS_SHORT[Number(startDate.slice(5, 7)) - 1];
+  return `${day} ${month}${startTime ? ` · ${startTime}` : ""}`;
+}
+
+export function archiveStatusOf(event: Pick<Event, "status" | "startDate" | "endDate" | "report">, today: string): { label: string; tone: Tone } {
+  if (event.status === "annule") return { label: "Annulé", tone: "err" };
+  if (event.status === "a-valider") return { label: "À valider", tone: "warn" };
+  if (event.endDate >= today) return { label: event.startDate <= today ? "Aujourd'hui" : "À venir", tone: "info" };
+  return event.report ? { label: "Archivé", tone: "ok" } : { label: "Terminé", tone: "neutral" };
+}
+
+export function toEventView(event: Event, communities: Community[], documents: DocumentRecord[], today: string = todayIso()): EventView {
   const partners = event.communityIds
     .map((id) => communities.find((c) => c.id === id))
     .filter((c): c is Community => Boolean(c));
@@ -71,6 +92,10 @@ export function toEventView(event: Event, communities: Community[], documents: D
     startDate: event.startDate,
     endDate: event.endDate,
     dateLabel: `${formatShortDate(event.startDate)} ${event.startDate.slice(0, 4)}`,
+    dateTag: dateTagOf(event.startDate, event.startTime),
+    startTime: event.startTime ?? null,
+    month: event.startDate.slice(0, 7),
+    archive: archiveStatusOf(event, today),
     year: Number(event.startDate.slice(0, 4)),
     status: event.status,
     statusLabel: EVENT_STATUS[event.status].label,
@@ -89,8 +114,8 @@ export function toEventView(event: Event, communities: Community[], documents: D
   };
 }
 
-export function toEventViews(events: Event[], communities: Community[], documents: DocumentRecord[]): EventView[] {
-  return events.map((e) => toEventView(e, communities, documents));
+export function toEventViews(events: Event[], communities: Community[], documents: DocumentRecord[], today: string = todayIso()): EventView[] {
+  return events.map((e) => toEventView(e, communities, documents, today));
 }
 
 /** Statistiques d'un lieu pour le cartel du carrousel. */

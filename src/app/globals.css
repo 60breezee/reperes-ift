@@ -2,34 +2,35 @@
 
 /*
  * ─────────────────────────────────────────────────────────────
- *  Jetons de couleur — charte « Museum Archive »
- *  Remplacer ce bloc suffit à appliquer la charte officielle de l'IFT.
- *  Papier clair, encre, pierre, une seule touche de bleu.
- *  Aucun dégradé, aucun mode sombre.
+ *  Jetons de couleur — charte Institut français (2022)
+ *  Remplacer ce bloc suffit à appliquer une autre charte.
+ *  Blanc pur, bandes gris très pâle, un seul bleu institutionnel.
+ *  La couleur vient des photographies. Aucun dégradé, aucun mode sombre.
  * ─────────────────────────────────────────────────────────────
  */
 :root {
-  --paper: #f6f3ec;        /* fond de page */
-  --paper-2: #fbf9f5;      /* cartels, fiche, popover */
-  --surface: #efeae0;      /* bandes (Notion, encarts) */
-  --line: #ddd6c8;         /* filets 1px */
-  --line-strong: #cfc7b8;
-  --ink: #161513;          /* texte principal — 16,47:1 */
-  --ink-2: #3d3a35;        /* texte courant — 10,22:1 */
-  --stone: #666159;        /* méta, légendes — 5,54:1 */
-  --stone-2: #757064;      /* grands chiffres inactifs uniquement */
-  --blue: #3558a2;         /* bleu officiel Institut français (charte 2022) : actions, export Notion, année en cours */
+  --paper: #ffffff;        /* fond de page */
+  --paper-2: #ffffff;      /* cartes, fiche, popover */
+  --surface: #f4f5f9;      /* bandes alternées */
+  --line: #e5e7eb;         /* filets 1px */
+  --line-strong: #d1d5db;
+  --ink: #111827;          /* texte principal — 17,7:1 */
+  --ink-2: #4b5563;        /* texte secondaire — 7,6:1 */
+  --stone: #6b7280;        /* méta, légendes — 4,8:1 */
+  --stone-2: #9ca3af;      /* décor uniquement */
+  --blue: #3558a2;         /* bleu officiel Institut français : logo, boutons, titres, motif */
   --blue-hover: #2a4785;
-  --ok: #2f6b45;
+  --blue-soft: #eef2fa;    /* fond des étiquettes de discipline */
+  --ok: #1f6b45;
   --warn: #8a5a12;
-  --err: #9b2c1f;
-  --scrim: rgb(22 21 19 / 0.32);
+  --err: #b42318;
+  --scrim: rgb(17 24 39 / 0.45);
 
-  --radius-media: 14px;
-  --radius-card: 10px;
-  --radius-pill: 999px;
-  --shadow-pop: 0 1px 2px rgb(22 21 19 / 0.04), 0 24px 48px -24px rgb(22 21 19 / 0.22);
-  --shadow-fiche: 0 40px 80px -30px rgb(22 21 19 / 0.45);
+  --radius-media: 2px;
+  --radius-card: 2px;
+  --radius-pill: 2px;
+  --shadow-pop: 0 1px 2px rgb(17 24 39 / 0.04), 0 16px 40px -16px rgb(17 24 39 / 0.18);
+  --shadow-fiche: 0 24px 64px -24px rgb(17 24 39 / 0.35);
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -55,6 +56,7 @@
   --color-stone-2: var(--stone-2);
   --color-blue: var(--blue);
   --color-blue-hover: var(--blue-hover);
+  --color-blue-soft: var(--blue-soft);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-err: var(--err);
@@ -64,8 +66,8 @@
   --shadow-pop: var(--shadow-pop);
   --shadow-fiche: var(--shadow-fiche);
   --ease-out: var(--ease-out);
-  --font-sans: var(--font-geist);
-  --font-serif: var(--font-cormorant);
+  --font-sans: var(--font-jakarta);
+  --font-sans: var(--font-jakarta);
   --font-mono: var(--font-geist-mono);
   --spacing-gutter: var(--gutter);
 }
@@ -79,9 +81,9 @@ html {
 }
 
 body {
-  font-family: var(--font-sans), system-ui, sans-serif;
+  font-family: var(--font-jakarta), system-ui, sans-serif;
   font-size: 15px;
-  line-height: 24px;
+  line-height: 25px;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -95,19 +97,19 @@ body {
   outline-offset: 3px;
 }
 
-/* Étiquette « cartel » : cotes, dates, rubriques. */
+/* Étiquette technique : dates, cotes, rubriques. */
 .mono-label {
   font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 11.5px;
+  font-size: 11px;
   line-height: 16px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--stone);
 }
 
 /* Photographies : traitement unifié de la collection. */
 .photo {
-  filter: saturate(0.92) sepia(0.04);
+  filter: none;
 }
 
 /* Lien souligné qui se trace au survol (navigation). */
@@ -120,7 +122,7 @@ body {
   inset-inline: 0;
   bottom: 0;
   height: 1px;
-  background: var(--ink);
+  background: var(--blue);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 300ms var(--ease-out);
@@ -148,7 +150,7 @@ body {
 }
 .field:focus {
   outline: none;
-  border-bottom-color: var(--ink);
+  border-bottom-color: var(--blue);
 }
 .field::placeholder {
   color: var(--stone);
@@ -158,7 +160,7 @@ textarea.field {
   padding: 12px 14px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-card);
-  background: var(--paper-2);
+  background: #fff;
   line-height: 22px;
 }
 textarea.field:focus {
@@ -189,4 +191,10 @@ select.field {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
+}
+
+/* Motif géométrique discret : trame de points bleus (SVG, sans dégradé). */
+.dot-motif {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9'%3E%3Ccircle cx='1.5' cy='1.5' r='1.5' fill='%233558A2'/%3E%3C/svg%3E");
+  background-size: 9px 9px;
 }

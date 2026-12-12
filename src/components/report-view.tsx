@@ -10,12 +10,12 @@ const SECTIONS: [keyof EventReport, string][] = [
 export function ReportView({ report }: { report: EventReport }) {
   return (
     <div className="flex flex-col gap-8">
-      <p className="max-w-[68ch] font-serif text-[21px] leading-[30px] text-ink">{report.syntheseExecutive}</p>
+      <p className="max-w-[68ch] text-[17px] leading-[28px] text-ink">{report.syntheseExecutive}</p>
       <dl className="grid grid-cols-2 border-t border-line md:grid-cols-3">
         {report.chiffresCles.map((k) => (
           <div key={k.libelle} className="min-w-0 border-b border-line py-3 pr-4">
             <dt className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-stone">{k.libelle}</dt>
-            <dd className="mt-1 font-serif text-[26px] leading-[30px] tabular-nums">{k.valeur}</dd>
+            <dd className="mt-1 text-[19px] font-bold leading-[28px] tabular-nums">{k.valeur}</dd>
           </div>
         ))}
       </dl>

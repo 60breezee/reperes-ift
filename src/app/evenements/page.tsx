@@ -7,13 +7,14 @@ import type { EventCategory, EventStatus, IftSpace } from "@/lib/types";
 import { toEventViews } from "@/lib/views";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Archives" };
+export const metadata = { title: "Agenda & archives" };
 
 const pick = <T extends string>(value: string | undefined, allowed: Record<T, unknown>): T | "" => (value && value in allowed ? (value as T) : "");
 
 export default async function EventsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const raw = Object.fromEntries(Object.entries(await searchParams).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]));
   const repo = await getRepository();
+  const today = todayIso();
   const [events, communities, documents] = await Promise.all([repo.listEvents({ sort: "date-desc" }), repo.listCommunities(), repo.listDocuments()]);
   const initial: Partial<ArchiveFilters> = {
     space: pick<IftSpace>(raw.espace ?? raw.space, SPACES),
@@ -22,18 +23,19 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
     year: /^\d{4}$/.test(raw.annee ?? raw.year ?? "") ? (raw.annee ?? raw.year)! : "",
     community: communities.some((c) => c.id === (raw.communaute ?? raw.communityId)) ? (raw.communaute ?? raw.communityId)! : "",
     q: (raw.q ?? "").slice(0, 120),
-    view: raw.vue === "calendrier" ? "calendrier" : "liste",
+    month: /^\d{4}-(0[1-9]|1[0-2])$/.test(raw.mois ?? "") ? raw.mois! : "",
+    view: raw.vue === "calendrier" || raw.vue === "liste" ? raw.vue : "cartes",
   };
   return (
     <Page>
       <PageIntro
-        eyebrow={`Archives · ${events.length} fiches`}
-        title={<>Catalogue <em className="font-normal italic">raisonné</em></>}
-        lead="Toutes les fiches de l’IFT, par lieu, année, pôle, statut et communauté. Ouvrez une fiche pour lire son bilan, le générer ou l’exporter vers Notion."
+        eyebrow={`Agenda & archives · ${events.length} événements`}
+        title="Tous les événements de l’IFT"
+        lead="À venir, terminés ou archivés : filtrez par lieu, discipline, année ou communauté. Ouvrez une fiche pour lire son bilan, le générer ou l’exporter vers Notion."
       />
       <ArchiveExplorer
-        events={toEventViews(events, communities, documents)}
-        today={todayIso()}
+        events={toEventViews(events, communities, documents, today)}
+        today={today}
         variant="full"
         communities={communities.map((c) => ({ id: c.id, name: c.name }))}
         initialFilters={initial}

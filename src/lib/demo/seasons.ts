@@ -17,5 +17,5 @@ export const SEASONS: Season[] = [
   { year: 2023, events: 187, highlight: "Programme jeunesse", detail: "Ateliers à la médiathèque" },
   { year: 2024, events: 194, highlight: "Jardins en plein air", detail: "Projections et concerts" },
   { year: 2025, events: 201, highlight: "Communautés tech", detail: "Ateliers numériques réguliers" },
-  { year: 2026, events: 206, highlight: "Hackathon IFT", detail: "Notion Fest × Tech Meetup" },
+  { year: 2026, events: 206, highlight: "Hackathon IFT", detail: "Tech Meet Up et intelligence artificielle" },
 ];

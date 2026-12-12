@@ -185,7 +185,7 @@ Participants : direction de l'IFT, service culturel, médiathèque, service tech
 
 Décisions :
 - Maintien du concert de fin d'année dans les jardins le 20 décembre 2026.
-- Accueil du Notion Fest × Tech Meetup sur la scène Jimi Hope le 19 décembre 2026.
+- Accueil du TECH MEET UP « Innover avec l'Intelligence Artificielle » sur la scène Jimi Hope le 19 décembre 2026.
 
 Actions de l'IFT :
 - Relancer l'Université de Lomé pour le renouvellement de la convention avant le 15 janvier 2027.
@@ -197,12 +197,12 @@ Points de vigilance :
   },
   {
     id: "DOC-2026-034",
-    title: "Fiche technique — Notion Fest × Tech Meetup",
+    title: "Fiche technique — TECH MEET UP « Innover avec l'Intelligence Artificielle »",
     type: "fiche",
     eventId: "EVT-2026-0143",
     communityId: "com-notion-togo",
     date: "2026-12-08",
-    rawText: `FICHE TECHNIQUE — Notion Fest × Tech Meetup, 19 décembre 2026
+    rawText: `FICHE TECHNIQUE — TECH MEET UP « Innover avec l'Intelligence Artificielle », 19 décembre 2026
 
 Espaces : scène Jimi Hope (plénière), salle de conférence (ateliers).
 Jauge : 400 personnes.

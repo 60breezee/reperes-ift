@@ -49,7 +49,7 @@ describe("jeu de démonstration", () => {
 describe("filtres des événements", () => {
   it("filtre par espace, catégorie, statut et communauté", async () => {
     expect((await repo.listEvents({ space: "mediatheque" })).every((e) => e.space === "mediatheque")).toBe(true);
-    expect((await repo.listEvents({ category: "cinema" })).map((e) => e.id)).toEqual(["EVT-2026-0141", "EVT-2026-0034"]);
+    expect((await repo.listEvents({ category: "cinema" })).map((e) => e.id)).toEqual(["EVT-2026-0146", "EVT-2026-0141", "EVT-2026-0034"]);
     expect((await repo.listEvents({ status: "annule" })).length).toBe(1);
     const lpt = await repo.listEvents({ communityId: "com-lpt" });
     expect(lpt.length).toBeGreaterThanOrEqual(3);
@@ -58,9 +58,16 @@ describe("filtres des événements", () => {
 
   it("filtre par période (chevauchement) et par année", async () => {
     const dec = await repo.listEvents({ from: "2026-12-10", to: "2026-12-31", sort: "date-asc" });
-    expect(dec[0].id).toBe("EVT-2026-0136"); // festival du 1er au 12 décembre
+    expect(dec.map((e) => e.id)).toContain("EVT-2026-0136"); // Festival Instant Togo, 12 décembre
     expect(dec.every((e) => e.endDate >= "2026-12-10" && e.startDate <= "2026-12-31")).toBe(true);
     expect((await repo.listEvents({ year: 2027 })).map((e) => e.id)).toEqual(["EVT-2027-0004"]);
+  });
+
+  it("contient les rendez-vous réels de l'agenda de décembre 2026, avec leur heure", async () => {
+    const tech = await repo.getEvent("tech-meet-up-innover-avec-l-intelligence-artificielle");
+    expect(tech).toMatchObject({ startDate: "2026-12-19", startTime: "15:00" });
+    expect(await repo.getEvent("rencontre-litteraire-avec-deotanta-daona")).toMatchObject({ startTime: "15:00", space: "mediatheque" });
+    expect(await repo.getEvent("cine-intouchables")).toMatchObject({ startDate: "2026-12-19", startTime: "19:00" });
   });
 
   it("recherche sans tenir compte des accents ni de la casse", async () => {

@@ -38,16 +38,16 @@ export function NotionBand({ bases, live, lastSync }: { bases: NotionBase[]; liv
   }
 
   return (
-    <section id="notion" aria-labelledby="notion-titre" className="mx-gutter mt-24 grid scroll-mt-6 gap-8 rounded-media bg-surface px-6 py-8 md:mt-[110px] md:px-12 md:py-11 xl:grid-cols-[350px_minmax(0,1fr)_auto] xl:items-center xl:gap-12">
+    <section id="notion" aria-labelledby="notion-titre" className="grid scroll-mt-24 gap-8 border border-line bg-white px-6 py-8 md:px-10 md:py-10 xl:grid-cols-[330px_minmax(0,1fr)_auto] xl:items-center xl:gap-12">
       <div className="min-w-0">
         <p className="mono-label">Connecteur</p>
-        <h2 id="notion-titre" className="mt-2 font-serif text-[38px] font-light leading-[42px] md:text-[44px] md:leading-[46px]">Notion, en miroir</h2>
+        <h2 id="notion-titre" className="mt-2 text-[28px] font-bold leading-[36px] tracking-[-0.02em] text-ink md:text-[32px] md:leading-[40px]">Notion, en miroir</h2>
         <p role="status" aria-live="polite" className={`mt-2 text-[14px] leading-[21px] ${state === "error" ? "text-err" : "text-stone"}`}>{line}</p>
       </div>
-      <dl className="grid grid-cols-2 border-line-strong md:grid-cols-4 md:border-l">
+      <dl className="grid grid-cols-2 border-line md:grid-cols-4 md:border-l">
         {bases.map((b, i) => (
-          <div key={b.label} className={`min-w-0 border-line-strong px-0 py-3 md:border-r md:px-6 md:py-1 ${i % 2 ? "border-l pl-5 md:pl-6" : ""} ${i > 1 ? "border-t md:border-t-0" : ""}`}>
-            <dd className="font-serif text-[40px] font-light leading-[44px]">{formatNumber(b.count)}</dd>
+          <div key={b.label} className={`min-w-0 border-line px-0 py-3 md:border-r md:px-6 md:py-1 ${i % 2 ? "border-l pl-5 md:pl-6" : ""} ${i > 1 ? "border-t md:border-t-0" : ""}`}>
+            <dd className="text-[34px] font-bold leading-[42px] tracking-[-0.02em] text-blue">{formatNumber(b.count)}</dd>
             <dt className="text-[13px] text-ink-2">{b.label}</dt>
             <dd className={`mt-1 font-mono text-[11px] uppercase tracking-[0.06em] ${state === "run" ? "text-stone" : state === "error" ? "text-err" : live ? "text-ok" : "text-warn"}`}>
               {state === "run" ? "En cours…" : state === "error" ? "Échec" : live ? "À jour" : "Démo"}
@@ -56,7 +56,7 @@ export function NotionBand({ bases, live, lastSync }: { bases: NotionBase[]; liv
         ))}
       </dl>
       <div className="flex flex-col items-start gap-3">
-        <button type="button" onClick={sync} disabled={state === "run"} className={buttonClass.ink}>
+        <button type="button" onClick={sync} disabled={state === "run"} className={buttonClass.primary}>
           <RefreshCw aria-hidden className={`size-4 ${state === "run" ? "spin" : ""}`} strokeWidth={1.4} />
           Synchroniser
         </button>

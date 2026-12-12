@@ -2,13 +2,14 @@ import { CommunitiesGrid, ConventionWatch } from "@/components/communities-grid"
 import { HomeCollection } from "@/components/home/home-collection";
 import { Timeline } from "@/components/home/timeline";
 import { NotionBand } from "@/components/notion-band";
-import { Eyebrow } from "@/components/ui";
+import { Band, SectionHead, buttonClass } from "@/components/ui";
 import { VENUES } from "@/lib/brand";
 import { todayIso } from "@/lib/dates";
 import { SEASONS } from "@/lib/demo/seasons";
 import { getNotionConfig } from "@/lib/notion/config";
 import { getRepository } from "@/lib/repository";
 import { toEventViews, venueStats } from "@/lib/views";
+import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
@@ -39,33 +40,29 @@ export default async function HomePage() {
 
   return (
     <>
-      <HomeCollection venues={venues} events={toEventViews(events, communities, documents)} today={today} />
+      <HomeCollection venues={venues} events={toEventViews(events, communities, documents, today)} today={today} />
 
-      <section id="communautes" aria-labelledby="communautes-titre" className="scroll-mt-6 px-gutter pt-24 md:pt-[110px]">
-        <Eyebrow>Communautés partenaires</Eyebrow>
-        <h2 id="communautes-titre" className="mt-3.5 font-serif text-[42px] font-light leading-[44px] tracking-[-0.015em] md:text-[56px] md:leading-[56px]">
-          Celles et ceux qui font vivre l’IFT
-        </h2>
-        <p className="mt-3.5 max-w-[520px] text-[16px] text-ink-2">
-          Associations, collectifs et communautés tech qui co-organisent la programmation, avec leurs référents et leurs conventions.
-        </p>
-        <div className="mt-11">
-          <CommunitiesGrid communities={featured} eventCounts={eventCounts} />
-        </div>
-        <div className="mt-10">
+      <Band tone="grey" id="communautes" label="Communautés partenaires">
+        <SectionHead
+          eyebrow="Communautés partenaires"
+          title="Celles et ceux qui font vivre l’IFT"
+          lead="Associations, collectifs et communautés tech qui co-organisent la programmation, avec leurs référents et leurs conventions."
+          aside={<Link href="/communautes" className={buttonClass.secondary}>Toutes les communautés</Link>}
+        />
+        <CommunitiesGrid communities={featured} eventCounts={eventCounts} />
+        <div className="mt-8">
           <ConventionWatch alerts={alerts} />
         </div>
-      </section>
+      </Band>
 
-      <section aria-labelledby="frise-titre" className="px-gutter pt-24 md:pt-[110px]">
-        <Eyebrow>Frise · données d&apos;illustration</Eyebrow>
-        <h2 id="frise-titre" className="mt-3.5 font-serif text-[42px] font-light leading-[44px] tracking-[-0.015em] md:text-[56px] md:leading-[56px]">
-          Huit saisons d’archives
-        </h2>
+      <Band label="Frise des saisons">
+        <SectionHead eyebrow="Frise · données de démonstration" title="Huit saisons d’archives" />
         <Timeline seasons={SEASONS} currentYear={Number(today.slice(0, 4))} />
-      </section>
+      </Band>
 
-      <NotionBand bases={bases} live={Boolean(notion)} lastSync={logs[0]?.timestamp ?? null} />
+      <Band tone="grey" label="Notion">
+        <NotionBand bases={bases} live={Boolean(notion)} lastSync={logs[0]?.timestamp ?? null} />
+      </Band>
     </>
   );
 }

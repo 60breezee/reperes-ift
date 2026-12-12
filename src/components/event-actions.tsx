@@ -64,7 +64,7 @@ export function EventActions({ eventId, hasReport }: { eventId: string; hasRepor
         {status?.text}
       </p>
       {preview ? (
-        <details open className="rounded-card border border-line bg-paper-2">
+        <details open className="rounded-card border border-line bg-surface">
           <summary className="cursor-pointer px-4 py-2.5 text-[13px] font-medium">Aperçu des blocs Notion ({preview.length})</summary>
           <ol className="max-h-80 overflow-y-auto border-t border-line px-4 py-3 font-mono text-xs leading-5 text-ink-2">
             {preview.map((b, i) => (

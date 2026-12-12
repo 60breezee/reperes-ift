@@ -77,26 +77,6 @@ export function MemorySearch() {
 
   return (
     <div ref={rootRef} className="relative">
-      <form
-        role="search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void ask(query);
-        }}
-        className="hidden h-10 w-[272px] items-center gap-2.5 border-b border-line-strong text-stone transition-colors focus-within:border-ink xl:flex 2xl:w-[330px]"
-      >
-        <Search aria-hidden className="size-4 shrink-0" strokeWidth={1.4} />
-        <input
-          ref={inputRef}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onFocus={() => setOpen(true)}
-          placeholder={`Demander à la ${BRAND.memoryName}…`}
-          aria-label={`Demander à la ${BRAND.memoryName}`}
-          className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-stone"
-        />
-        <kbd className="rounded-[4px] border border-line-strong px-1.5 font-mono text-[11px] leading-[18px] text-stone">{mac ? "⌘K" : "Ctrl K"}</kbd>
-      </form>
       <button
         type="button"
         onClick={() => {
@@ -104,9 +84,12 @@ export function MemorySearch() {
           requestAnimationFrame(() => inputRef.current?.focus());
         }}
         aria-label={`Ouvrir la ${BRAND.memoryName}`}
-        className="grid size-10 place-items-center rounded-full border border-line-strong text-ink-2 xl:hidden"
+        aria-haspopup="dialog"
+        className="flex h-10 items-center gap-2.5 whitespace-nowrap border border-line px-3 text-[13px] font-medium text-ink-2 transition-colors hover:border-blue hover:text-blue"
       >
-        <Search aria-hidden className="size-4" strokeWidth={1.4} />
+        <Search aria-hidden className="size-4 shrink-0" strokeWidth={1.6} />
+        <span className="hidden md:inline">{BRAND.memoryName}</span>
+        <kbd className="hidden border border-line px-1.5 font-mono text-[10.5px] leading-[18px] text-stone md:inline">{mac ? "⌘K" : "Ctrl K"}</kbd>
       </button>
 
       <AnimatePresence>
@@ -115,27 +98,28 @@ export function MemorySearch() {
             id="memoire-pop"
             role="dialog"
             aria-label={BRAND.memoryName}
-            initial={{ opacity: 0, scale: 0.98, y: -4 }}
+            initial={{ opacity: 0, scale: 0.98, y: -6 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.98, y: -4, transition: { duration: 0.14 } }}
             transition={{ duration: DUR.pop, ease: EASE_OUT }}
             style={{ transformOrigin: "top right" }}
-            className="fixed inset-x-4 top-[76px] z-40 max-h-[calc(100dvh-96px)] overflow-y-auto rounded-[12px] border border-line bg-paper-2 px-6 py-5 shadow-pop xl:absolute xl:inset-x-auto xl:right-0 xl:top-[52px] xl:w-[520px]"
+            className="fixed inset-x-4 top-[92px] z-40 max-h-[calc(100dvh-110px)] overflow-y-auto rounded-card border border-line bg-white px-6 py-5 shadow-pop md:absolute md:inset-x-auto md:right-0 md:top-[52px] md:w-[540px]"
           >
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 void ask(query);
               }}
-              className="mb-2 flex items-center gap-2.5 border-b border-line-strong xl:hidden"
+              className="mb-4 flex items-center gap-2.5 border-b-2 border-blue"
             >
-              <Search aria-hidden className="size-4 shrink-0 text-stone" strokeWidth={1.4} />
+              <Search aria-hidden className="size-4 shrink-0 text-blue" strokeWidth={1.6} />
               <input
+                ref={inputRef}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Votre question…"
+                placeholder={`Demander à la ${BRAND.memoryName}…`}
                 aria-label={`Demander à la ${BRAND.memoryName}`}
-                className="h-10 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-stone"
+                className="h-11 min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-stone"
               />
             </form>
             {state.status === "idle" ? (
@@ -143,7 +127,7 @@ export function MemorySearch() {
                 <p className="mono-label">{BRAND.memoryName} · questions suggérées</p>
                 <div className="mt-2.5 flex flex-col">
                   {SUGGESTIONS.map((s) => (
-                    <button key={s} type="button" onClick={() => void ask(s)} className="flex items-center justify-between gap-4 border-t border-line py-2.5 text-left font-serif text-[20px] leading-[26px] transition-colors hover:text-blue">
+                    <button key={s} type="button" onClick={() => void ask(s)} className="flex items-center justify-between gap-4 border-t border-line py-2.5 text-left text-[15px] font-medium leading-[22px] transition-colors hover:text-blue">
                       {s}
                       <ArrowRight aria-hidden className="size-4 shrink-0" strokeWidth={1.4} />
                     </button>
@@ -153,7 +137,7 @@ export function MemorySearch() {
             ) : (
               <div aria-live="polite">
                 <p className="mono-label">{BRAND.memoryName}</p>
-                <h2 className="mb-2 mt-2.5 font-serif text-[26px] leading-[30px]">{state.question}</h2>
+                <h2 className="mb-2 mt-2.5 text-[18px] font-bold leading-[26px]">{state.question}</h2>
                 {state.status === "loading" ? <p className="text-[14.5px] text-stone">Recherche dans les archives…</p> : null}
                 {state.status === "error" ? <p role="alert" className="text-[14.5px] text-err">{state.message}</p> : null}
                 {state.status === "done" ? <AnswerBody result={state.result} idPrefix="pop-src" onNavigate={close} compact /> : null}

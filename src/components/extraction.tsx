@@ -48,11 +48,11 @@ function List({ title, items }: { title: string; items: string[] }) {
 export function ExtractionResult({ data }: { data: ExtractionResponse }) {
   const x = data.extracted;
   return (
-    <div className="flex flex-col gap-4 rounded-card border border-line bg-paper-2 p-5 text-[13.5px] leading-[21px]">
+    <div className="flex flex-col gap-4 rounded-card border border-line bg-surface p-5 text-[13.5px] leading-[21px]">
       {data.warning ? <p className="text-warn">{data.warning}</p> : null}
       <p>
         <span className="mono-label block">Objet</span>
-        <span className="font-serif text-[20px] leading-[25px]">{x.objet}</span>
+        <span className="font-sans text-[17px] font-semibold leading-[25px]">{x.objet}</span>
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
         <List title="Parties" items={x.parties.map((p) => `${p.nom} (${p.role})`)} />

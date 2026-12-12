@@ -37,7 +37,7 @@ export default async function CommunityPage({ params }: { params: Promise<{ slug
           <Eyebrow>{community.domain}</Eyebrow>
           <Status tone={partnership.tone}>{partnership.label}</Status>
         </div>
-        <h1 className="mt-3 font-serif text-[46px] font-light leading-[48px] tracking-[-0.015em] md:text-[64px] md:leading-[62px]">{community.name}</h1>
+        <h1 className="mt-3 text-[32px] font-bold leading-[40px] tracking-[-0.02em] md:text-[44px] md:leading-[54px]">{community.name}</h1>
         <p className="mt-5 max-w-[640px] text-[16px] leading-[26px] text-ink-2">{community.description}</p>
         {alert ? (
           <p className={`mt-6 border-l-2 pl-4 text-[14px] leading-[22px] ${alert.severity === "critique" ? "border-err text-err" : "border-warn text-warn"}`}>
@@ -63,10 +63,10 @@ export default async function CommunityPage({ params }: { params: Promise<{ slug
             <ul className="border-t border-line">
               {views.map((e) => (
                 <li key={e.id}>
-                  <Link href={`/evenements/${e.slug}`} className="grid grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-1 border-b border-line py-3.5 transition-colors hover:bg-paper-2 md:grid-cols-[130px_110px_minmax(0,1fr)_auto]">
+                  <Link href={`/evenements/${e.slug}`} className="grid grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-1 border-b border-line py-3.5 transition-colors hover:bg-surface md:grid-cols-[130px_110px_minmax(0,1fr)_auto]">
                     <span className="mono-label">{e.cote}</span>
                     <span className="text-right text-[13.5px] text-stone md:text-left">{e.dateLabel}</span>
-                    <span className="col-span-2 truncate font-serif text-[21px] leading-[26px] md:col-span-1">{e.title}</span>
+                    <span className="col-span-2 truncate font-sans text-[16px] font-semibold leading-[24px] md:col-span-1">{e.title}</span>
                     <span className="text-[13.5px] text-stone">{e.spaceLabel}</span>
                   </Link>
                 </li>
@@ -81,7 +81,7 @@ export default async function CommunityPage({ params }: { params: Promise<{ slug
             <ul className="border-t border-line">
               {documents.map((d) => (
                 <li key={d.id} className="border-b border-line py-3">
-                  <Link href={`/documents#${d.id}`} className="font-serif text-[20px] leading-[24px] hover:text-blue">{d.title}</Link>
+                  <Link href={`/documents#${d.id}`} className="font-sans text-[16px] font-semibold leading-[24px] hover:text-blue">{d.title}</Link>
                   <p className="mt-0.5"><Status>{DOCUMENT_TYPE_LABELS[d.type]}</Status> <span className="text-[13px] text-stone">· {formatDate(d.date)}</span></p>
                 </li>
               ))}

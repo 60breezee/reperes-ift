@@ -40,7 +40,7 @@ export default async function NotionPage() {
     <Page>
       <PageHeader
         eyebrow="Connecteur"
-        title={<>Notion, en <em className="font-normal italic">miroir</em></>}
+        title={<>Notion, en <em className="not-italic text-blue">miroir</em></>}
         description={`Import des fiches depuis la base Événements et export des bilans en blocs Notion. API Notion ${NOTION_VERSION}.`}
         actions={<Badge tone={health.tone}>{health.label}</Badge>}
       />

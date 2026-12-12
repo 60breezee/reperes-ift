@@ -33,7 +33,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
             <Eyebrow>{v.cote} · {v.categoryLabel}</Eyebrow>
             <Status tone={v.statusTone}>{v.statusLabel}</Status>
           </div>
-          <h1 className="mt-3 text-balance font-serif text-[44px] font-light leading-[46px] tracking-[-0.015em] md:text-[64px] md:leading-[62px]">{v.title}</h1>
+          <h1 className="mt-3 text-balance text-[32px] font-bold leading-[40px] tracking-[-0.02em] md:text-[44px] md:leading-[54px]">{v.title}</h1>
           <p className="mt-5 max-w-[620px] text-[16px] leading-[26px] text-ink-2">{event.summary}</p>
           {event.status === "a-valider" ? (
             <p className="mt-6 border-l-2 border-warn pl-4 text-[14px] leading-[22px] text-warn">
@@ -41,7 +41,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
             </p>
           ) : null}
         </div>
-        <div className="relative h-[240px] overflow-hidden rounded-media border border-line sm:h-[300px]">
+        <div className="relative h-[240px] overflow-hidden rounded-card border border-line sm:h-[300px]">
           <Image src={v.image.src} alt={v.image.alt} fill priority sizes="(min-width: 1024px) 460px, 100vw" className={`object-cover photo`} />
         </div>
       </div>
@@ -72,7 +72,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
               <ul className="border-t border-line">
                 {v.documents.map((d) => (
                   <li key={d.id} className="flex items-baseline justify-between gap-3 border-b border-line py-3">
-                    <Link href={`/documents#${d.id}`} className="min-w-0 font-serif text-[20px] leading-[24px] hover:text-blue">{d.title}</Link>
+                    <Link href={`/documents#${d.id}`} className="min-w-0 font-sans text-[16px] font-semibold leading-[24px] hover:text-blue">{d.title}</Link>
                     <Status>{DOCUMENT_TYPE_LABELS[d.type]}</Status>
                   </li>
                 ))}
@@ -91,7 +91,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
               <ul className="border-t border-line">
                 {partners.map((c) => (
                   <li key={c.id} className="border-b border-line py-3">
-                    <Link href={`/communautes/${c.slug}`} className="font-serif text-[22px] leading-[26px] hover:text-blue">{c.name}</Link>
+                    <Link href={`/communautes/${c.slug}`} className="font-sans text-[18px] font-semibold leading-[26px] hover:text-blue">{c.name}</Link>
                     <p className="text-[13px] text-stone">{c.contactName} · {c.domain}</p>
                   </li>
                 ))}

@@ -48,6 +48,8 @@ export interface Event {
   /** Date ISO (AAAA-MM-JJ). */
   startDate: string;
   endDate: string;
+  /** Heure de début (HH:MM, heure de Lomé), si elle est connue. */
+  startTime?: string | null;
   /** Espace IFT principal. */
   space: IftSpace;
   /** Précision libre sur le lieu (salle, configuration, adresse hors les murs). */

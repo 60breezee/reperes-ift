@@ -17,7 +17,7 @@ export default async function CommunitiesPage() {
     <Page>
       <PageIntro
         eyebrow={`Communautés partenaires · ${communities.length}`}
-        title={<>Celles et ceux qui font <em className="font-normal italic">vivre</em> l’IFT</>}
+        title={<>Celles et ceux qui font <em className="not-italic text-blue">vivre</em> l’IFT</>}
         lead="Annuaire des associations, collectifs et communautés qui co-organisent la programmation, avec leurs référents et le suivi de leurs conventions."
       />
       <ConventionWatch alerts={alerts} />
@@ -33,11 +33,11 @@ export default async function CommunitiesPage() {
                   <span className="mono-label truncate">N° {String(i + 1).padStart(2, "0")} · {c.domain}</span>
                   <Status tone={partnership.tone}>{partnership.label}</Status>
                 </span>
-                <span className="mt-2 font-serif text-[30px] leading-[32px] transition-colors group-hover:text-blue">{c.name}</span>
+                <span className="mt-2 text-[19px] font-bold leading-[27px] transition-colors group-hover:text-blue">{c.name}</span>
                 <span className="mt-2 line-clamp-2 text-[14px] leading-[22px] text-ink-2">{c.description}</span>
                 <span className="mt-4 flex flex-wrap items-end gap-x-8 gap-y-3 text-[13px] text-ink-2">
-                  <span><b className="block font-serif text-[26px] font-normal leading-none text-ink">{count}</b>événements co-organisés</span>
-                  {c.memberCount ? <span><b className="block font-serif text-[26px] font-normal leading-none text-ink">{formatNumber(c.memberCount)}</b>membres</span> : null}
+                  <span><b className="block text-[22px] font-bold leading-none text-blue">{count}</b>événements co-organisés</span>
+                  {c.memberCount ? <span><b className="block text-[22px] font-bold leading-none text-blue">{formatNumber(c.memberCount)}</b>membres</span> : null}
                   <span className="pb-0.5">
                     <Status tone={conv.tone}>{conv.label}</Status>
                     <span className="block">{c.conventionEndDate ? `jusqu'au ${formatDate(c.conventionEndDate)}` : "convention"}</span>

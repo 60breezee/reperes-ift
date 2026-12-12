@@ -58,7 +58,7 @@ export function AskPanel({ initialQuestion }: { initialQuestion?: string }) {
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             placeholder="Événements, communautés, conventions…"
-            className="mt-1 h-14 w-full border-b border-line-strong bg-transparent font-serif text-[26px] font-light outline-none transition-colors placeholder:text-stone-2 focus:border-ink"
+            className="mt-1 h-14 w-full border-b border-line-strong bg-transparent text-[20px] font-semibold outline-none transition-colors placeholder:text-stone-2 focus:border-blue"
           />
         </label>
         <button type="submit" disabled={busy || question.trim().length < 3} className={buttonClass.primary}>
@@ -71,7 +71,7 @@ export function AskPanel({ initialQuestion }: { initialQuestion?: string }) {
           <p className="mono-label">Questions suggérées</p>
           <div className="mt-2.5 flex flex-col">
             {SUGGESTIONS.map((s) => (
-              <button key={s} type="button" onClick={() => void ask(s)} className="flex items-center justify-between gap-4 border-t border-line py-3 text-left font-serif text-[22px] leading-[28px] transition-colors last:border-b hover:text-blue">
+              <button key={s} type="button" onClick={() => void ask(s)} className="flex items-center justify-between gap-4 border-t border-line py-3 text-left text-[16px] font-medium leading-[24px] transition-colors last:border-b hover:text-blue">
                 {s}
                 <ArrowRight aria-hidden className="size-4 shrink-0" strokeWidth={1.4} />
               </button>
@@ -86,7 +86,7 @@ export function AskPanel({ initialQuestion }: { initialQuestion?: string }) {
           return (
             <li key={ti} className="border-t border-line pt-5" aria-live={ri === 0 ? "polite" : undefined}>
               <p className="mono-label">{BRAND.memoryName} · question {ti + 1}</p>
-              <h2 className="mb-3 mt-2 font-serif text-[30px] font-light leading-[34px]">{turn.question}</h2>
+              <h2 className="mb-3 mt-2 text-[24px] font-bold leading-[32px] tracking-[-0.02em]">{turn.question}</h2>
               {turn.error ? (
                 <p role="alert" className="text-err">{turn.error}</p>
               ) : turn.result ? (

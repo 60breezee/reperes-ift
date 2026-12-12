@@ -21,7 +21,7 @@ export default async function DocumentsPage() {
     <Page>
       <PageIntro
         eyebrow={`Conventions et documents · ${documents.length}`}
-        title={<>Le registre des <em className="font-normal italic">engagements</em></>}
+        title={<>Le registre des <em className="not-italic text-blue">engagements</em></>}
         lead="Conventions de partenariat, comptes rendus et fiches techniques. Chaque texte peut être analysé pour en extraire parties, engagements, budget et échéances."
       />
       <ConventionWatch alerts={alerts} />
@@ -42,7 +42,7 @@ export default async function DocumentsPage() {
                       <Status tone="neutral">{DOCUMENT_TYPE_LABELS[d.type]}</Status>
                     </span>
                   </div>
-                  <h2 className="mt-2 font-serif text-[26px] leading-[30px]">{d.title}</h2>
+                  <h2 className="mt-2 text-[19px] font-bold leading-[28px]">{d.title}</h2>
                   {community || event ? (
                     <p className="mt-1.5 text-[13.5px] text-stone">
                       {community ? <Link href={`/communautes/${community.slug}`} className="text-ink-2 underline decoration-line-strong underline-offset-4 hover:decoration-ink">{community.name}</Link> : null}
@@ -52,7 +52,7 @@ export default async function DocumentsPage() {
                   ) : null}
                   <details className="mt-3">
                     <summary className="cursor-pointer text-[13.5px] text-ink-2">Lire le texte</summary>
-                    <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap rounded-card bg-paper-2 p-4 font-sans text-[13.5px] leading-[21px] text-ink-2">{d.rawText}</pre>
+                    <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap rounded-card bg-surface p-4 font-sans text-[13.5px] leading-[21px] text-ink-2">{d.rawText}</pre>
                   </details>
                   <div className="mt-4">
                     <ExtractButton documentId={d.id} />
@@ -64,7 +64,7 @@ export default async function DocumentsPage() {
         </section>
         <section id="depot" aria-labelledby="depot-titre" className="min-w-0 scroll-mt-6 xl:sticky xl:top-6 xl:self-start">
           <Eyebrow>Ingestion documentaire</Eyebrow>
-          <h2 id="depot-titre" className="mt-2 font-serif text-[32px] font-light leading-[36px]">Déposer un document</h2>
+          <h2 id="depot-titre" className="mt-2 text-[26px] font-bold leading-[34px] tracking-[-0.02em]">Déposer un document</h2>
           <p className="mb-5 mt-2 text-[14.5px] leading-[23px] text-ink-2">Le texte est analysé puis archivé ; une fiche « À valider » peut être créée automatiquement.</p>
           <IngestionForm />
         </section>
