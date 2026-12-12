@@ -16,6 +16,14 @@ interface ExtractionResponse {
   warning?: string;
 }
 
+const SAMPLE = `Programme — Rencontre littéraire « Voix de femmes du Togo »
+Date : samedi 23 janvier 2027, de 16 h à 18 h 30, à la Médiathèque de l'Institut Français du Togo.
+Organisation : Institut Français du Togo, en partenariat avec le Collectif Plume.
+Lecture croisée de trois autrices togolaises, suivie d'un échange avec le public et d'une séance de dédicaces.
+Public attendu : 60 personnes. Entrée libre dans la limite des places disponibles.
+Budget prévisionnel : 350 000 FCFA (accueil des autrices, sonorisation, collation).
+Le Collectif Plume assure la sélection des textes et la communication auprès de ses membres.`;
+
 async function postExtract(body: Record<string, unknown>): Promise<ExtractionResponse> {
   const res = await fetch("/api/ai/extract", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const data = await res.json();
@@ -27,10 +35,10 @@ function List({ title, items }: { title: string; items: string[] }) {
   if (!items.length) return null;
   return (
     <div>
-      <h4 className="mb-1 text-[13px] font-medium text-fg">{title}</h4>
-      <ul className="list-disc pl-5 text-fg-2">
+      <h4 className="mono-label mb-1.5">{title}</h4>
+      <ul className="flex flex-col gap-1 text-ink-2">
         {items.map((t, i) => (
-          <li key={i}>{t}</li>
+          <li key={i} className="flex gap-2"><span aria-hidden className="text-stone">—</span><span className="min-w-0">{t}</span></li>
         ))}
       </ul>
     </div>
@@ -40,13 +48,13 @@ function List({ title, items }: { title: string; items: string[] }) {
 export function ExtractionResult({ data }: { data: ExtractionResponse }) {
   const x = data.extracted;
   return (
-    <div className="flex flex-col gap-4 rounded-panel border border-line bg-bg p-4 text-[13px]">
+    <div className="flex flex-col gap-4 rounded-card border border-line bg-paper-2 p-5 text-[13.5px] leading-[21px]">
       {data.warning ? <p className="text-warn">{data.warning}</p> : null}
       <p>
-        <span className="font-medium">Objet : </span>
-        {x.objet}
+        <span className="mono-label block">Objet</span>
+        <span className="font-serif text-[20px] leading-[25px]">{x.objet}</span>
       </p>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <List title="Parties" items={x.parties.map((p) => `${p.nom} (${p.role})`)} />
         <List
           title="Dates"
@@ -61,12 +69,12 @@ export function ExtractionResult({ data }: { data: ExtractionResponse }) {
         <List title="Échéances" items={x.echeances.map((e) => `${e.date ?? "sans date"} — ${e.libelle}`)} />
       </div>
       <List title="Points de vigilance" items={x.pointsVigilance} />
-      <p className="border-t border-line pt-3 text-fg-2">
+      <p className="border-t border-line pt-3 text-ink-2">
         Détecté : espace <strong>{data.detection.space ? SPACES[data.detection.space].label : "non identifié"}</strong>, communautés{" "}
         <strong>{data.detection.communities.map((c) => c.name).join(", ") || "aucune"}</strong>.
       </p>
       {data.createdEvent ? (
-        <p className="text-ok">
+        <p className="rounded-card border border-ok/40 px-4 py-3 text-ok">
           Fiche créée en statut « À valider » :{" "}
           <Link href={`/evenements/${data.createdEvent.slug}`} className="font-medium underline">
             {data.createdEvent.title}
@@ -74,8 +82,8 @@ export function ExtractionResult({ data }: { data: ExtractionResponse }) {
         </p>
       ) : null}
       <details>
-        <summary className="cursor-pointer text-muted">Données JSON</summary>
-        <pre className="mt-2 max-h-72 overflow-auto rounded bg-surface p-3 font-mono text-xs">{JSON.stringify(x, null, 2)}</pre>
+        <summary className="cursor-pointer text-stone">Données JSON</summary>
+        <pre className="mt-2 max-h-72 overflow-auto rounded-card bg-surface p-3 font-mono text-[11.5px]">{JSON.stringify(x, null, 2)}</pre>
       </details>
     </div>
   );
@@ -105,25 +113,29 @@ export function IngestionForm() {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 px-5 py-4">
-      <label className="flex flex-col gap-1 text-[13px] text-fg-2">
-        Titre (facultatif)
-        <input value={title} onChange={(e) => setTitle(e.target.value)} className={buttonClass.field} placeholder="Ex. Convention Notion Togo 2027" />
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <label className="flex flex-col gap-1">
+        <span className="mono-label">Titre (facultatif)</span>
+        <input value={title} onChange={(e) => setTitle(e.target.value)} className="field" placeholder="Ex. Convention Notion Togo 2027" />
       </label>
-      <label className="flex flex-col gap-1 text-[13px] text-fg-2">
-        Texte du programme, de la convention ou du compte rendu
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-baseline justify-between gap-3">
+          <label htmlFor="depot-texte" className="mono-label">Texte du document</label>
+          <button type="button" onClick={() => { setText(SAMPLE); setTitle(""); }} className="text-[12.5px] text-blue underline-offset-[3px] hover:underline">Insérer un exemple</button>
+        </div>
         <textarea
+          id="depot-texte"
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={8}
           required
           minLength={40}
-          className="rounded-control border border-line-strong bg-surface p-3 text-sm text-fg focus-visible:border-accent focus-visible:outline-none"
+          className="field text-[14px]"
           placeholder="Collez ici le texte du document…"
         />
-      </label>
-      <label className="flex items-center gap-2 text-fg-2">
-        <input type="checkbox" checked={createRecord} onChange={(e) => setCreateRecord(e.target.checked)} />
+      </div>
+      <label className="flex items-start gap-2.5 text-[13.5px] leading-[20px] text-ink-2">
+        <input className="mt-0.5 accent-[var(--blue)]" type="checkbox" checked={createRecord} onChange={(e) => setCreateRecord(e.target.checked)} />
         Créer la fiche événement correspondante (statut « À valider »)
       </label>
       <div>

@@ -75,6 +75,20 @@ tests/                 tests Vitest
 
 Propriétés reconnues (noms insensibles à la casse et aux accents) : titre (obligatoire), `Date`, `Catégorie`, `Statut`, `Espace`, `Public attendu`, `Participants`, `Budget`, `ID Repères`, `Résumé`. Les propriétés absentes sont ignorées ; la page « Connecteur Notion » affiche la correspondance détectée.
 
+## Charte graphique et identité
+
+Interface « Museum Archive » : papier clair `#F6F3EC`, filets de 1 px, Cormorant Garamond (titres), Geist (interface) et Geist Mono (cotes, dates). Une seule couleur d'accent : le bleu officiel du réseau Institut français, `#3558A2` (charte 2022). Aucun dégradé, aucun mode sombre ; les animations respectent le réglage « Réduire les animations » du système.
+
+Tout se remplace depuis trois endroits :
+
+| Élément | Emplacement |
+|---|---|
+| Couleurs, rayons, ombres | bloc « Jetons de couleur » en tête de `src/app/globals.css` |
+| Logo, nom, textes de marque, crédits | `BRAND` dans `src/lib/brand.ts` (fichier logo dans `public/images/brand/`) |
+| Photographies des lieux et des fiches | `VENUES` et `PHOTOS` dans `src/lib/brand.ts` (fichiers WebP dans `public/images/venues/` et `public/images/photos/`) |
+
+Le logo officiel de l'Institut français du Togo est affiché tel quel, sur fond clair, à 60 px de haut minimum. Photographies © Institut français du Togo ; l'auditorium utilise un visuel d'illustration signalé comme tel, faute de photographie officielle.
+
 ## Données de démonstration
 
 Les espaces, types d'événements et communautés partenaires s'appuient sur la programmation publique de l'IFT. Effectifs, budgets, conventions, référents et textes sont illustratifs ; les structures marquées « fictive » sont inventées. Aucune donnée interne de l'IFT n'est utilisée.

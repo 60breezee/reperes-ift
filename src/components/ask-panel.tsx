@@ -1,41 +1,20 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
+import { ArrowRight } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { BRAND } from "@/lib/brand";
 import type { AskResult } from "@/lib/types";
+import { AnswerBody } from "./answer";
+import { SUGGESTIONS } from "./memory-search";
 import { buttonClass } from "./ui";
-
-const SUGGESTIONS = [
-  "Quelles conventions arrivent à échéance ?",
-  "Combien de participants aux événements numériques en 2026 ?",
-  "Quels événements a-t-on co-organisés avec le Ciné-Club de Lomé ?",
-];
 
 type Turn = { question: string; result?: AskResult & { warning?: string }; error?: string };
 
-/** Rend « [2] » cliquable vers la source correspondante. */
-function AnswerText({ text, count, turnIndex }: { text: string; count: number; turnIndex: number }) {
-  const parts = text.split(/(\[\d+\])/g);
-  return (
-    <p className="whitespace-pre-line leading-6">
-      {parts.map((p, i) => {
-        const n = Number(p.match(/^\[(\d+)\]$/)?.[1]);
-        return n >= 1 && n <= count ? (
-          <a key={i} href={`#source-${turnIndex}-${n}`} className="font-mono text-xs text-accent hover:underline">
-            [{n}]
-          </a>
-        ) : (
-          <span key={i}>{p}</span>
-        );
-      })}
-    </p>
-  );
-}
-
-export function AskPanel() {
+export function AskPanel({ initialQuestion }: { initialQuestion?: string }) {
   const [question, setQuestion] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [busy, setBusy] = useState(false);
+  const asked = useRef(false);
 
   async function ask(q: string) {
     const value = q.trim();
@@ -56,76 +35,75 @@ export function AskPanel() {
     }
   }
 
+  useEffect(() => {
+    if (initialQuestion && !asked.current) {
+      asked.current = true;
+      void ask(initialQuestion);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialQuestion]);
+
   return (
-    <div className="flex flex-col gap-6">
-      {turns.length === 0 ? (
-        <div className="flex flex-wrap gap-2">
-          {SUGGESTIONS.map((s) => (
-            <button key={s} type="button" onClick={() => ask(s)} className="rounded-full border border-line-strong bg-surface px-3 py-1.5 text-[13px] text-fg-2 hover:bg-surface-2">
-              {s}
-            </button>
-          ))}
-        </div>
-      ) : null}
-      <ol className="flex flex-col gap-6">
-        {turns.map((turn, ti) => (
-          <li key={ti} className="rounded-panel border border-line bg-surface">
-            <p className="border-b border-line px-5 py-3 font-medium">{turn.question}</p>
-            <div className="px-5 py-4">
-              {turn.error ? (
-                <p role="alert" className="text-err">{turn.error}</p>
-              ) : turn.result ? (
-                <div className="flex flex-col gap-4">
-                  <AnswerText text={turn.result.answer} count={turn.result.citations.length} turnIndex={ti} />
-                  {turn.result.citations.length ? (
-                    <div>
-                      <p className="mb-2 text-xs text-muted">
-                        Réponse établie à partir de {turn.result.citations.length} fiche{turn.result.citations.length > 1 ? "s" : ""}
-                        {turn.result.source === "modele" ? " (recherche intégrée)" : ""}.
-                      </p>
-                      <ol className="flex flex-col gap-2">
-                        {turn.result.citations.map((c, i) => (
-                          <li key={c.id} id={`source-${ti}-${i + 1}`} className="scroll-mt-6 rounded-control border border-line px-3 py-2 text-[13px] target:border-accent target:bg-accent-soft">
-                            <span className="font-mono text-xs text-muted">[{i + 1}]</span>{" "}
-                            <Link href={c.href} className="font-medium text-accent hover:underline">
-                              {c.title}
-                            </Link>
-                            <p className="mt-1 text-fg-2">{c.extrait}</p>
-                          </li>
-                        ))}
-                      </ol>
-                    </div>
-                  ) : null}
-                  {turn.result.warning ? <p className="text-xs text-warn">{turn.result.warning}</p> : null}
-                </div>
-              ) : (
-                <p className="text-muted">Recherche dans les archives…</p>
-              )}
-            </div>
-          </li>
-        ))}
-      </ol>
+    <div className="flex flex-col gap-8">
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          ask(question);
+          void ask(question);
         }}
-        className="flex gap-2"
+        className="flex flex-col gap-4 sm:flex-row sm:items-end"
       >
-        <label htmlFor="question" className="sr-only">
-          Votre question
+        <label className="min-w-0 flex-1">
+          <span className="mono-label">Votre question</span>
+          <input
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            placeholder="Événements, communautés, conventions…"
+            className="mt-1 h-14 w-full border-b border-line-strong bg-transparent font-serif text-[26px] font-light outline-none transition-colors placeholder:text-stone-2 focus:border-ink"
+          />
         </label>
-        <input
-          id="question"
-          value={question}
-          onChange={(e) => setQuestion(e.target.value)}
-          placeholder="Posez une question sur les événements, les communautés ou les conventions…"
-          className={buttonClass.field}
-        />
         <button type="submit" disabled={busy || question.trim().length < 3} className={buttonClass.primary}>
-          Envoyer
+          Interroger <ArrowRight aria-hidden className="size-4" strokeWidth={1.4} />
         </button>
       </form>
+
+      {turns.length === 0 ? (
+        <div>
+          <p className="mono-label">Questions suggérées</p>
+          <div className="mt-2.5 flex flex-col">
+            {SUGGESTIONS.map((s) => (
+              <button key={s} type="button" onClick={() => void ask(s)} className="flex items-center justify-between gap-4 border-t border-line py-3 text-left font-serif text-[22px] leading-[28px] transition-colors last:border-b hover:text-blue">
+                {s}
+                <ArrowRight aria-hidden className="size-4 shrink-0" strokeWidth={1.4} />
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      <ol className="flex flex-col gap-10">
+        {[...turns].reverse().map((turn, ri) => {
+          const ti = turns.length - 1 - ri;
+          return (
+            <li key={ti} className="border-t border-line pt-5" aria-live={ri === 0 ? "polite" : undefined}>
+              <p className="mono-label">{BRAND.memoryName} · question {ti + 1}</p>
+              <h2 className="mb-3 mt-2 font-serif text-[30px] font-light leading-[34px]">{turn.question}</h2>
+              {turn.error ? (
+                <p role="alert" className="text-err">{turn.error}</p>
+              ) : turn.result ? (
+                <>
+                  <AnswerBody result={turn.result} idPrefix={`src-${ti}`} />
+                  <p className="mt-3 text-[12.5px] text-stone">
+                    {turn.result.citations.length} source{turn.result.citations.length > 1 ? "s" : ""} citée{turn.result.citations.length > 1 ? "s" : ""}
+                    {turn.result.source === "modele" ? " · moteur de recherche intégré" : " · réponse rédigée par le modèle de langage"}
+                  </p>
+                </>
+              ) : (
+                <p className="text-stone">Recherche dans les archives…</p>
+              )}
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }

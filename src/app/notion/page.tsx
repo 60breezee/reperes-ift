@@ -1,5 +1,5 @@
 import { NotionConnectForm, NotionSyncButtons } from "@/components/notion-panel";
-import { Badge, Empty, PageHeader, Panel } from "@/components/ui";
+import { Badge, Empty, Page, PageHeader, Panel } from "@/components/ui";
 import { formatDateTime } from "@/lib/dates";
 import { SYNC_STATUS } from "@/lib/labels";
 import { describeNotionError, NOTION_VERSION } from "@/lib/notion/client";
@@ -37,18 +37,19 @@ export default async function NotionPage() {
   const health = !active ? { tone: "info" as const, label: "Mode démonstration" } : error ? { tone: "err" as const, label: "Connexion interrompue" } : { tone: "ok" as const, label: "Connecté" };
 
   return (
-    <>
+    <Page>
       <PageHeader
-        title="Connecteur Notion"
+        eyebrow="Connecteur"
+        title={<>Notion, en <em className="font-normal italic">miroir</em></>}
         description={`Import des fiches depuis la base Événements et export des bilans en blocs Notion. API Notion ${NOTION_VERSION}.`}
         actions={<Badge tone={health.tone}>{health.label}</Badge>}
       />
-      {error ? <p className="mb-6 rounded-panel bg-err-soft px-4 py-3 text-err">{error}</p> : null}
-      <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
-        <div className="flex min-w-0 flex-col gap-6">
+      {error ? <p className="mb-8 border-l-2 border-err pl-4 text-err">{error}</p> : null}
+      <div className="grid gap-14 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-16">
+        <div className="flex min-w-0 flex-col gap-12">
           <Panel title="Synchronisation">
             {!active ? (
-              <p className="border-b border-line px-5 py-3 text-[13px] text-fg-2">
+              <p className="border-b border-line py-3 text-[13px] text-ink-2">
                 Aucune clé Notion configurée : les synchronisations sont simulées et journalisées, sans envoi de données.
               </p>
             ) : null}
@@ -57,19 +58,19 @@ export default async function NotionPage() {
           {connection ? (
             <Panel title={`Correspondance des propriétés — ${connection.dataSourceTitle}`}>
               <table className="w-full text-left text-[13px]">
-                <thead className="bg-surface-2 text-fg-2">
+                <thead className="border-b border-line font-mono text-[10.5px] uppercase tracking-[0.08em] text-stone">
                   <tr>
-                    <th className="px-5 py-2 font-medium">Champ Repères</th>
-                    <th className="px-3 py-2 font-medium">Propriété Notion</th>
-                    <th className="px-5 py-2 font-medium">État</th>
+                    <th className="py-2 font-normal">Champ Repères</th>
+                    <th className="px-3 py-2 font-normal">Propriété Notion</th>
+                    <th className="py-2 font-normal">État</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
                   {connection.mapping.map((m) => (
                     <tr key={m.field}>
-                      <td className="px-5 py-2">{FIELD_LABELS[m.field]}</td>
+                      <td className="py-2">{FIELD_LABELS[m.field]}</td>
                       <td className="px-3 py-2 font-mono">{m.notionName ? `${m.notionName} (${m.notionType})` : "—"}</td>
-                      <td className="px-5 py-2">{m.notionName ? <Badge tone="ok">Mappée</Badge> : <Badge tone="neutral">À configurer</Badge>}</td>
+                      <td className="py-2">{m.notionName ? <Badge tone="ok">Mappée</Badge> : <Badge tone="neutral">À configurer</Badge>}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -80,23 +81,23 @@ export default async function NotionPage() {
             {logs.length ? (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[640px] text-left text-[13px]">
-                  <thead className="bg-surface-2 text-fg-2">
+                  <thead className="border-b border-line font-mono text-[10.5px] uppercase tracking-[0.08em] text-stone">
                     <tr>
-                      <th className="px-5 py-2 font-medium">Date</th>
-                      <th className="px-3 py-2 font-medium">Sens</th>
-                      <th className="px-3 py-2 font-medium">Élément</th>
-                      <th className="px-3 py-2 font-medium">Détail</th>
-                      <th className="px-5 py-2 font-medium">Statut</th>
+                      <th className="py-2 font-normal">Date</th>
+                      <th className="px-3 py-2 font-normal">Sens</th>
+                      <th className="px-3 py-2 font-normal">Élément</th>
+                      <th className="px-3 py-2 font-normal">Détail</th>
+                      <th className="py-2 font-normal">Statut</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-line">
                     {logs.map((l) => (
                       <tr key={l.id}>
-                        <td className="px-5 py-2 font-mono whitespace-nowrap">{formatDateTime(l.timestamp)}</td>
+                        <td className="py-2 font-mono whitespace-nowrap">{formatDateTime(l.timestamp)}</td>
                         <td className="px-3 py-2">{l.direction === "import" ? "Notion → Repères" : "Repères → Notion"}</td>
                         <td className="px-3 py-2">{l.target}</td>
-                        <td className="px-3 py-2 text-fg-2">{l.detail}</td>
-                        <td className="px-5 py-2">
+                        <td className="px-3 py-2 text-ink-2">{l.detail}</td>
+                        <td className="py-2">
                           <Badge tone={SYNC_STATUS[l.status].tone}>{SYNC_STATUS[l.status].label}</Badge>
                         </td>
                       </tr>
@@ -111,13 +112,13 @@ export default async function NotionPage() {
         </div>
         <Panel title="Connexion">
           {connection ? (
-            <p className="border-b border-line px-5 py-3 text-[13px] text-fg-2">
+            <p className="border-b border-line py-3 text-[13px] text-ink-2">
               Espace de travail : {connection.workspaceName ?? "—"} · intégration : {connection.integrationName ?? "—"}
             </p>
           ) : null}
           <NotionConnectForm connected={Boolean(active)} source={active?.config.source ?? null} />
         </Panel>
       </div>
-    </>
+    </Page>
   );
 }

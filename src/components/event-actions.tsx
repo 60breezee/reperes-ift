@@ -60,16 +60,16 @@ export function EventActions({ eventId, hasReport }: { eventId: string; hasRepor
           {busy === "notion" ? "Synchronisation…" : "Exporter vers Notion"}
         </button>
       </div>
-      <p role="status" aria-live="polite" className={`text-[13px] ${status?.tone === "err" ? "text-err" : status?.tone === "ok" ? "text-ok" : "text-accent"}`}>
+      <p role="status" aria-live="polite" className={`text-[13px] ${status?.tone === "err" ? "text-err" : status?.tone === "ok" ? "text-ok" : "text-blue"}`}>
         {status?.text}
       </p>
       {preview ? (
-        <details open className="rounded-panel border border-line bg-surface">
+        <details open className="rounded-card border border-line bg-paper-2">
           <summary className="cursor-pointer px-4 py-2.5 text-[13px] font-medium">Aperçu des blocs Notion ({preview.length})</summary>
-          <ol className="max-h-80 overflow-y-auto border-t border-line px-4 py-3 font-mono text-xs leading-5 text-fg-2">
+          <ol className="max-h-80 overflow-y-auto border-t border-line px-4 py-3 font-mono text-xs leading-5 text-ink-2">
             {preview.map((b, i) => (
-              <li key={i} className={b.type.startsWith("heading") ? "mt-2 font-semibold text-fg" : ""}>
-                <span className="text-muted">{b.type}</span> {b.text}
+              <li key={i} className={b.type.startsWith("heading") ? "mt-2 font-semibold text-ink" : ""}>
+                <span className="text-stone">{b.type}</span> {b.text}
               </li>
             ))}
           </ol>

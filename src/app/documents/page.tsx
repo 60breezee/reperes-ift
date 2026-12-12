@@ -1,78 +1,74 @@
 import Link from "next/link";
+import { ConventionWatch } from "@/components/communities-grid";
 import { ExtractButton, IngestionForm } from "@/components/extraction";
-import { Badge, PageHeader, Panel } from "@/components/ui";
+import { Eyebrow, Page, PageIntro, Status } from "@/components/ui";
 import { formatDate } from "@/lib/dates";
 import { DOCUMENT_TYPE_LABELS } from "@/lib/labels";
 import { getRepository } from "@/lib/repository";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Documents" };
+export const metadata = { title: "Conventions et documents" };
 
 export default async function DocumentsPage() {
   const repo = await getRepository();
-  const [documents, communities, events, alerts] = await Promise.all([
-    repo.listDocuments(),
-    repo.listCommunities(),
-    repo.listEvents(),
-    repo.getConventionAlerts(),
-  ]);
+  const [documents, communities, events, alerts] = await Promise.all([repo.listDocuments(), repo.listCommunities(), repo.listEvents(), repo.getConventionAlerts()]);
   const communityById = new Map(communities.map((c) => [c.id, c]));
   const eventById = new Map(events.map((e) => [e.id, e]));
   const alertByCommunity = new Map(alerts.map((a) => [a.communityId, a]));
+  const sorted = documents.toSorted((a, b) => (a.type === "convention" ? 0 : 1) - (b.type === "convention" ? 0 : 1) || b.date.localeCompare(a.date));
 
   return (
-    <>
-      <PageHeader title="Documents" description="Conventions, comptes rendus et fiches techniques. Déposez un texte pour en extraire les informations clés et créer la fiche correspondante." />
-      <Panel title="Déposer un document" className="mb-6 scroll-mt-6">
-        <div id="depot" />
-        <IngestionForm />
-      </Panel>
-      <div className="flex flex-col gap-4">
-        {documents.map((d) => {
-          const community = d.communityId ? communityById.get(d.communityId) : undefined;
-          const event = d.eventId ? eventById.get(d.eventId) : undefined;
-          const alert = d.type === "convention" && community ? alertByCommunity.get(community.id) : undefined;
-          return (
-            <article key={d.id} id={d.id} className="scroll-mt-6 rounded-panel border border-line bg-surface">
-              <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-3.5">
-                <div>
-                  <h2 className="font-serif text-base font-medium">{d.title}</h2>
-                  <p className="text-[13px] text-muted">
-                    <span className="font-mono">{d.id}</span> · {formatDate(d.date)}
-                    {community ? (
-                      <>
-                        {" · "}
-                        <Link href={`/communautes/${community.slug}`} className="text-accent hover:underline">
-                          {community.name}
-                        </Link>
-                      </>
-                    ) : null}
-                    {event ? (
-                      <>
-                        {" · "}
-                        <Link href={`/evenements/${event.slug}`} className="text-accent hover:underline">
-                          {event.title}
-                        </Link>
-                      </>
-                    ) : null}
-                  </p>
-                </div>
-                <div className="flex gap-2">
-                  {alert ? <Badge tone={alert.severity === "critique" ? "err" : "warn"}>Échéance J-{alert.daysLeft}</Badge> : null}
-                  <Badge tone="neutral">{DOCUMENT_TYPE_LABELS[d.type]}</Badge>
-                </div>
-              </header>
-              <div className="flex flex-col gap-3 px-5 py-4">
-                <details>
-                  <summary className="cursor-pointer text-[13px] text-fg-2">Lire le texte</summary>
-                  <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap font-sans text-[13px] leading-5 text-fg-2">{d.rawText}</pre>
-                </details>
-                <ExtractButton documentId={d.id} />
-              </div>
-            </article>
-          );
-        })}
+    <Page>
+      <PageIntro
+        eyebrow={`Conventions et documents · ${documents.length}`}
+        title={<>Le registre des <em className="font-normal italic">engagements</em></>}
+        lead="Conventions de partenariat, comptes rendus et fiches techniques. Chaque texte peut être analysé pour en extraire parties, engagements, budget et échéances."
+      />
+      <ConventionWatch alerts={alerts} />
+
+      <div className="mt-14 grid gap-14 xl:grid-cols-[minmax(0,1fr)_400px] xl:gap-20">
+        <section aria-label="Registre" className="min-w-0">
+          <ol className="border-t border-line">
+            {sorted.map((d) => {
+              const community = d.communityId ? communityById.get(d.communityId) : undefined;
+              const event = d.eventId ? eventById.get(d.eventId) : undefined;
+              const alert = d.type === "convention" && community ? alertByCommunity.get(community.id) : undefined;
+              return (
+                <li key={d.id} id={d.id} className="scroll-mt-6 border-b border-line py-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="mono-label">{d.id} · {formatDate(d.date)}</p>
+                    <span className="flex gap-4">
+                      {alert ? <Status tone={alert.severity === "critique" ? "err" : "warn"}>Échéance J − {alert.daysLeft}</Status> : null}
+                      <Status tone="neutral">{DOCUMENT_TYPE_LABELS[d.type]}</Status>
+                    </span>
+                  </div>
+                  <h2 className="mt-2 font-serif text-[26px] leading-[30px]">{d.title}</h2>
+                  {community || event ? (
+                    <p className="mt-1.5 text-[13.5px] text-stone">
+                      {community ? <Link href={`/communautes/${community.slug}`} className="text-ink-2 underline decoration-line-strong underline-offset-4 hover:decoration-ink">{community.name}</Link> : null}
+                      {community && event ? " · " : null}
+                      {event ? <Link href={`/evenements/${event.slug}`} className="text-ink-2 underline decoration-line-strong underline-offset-4 hover:decoration-ink">{event.title}</Link> : null}
+                    </p>
+                  ) : null}
+                  <details className="mt-3">
+                    <summary className="cursor-pointer text-[13.5px] text-ink-2">Lire le texte</summary>
+                    <pre className="mt-2 max-h-80 overflow-auto whitespace-pre-wrap rounded-card bg-paper-2 p-4 font-sans text-[13.5px] leading-[21px] text-ink-2">{d.rawText}</pre>
+                  </details>
+                  <div className="mt-4">
+                    <ExtractButton documentId={d.id} />
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+        <section id="depot" aria-labelledby="depot-titre" className="min-w-0 scroll-mt-6 xl:sticky xl:top-6 xl:self-start">
+          <Eyebrow>Ingestion documentaire</Eyebrow>
+          <h2 id="depot-titre" className="mt-2 font-serif text-[32px] font-light leading-[36px]">Déposer un document</h2>
+          <p className="mb-5 mt-2 text-[14.5px] leading-[23px] text-ink-2">Le texte est analysé puis archivé ; une fiche « À valider » peut être créée automatiquement.</p>
+          <IngestionForm />
+        </section>
       </div>
-    </>
+    </Page>
   );
 }

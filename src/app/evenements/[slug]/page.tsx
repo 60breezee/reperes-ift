@@ -1,12 +1,15 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { EventActions } from "@/components/event-actions";
 import { ReportView } from "@/components/report-view";
-import { Badge, Empty, PageHeader, Panel } from "@/components/ui";
+import { Empty, Eyebrow, Meta, Page, Panel, Status } from "@/components/ui";
 import { formatDateRange, formatDateTime } from "@/lib/dates";
-import { CATEGORY_LABELS, DOCUMENT_TYPE_LABELS, EVENT_STATUS, SPACES } from "@/lib/labels";
+import { DOCUMENT_TYPE_LABELS } from "@/lib/labels";
 import { getRepository } from "@/lib/repository";
 import { formatFcfa, formatNumber } from "@/lib/text";
+import { toEventView } from "@/lib/views";
 
 export const dynamic = "force-dynamic";
 
@@ -15,57 +18,62 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
   const repo = await getRepository();
   const event = await repo.getEvent(decodeURIComponent(slug));
   if (!event) notFound();
-  const [communities, documents] = await Promise.all([repo.listCommunities(), repo.listDocuments({ eventId: event.id })]);
+  const [communities, documents] = await Promise.all([repo.listCommunities(), repo.listDocuments()]);
+  const v = toEventView(event, communities, documents);
   const partners = communities.filter((c) => event.communityIds.includes(c.id));
-  const status = EVENT_STATUS[event.status];
-
-  const meta: [string, React.ReactNode][] = [
-    ["Référence", <span key="id" className="font-mono">{event.id}</span>],
-    ["Dates", formatDateRange(event.startDate, event.endDate)],
-    ["Espace IFT", `${SPACES[event.space].label} — ${event.venue}`],
-    ["Catégorie", CATEGORY_LABELS[event.category]],
-    ["Participants", event.actualAttendees !== null ? `${formatNumber(event.actualAttendees)} sur ${formatNumber(event.expectedAttendees)} attendus` : `${formatNumber(event.expectedAttendees)} attendus`],
-    ["Budget", formatFcfa(event.budgetFcfa)],
-    ["Notion", event.notionPageId ? <span key="n" className="font-mono text-xs break-all">{event.notionPageId}</span> : "Non synchronisé"],
-    ["Dernière synchro", event.syncedAt ? formatDateTime(event.syncedAt) : "—"],
-  ];
 
   return (
-    <>
-      <p className="mb-3 text-[13px]">
-        <Link href="/evenements" className="text-accent hover:underline">
-          Archives
-        </Link>
-      </p>
-      <PageHeader
-        title={event.title}
-        description={event.summary}
-        actions={<Badge tone={status.tone}>{status.label}</Badge>}
-      />
-      {event.status === "a-valider" ? (
-        <p className="mb-6 rounded-panel border border-warn/30 bg-warn-soft px-4 py-3 text-warn">
-          Fiche créée à partir d&apos;un document déposé : vérifiez les informations avant publication.
-        </p>
-      ) : null}
-      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-        <div className="flex min-w-0 flex-col gap-6">
-          <Panel title="Bilan" action={event.report ? <span className="text-xs text-muted">{event.report.source === "manuel" ? "Rédigé par l'équipe" : "Généré, à relire"}</span> : null}>
+    <Page>
+      <Link href="/evenements" className="mt-6 inline-flex items-center gap-2 text-[13.5px] text-stone hover:text-ink">
+        <ArrowLeft aria-hidden className="size-4" strokeWidth={1.4} /> Archives
+      </Link>
+      <div className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:gap-14">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <Eyebrow>{v.cote} · {v.categoryLabel}</Eyebrow>
+            <Status tone={v.statusTone}>{v.statusLabel}</Status>
+          </div>
+          <h1 className="mt-3 text-balance font-serif text-[44px] font-light leading-[46px] tracking-[-0.015em] md:text-[64px] md:leading-[62px]">{v.title}</h1>
+          <p className="mt-5 max-w-[620px] text-[16px] leading-[26px] text-ink-2">{event.summary}</p>
+          {event.status === "a-valider" ? (
+            <p className="mt-6 border-l-2 border-warn pl-4 text-[14px] leading-[22px] text-warn">
+              Fiche créée à partir d&apos;un document déposé : vérifiez les informations avant publication.
+            </p>
+          ) : null}
+        </div>
+        <div className="relative h-[240px] overflow-hidden rounded-media border border-line sm:h-[300px]">
+          <Image src={v.image.src} alt={v.image.alt} fill priority sizes="(min-width: 1024px) 460px, 100vw" className={`object-cover photo`} />
+        </div>
+      </div>
+
+      <div className="mt-10 grid grid-cols-2 border-t border-line md:grid-cols-4">
+        <Meta label="Dates">{formatDateRange(event.startDate, event.endDate)}</Meta>
+        <Meta label="Lieu">{v.spaceLabel} — {event.venue}</Meta>
+        <Meta label="Participants">{event.actualAttendees !== null ? `${formatNumber(event.actualAttendees)} sur ${formatNumber(event.expectedAttendees)}` : `${formatNumber(event.expectedAttendees)} attendus`}</Meta>
+        <Meta label="Budget">{formatFcfa(event.budgetFcfa)}</Meta>
+        <Meta label="Communauté">{partners.length ? partners.map((c) => c.name).join(", ") : "IFT seul"}</Meta>
+        <Meta label="Convention"><Status tone={v.convention.tone}>{v.convention.label}</Status></Meta>
+        <Meta label="Page Notion">{event.notionPageId ? <span className="break-all font-mono text-[12px] font-normal">{event.notionPageId}</span> : "Non synchronisée"}</Meta>
+        <Meta label="Dernière synchro">{event.syncedAt ? formatDateTime(event.syncedAt) : "—"}</Meta>
+      </div>
+
+      <div className="mt-14 grid gap-14 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-16">
+        <div className="flex min-w-0 flex-col gap-12">
+          <Panel title="Bilan" action={event.report ? <span className="text-[12.5px] text-stone">{event.report.source === "manuel" ? "Rédigé par l'équipe" : "Généré, à relire"}</span> : null}>
             {event.report ? <ReportView report={event.report} /> : <Empty>Aucun bilan pour l&apos;instant. Générez-le en un clic à partir des données de la fiche.</Empty>}
           </Panel>
           {event.notes ? (
             <Panel title="Notes de l'équipe">
-              <p className="max-w-[68ch] px-5 py-4 text-fg-2">{event.notes}</p>
+              <p className="max-w-[68ch] text-[15px] leading-[25px] text-ink-2">{event.notes}</p>
             </Panel>
           ) : null}
           <Panel title="Documents liés">
-            {documents.length ? (
-              <ul className="divide-y divide-line">
-                {documents.map((d) => (
-                  <li key={d.id} className="flex justify-between gap-3 px-5 py-3">
-                    <Link href={`/documents#${d.id}`} className="font-medium hover:text-accent">
-                      {d.title}
-                    </Link>
-                    <span className="text-[13px] text-muted">{DOCUMENT_TYPE_LABELS[d.type]}</span>
+            {v.documents.length ? (
+              <ul className="border-t border-line">
+                {v.documents.map((d) => (
+                  <li key={d.id} className="flex items-baseline justify-between gap-3 border-b border-line py-3">
+                    <Link href={`/documents#${d.id}`} className="min-w-0 font-serif text-[20px] leading-[24px] hover:text-blue">{d.title}</Link>
+                    <Status>{DOCUMENT_TYPE_LABELS[d.type]}</Status>
                   </li>
                 ))}
               </ul>
@@ -74,39 +82,26 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
             )}
           </Panel>
         </div>
-        <aside className="flex min-w-0 flex-col gap-6">
+        <aside className="flex min-w-0 flex-col gap-12">
           <Panel title="Actions">
-            <div className="px-5 py-4">
-              <EventActions eventId={event.id} hasReport={Boolean(event.report)} />
-            </div>
+            <EventActions eventId={event.id} hasReport={Boolean(event.report)} />
           </Panel>
-          <Panel title="Métadonnées">
-            <dl className="divide-y divide-line">
-              {meta.map(([k, v]) => (
-                <div key={k} className="px-5 py-2.5">
-                  <dt className="text-xs text-muted">{k}</dt>
-                  <dd className="mt-0.5">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          </Panel>
-          <Panel title="Communautés partenaires">
+          <Panel title="Partenaires">
             {partners.length ? (
-              <ul className="divide-y divide-line">
+              <ul className="border-t border-line">
                 {partners.map((c) => (
-                  <li key={c.id} className="px-5 py-2.5">
-                    <Link href={`/communautes/${c.slug}`} className="font-medium hover:text-accent">
-                      {c.name}
-                    </Link>
+                  <li key={c.id} className="border-b border-line py-3">
+                    <Link href={`/communautes/${c.slug}`} className="font-serif text-[22px] leading-[26px] hover:text-blue">{c.name}</Link>
+                    <p className="text-[13px] text-stone">{c.contactName} · {c.domain}</p>
                   </li>
                 ))}
               </ul>
             ) : (
-              <Empty>Aucune.</Empty>
+              <Empty>Aucun partenaire.</Empty>
             )}
           </Panel>
         </aside>
       </div>
-    </>
+    </Page>
   );
 }

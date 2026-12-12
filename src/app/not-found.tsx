@@ -1,14 +1,15 @@
 import Link from "next/link";
-import { buttonClass } from "@/components/ui";
+import { Page, PageIntro, buttonClass } from "@/components/ui";
 
 export default function NotFound() {
   return (
-    <div className="py-20">
-      <h1 className="font-serif text-[38px] leading-[42px] tracking-[-0.02em]">Page introuvable</h1>
-      <p className="mt-3 max-w-[60ch] text-muted">Cette fiche n&apos;existe pas ou a été supprimée. Retrouvez-la depuis les archives.</p>
-      <Link href="/evenements" className={`${buttonClass.primary} mt-6`}>
-        Ouvrir les archives
-      </Link>
-    </div>
+    <Page>
+      <PageIntro
+        eyebrow="Cote introuvable"
+        title={<>Cette fiche n’est pas <em className="font-normal italic">au catalogue</em></>}
+        lead="Elle n’existe pas ou a été retirée des archives. Retrouvez-la depuis le catalogue raisonné."
+        actions={<Link href="/evenements" className={buttonClass.link}>Ouvrir les archives</Link>}
+      />
+    </Page>
   );
 }

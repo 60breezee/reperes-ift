@@ -9,25 +9,25 @@ const SECTIONS: [keyof EventReport, string][] = [
 
 export function ReportView({ report }: { report: EventReport }) {
   return (
-    <div className="flex flex-col gap-6 px-5 py-5">
-      <p className="max-w-[68ch] font-serif text-[17px] leading-7">{report.syntheseExecutive}</p>
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-panel border border-line bg-line md:grid-cols-3">
+    <div className="flex flex-col gap-8">
+      <p className="max-w-[68ch] font-serif text-[21px] leading-[30px] text-ink">{report.syntheseExecutive}</p>
+      <dl className="grid grid-cols-2 border-t border-line md:grid-cols-3">
         {report.chiffresCles.map((k) => (
-          <div key={k.libelle} className="bg-surface px-4 py-3">
-            <dt className="text-[13px] text-fg-2">{k.libelle}</dt>
-            <dd className="mt-1 font-serif text-xl tabular-nums">{k.valeur}</dd>
+          <div key={k.libelle} className="min-w-0 border-b border-line py-3 pr-4">
+            <dt className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-stone">{k.libelle}</dt>
+            <dd className="mt-1 font-serif text-[26px] leading-[30px] tabular-nums">{k.valeur}</dd>
           </div>
         ))}
       </dl>
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-8 md:grid-cols-2">
         {SECTIONS.map(([key, title]) => {
           const items = report[key] as string[];
           return items.length ? (
-            <div key={key}>
-              <h3 className="mb-2 font-serif text-base font-medium">{title}</h3>
-              <ul className="flex list-disc flex-col gap-1.5 pl-5 text-fg-2">
+            <div key={key} className="min-w-0">
+              <h3 className="mono-label mb-2">{title}</h3>
+              <ul className="flex flex-col gap-1.5 text-[14.5px] leading-[23px] text-ink-2">
                 {items.map((t) => (
-                  <li key={t}>{t}</li>
+                  <li key={t} className="flex gap-2"><span aria-hidden className="text-stone">—</span><span className="min-w-0">{t}</span></li>
                 ))}
               </ul>
             </div>

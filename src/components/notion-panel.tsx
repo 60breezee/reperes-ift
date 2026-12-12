@@ -42,7 +42,7 @@ export function NotionConnectForm({ connected, source }: { connected: boolean; s
 
   if (connected && source === "session") {
     return (
-      <div className="px-5 py-4">
+      <div className="py-4">
         <button type="button" onClick={disconnect} disabled={busy} className={buttonClass.secondary}>
           Déconnecter Notion
         </button>
@@ -50,29 +50,29 @@ export function NotionConnectForm({ connected, source }: { connected: boolean; s
     );
   }
   if (connected) {
-    return <p className="px-5 py-4 text-fg-2">Connexion configurée sur le serveur (variables d&apos;environnement).</p>;
+    return <p className="py-4 text-ink-2">Connexion configurée sur le serveur (variables d&apos;environnement).</p>;
   }
 
   return (
-    <form action={connect} className="flex flex-col gap-3 px-5 py-4">
-      <ol className="list-decimal pl-5 text-[13px] text-fg-2">
+    <form action={connect} className="flex flex-col gap-3 py-4">
+      <ol className="list-decimal pl-5 text-[13px] text-ink-2">
         <li>Créez une intégration interne sur notion.so/profile/integrations et copiez sa clé.</li>
         <li>Partagez la base Événements avec l&apos;intégration (menu « Connexions »).</li>
         <li>Collez la clé et le lien de la base ci-dessous.</li>
       </ol>
-      <label className="flex flex-col gap-1 text-[13px] text-fg-2">
+      <label className="flex flex-col gap-1 text-[13px] text-ink-2">
         Clé d&apos;intégration
         <input name="apiKey" type="password" required autoComplete="off" className={buttonClass.field} placeholder="ntn_…" />
       </label>
-      <label className="flex flex-col gap-1 text-[13px] text-fg-2">
+      <label className="flex flex-col gap-1 text-[13px] text-ink-2">
         Base Événements (lien ou identifiant)
         <input name="eventsDatabaseId" required className={buttonClass.field} />
       </label>
-      <label className="flex flex-col gap-1 text-[13px] text-fg-2">
+      <label className="flex flex-col gap-1 text-[13px] text-ink-2">
         Base Communautés (facultatif)
         <input name="communitiesDatabaseId" className={buttonClass.field} />
       </label>
-      <p className="text-xs text-muted">La clé est chiffrée dans un cookie sécurisé, inaccessible au navigateur, et expire après 8 heures.</p>
+      <p className="text-xs text-stone">La clé est chiffrée dans un cookie sécurisé, inaccessible au navigateur, et expire après 8 heures.</p>
       <div>
         <button type="submit" disabled={busy} className={buttonClass.primary}>
           {busy ? "Vérification…" : "Connecter Notion"}
@@ -105,7 +105,7 @@ export function NotionSyncButtons() {
   }
 
   return (
-    <div className="flex flex-col gap-3 px-5 py-4">
+    <div className="flex flex-col gap-3 py-4">
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => run("import")} disabled={busy !== null} className={buttonClass.primary}>
           {busy === "import" ? "Synchronisation…" : "Importer depuis Notion"}
