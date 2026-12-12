@@ -1,0 +1,220 @@
+import "server-only";
+import { generateText, Output } from "ai";
+import { z } from "zod";
+import { todayIso } from "../dates";
+import { CATEGORY_LABELS, SPACES } from "../labels";
+import type { Repository } from "../repository/types";
+import { eventReportContentSchema, extractedContentSchema } from "../schemas";
+import { formatFcfa } from "../text";
+import type { AskResult, Community, DocumentRecord, DocumentType, Event, EventReport, ExtractedData } from "../types";
+import { answerFromArchives, buildReportFromEvent, detectIngestionLinks, extractFromText, type IngestionDetection } from "./fallback";
+import { getLanguageModel } from "./model";
+import { buildCorpus, searchCorpus, toCitation } from "./retrieval";
+
+const TIMEOUT_MS = 25_000;
+
+const SYSTEM_BASE =
+  "Tu travailles pour l'Institut Français du Togo (Lomé). Tu rédiges en français institutionnel, clair et sobre, avec la typographie française (« », espaces insécables). Tu n'inventes jamais de chiffres, de noms ou de dates : tu t'appuies uniquement sur les données fournies.";
+
+export interface WithEngine {
+  engine: "ia" | "modele";
+  /** Présent si le service distant a échoué et que le moteur intégré a pris le relais. */
+  warning?: string;
+}
+
+function warn(error: unknown) {
+  console.error("Service de génération indisponible :", error);
+  return "Service de génération indisponible : résultat produit par le moteur intégré.";
+}
+
+/* 1. Recherche sourcée */
+
+export async function askArchives(repo: Repository, question: string): Promise<AskResult & WithEngine> {
+  const [events, communities, documents, alerts] = await Promise.all([
+    repo.listEvents(),
+    repo.listCommunities(),
+    repo.listDocuments(),
+    repo.getConventionAlerts(),
+  ]);
+  const corpus = buildCorpus(events, communities, documents);
+  const hits = searchCorpus(question, corpus, 8);
+  const fallback = () => answerFromArchives({ question, hits, events, alerts, today: todayIso() });
+
+  const resolved = getLanguageModel();
+  if (!resolved) return { ...fallback(), engine: "modele" };
+
+  const sources = hits.length ? hits : searchCorpus("événement bilan convention", corpus, 6);
+  const context = sources.map((h, i) => `[${i + 1}] (${h.item.type}) ${h.item.title}\n${h.item.text.slice(0, 1500)}`).join("\n\n");
+  const alertText = alerts.map((a) => `- ${a.communityName} : échéance ${a.endDate} (${a.daysLeft} jours)`).join("\n");
+  try {
+    const { output } = await generateText({
+      model: resolved.model,
+      timeout: TIMEOUT_MS,
+      system: `${SYSTEM_BASE} Réponds à la question à partir des fiches numérotées. Cite chaque fiche utilisée par son numéro entre crochets, par exemple [2]. Si les fiches ne permettent pas de répondre, dis-le simplement. Nous sommes le ${todayIso()}.`,
+      prompt: `Fiches :\n${context || "(aucune)"}\n\nConventions arrivant à échéance sous 60 jours :\n${alertText || "(aucune)"}\n\nQuestion : ${question}`,
+      output: Output.object({
+        schema: z.object({
+          answer: z.string().describe("Réponse en français, 2 à 8 phrases ou une courte liste, avec les citations [n]."),
+          sources: z.array(z.number().int()).describe("Numéros des fiches citées."),
+        }),
+      }),
+    });
+    const cited = [...new Set(output.sources)].filter((n) => n >= 1 && n <= sources.length);
+    return {
+      answer: output.answer,
+      citations: (cited.length ? cited : sources.slice(0, 3).map((_, i) => i + 1)).map((n) => toCitation(sources[n - 1])),
+      source: "ia",
+      engine: "ia",
+    };
+  } catch (error) {
+    return { ...fallback(), engine: "modele", warning: warn(error) };
+  }
+}
+
+/* 2. Bilan post-événement */
+
+function describeEvent(event: Event, communities: Community[], documents: DocumentRecord[]) {
+  const partners = communities.filter((c) => event.communityIds.includes(c.id)).map((c) => c.name);
+  return [
+    `Titre : ${event.title}`,
+    `Catégorie : ${CATEGORY_LABELS[event.category]}`,
+    `Dates : du ${event.startDate} au ${event.endDate}`,
+    `Espace : ${SPACES[event.space].label} (${event.venue})`,
+    `Public attendu : ${event.expectedAttendees}`,
+    `Participants réels : ${event.actualAttendees ?? "non renseigné"}`,
+    `Budget : ${formatFcfa(event.budgetFcfa)}`,
+    `Partenaires : ${partners.join(", ") || "aucun"}`,
+    `Présentation : ${event.summary}`,
+    `Notes de l'équipe : ${event.notes || "aucune"}`,
+    ...documents.map((d) => `Document lié « ${d.title} » :\n${d.rawText.slice(0, 2500)}`),
+  ].join("\n");
+}
+
+export async function generateEventReport(
+  repo: Repository,
+  eventId: string,
+  save: boolean,
+): Promise<{ event: Event; report: EventReport } & WithEngine> {
+  const event = await repo.getEvent(eventId);
+  if (!event) throw new Error("NOT_FOUND");
+  const [communities, documents] = await Promise.all([repo.listCommunities(), repo.listDocuments({ eventId: event.id })]);
+
+  let report: EventReport;
+  let engine: WithEngine["engine"] = "modele";
+  let warning: string | undefined;
+  const resolved = getLanguageModel();
+  if (resolved) {
+    try {
+      const { output } = await generateText({
+        model: resolved.model,
+        timeout: TIMEOUT_MS,
+        system: `${SYSTEM_BASE} Tu rédiges le bilan post-événement destiné à la direction de l'IFT et à ses partenaires.`,
+        prompt: `Rédige le bilan structuré de cet événement.\n\n${describeEvent(event, communities, documents)}`,
+        output: Output.object({ schema: eventReportContentSchema }),
+      });
+      report = { ...output, generatedAt: new Date().toISOString(), source: "ia" };
+      engine = "ia";
+    } catch (error) {
+      warning = warn(error);
+      report = buildReportFromEvent(event, communities);
+    }
+  } else {
+    report = buildReportFromEvent(event, communities);
+  }
+
+  const saved = save ? ((await repo.updateEvent(event.id, { report })) ?? event) : { ...event, report };
+  return { event: saved, report, engine, warning };
+}
+
+/* 3. Extraction et ingestion documentaire */
+
+export interface ExtractionOutcome extends WithEngine {
+  extracted: ExtractedData;
+  detection: Omit<IngestionDetection, "communities"> & { communities: { id: string; name: string }[] };
+  document: DocumentRecord | null;
+  createdEvent: Event | null;
+}
+
+export interface ExtractionRequest {
+  text?: string;
+  documentId?: string;
+  save?: boolean;
+  createRecord?: boolean;
+  documentType?: DocumentType;
+  title?: string;
+}
+
+export async function extractDocument(repo: Repository, req: ExtractionRequest): Promise<ExtractionOutcome> {
+  let document = req.documentId ? await repo.getDocument(req.documentId) : null;
+  if (req.documentId && !document) throw new Error("NOT_FOUND");
+  const text = document?.rawText ?? req.text ?? "";
+
+  let extracted: ExtractedData;
+  let engine: WithEngine["engine"] = "modele";
+  let warning: string | undefined;
+  const resolved = getLanguageModel();
+  if (resolved) {
+    try {
+      const { output } = await generateText({
+        model: resolved.model,
+        timeout: TIMEOUT_MS,
+        system: `${SYSTEM_BASE} Tu extrais les informations d'une convention, d'un compte rendu ou d'un programme. Dates au format AAAA-MM-JJ, montants en francs CFA. Laisse null ou une liste vide ce qui n'apparaît pas dans le texte.`,
+        prompt: text,
+        output: Output.object({ schema: extractedContentSchema }),
+      });
+      extracted = { ...output, source: "ia" };
+      engine = "ia";
+    } catch (error) {
+      warning = warn(error);
+      extracted = extractFromText(text);
+    }
+  } else {
+    extracted = extractFromText(text);
+  }
+
+  const communities = await repo.listCommunities();
+  const detection = detectIngestionLinks(text, extracted, communities);
+  let createdEvent: Event | null = null;
+
+  if (req.createRecord) {
+    const start = detection.startDate ?? todayIso();
+    createdEvent = await repo.createEvent({
+      title: req.title?.trim() || detection.title || "Fiche à compléter",
+      category: detection.category,
+      startDate: start,
+      endDate: detection.endDate && detection.endDate >= start ? detection.endDate : start,
+      space: detection.space ?? "hors-les-murs",
+      venue: detection.space ? SPACES[detection.space].label : "À préciser",
+      status: "a-valider",
+      expectedAttendees: 0,
+      actualAttendees: null,
+      budgetFcfa: extracted.moyens.reduce((s, m) => s + (m.montantFcfa ?? 0), 0),
+      summary: extracted.objet,
+      notes: "Fiche créée automatiquement à partir d'un document déposé. À relire avant publication.",
+      communityIds: detection.communities.map((c) => c.id),
+    });
+  }
+
+  if (document && req.save) {
+    document = await repo.updateDocument(document.id, { extractedData: extracted, ...(createdEvent ? { eventId: createdEvent.id } : {}) });
+  } else if (!document && (req.save || req.createRecord)) {
+    document = await repo.createDocument({
+      title: req.title?.trim() || detection.title || "Document déposé",
+      type: req.documentType ?? (/convention/i.test(text) ? "convention" : /compte rendu/i.test(text) ? "compte-rendu" : "fiche"),
+      date: extracted.dateSignature ?? todayIso(),
+      rawText: text,
+      ...(createdEvent ? { eventId: createdEvent.id } : {}),
+      ...(detection.communities[0] ? { communityId: detection.communities[0].id } : {}),
+    });
+    document = await repo.updateDocument(document.id, { extractedData: extracted });
+  }
+
+  return {
+    extracted,
+    detection: { ...detection, communities: detection.communities.map((c) => ({ id: c.id, name: c.name })) },
+    document,
+    createdEvent,
+    engine,
+    warning,
+  };
+}

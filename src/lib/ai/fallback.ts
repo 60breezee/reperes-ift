@@ -1,0 +1,299 @@
+/**
+ * Moteur déterministe : produit des réponses, bilans et extractions sans modèle de langage,
+ * à partir des seules données archivées. Utilisé quand aucune clé n'est configurée
+ * ou si le service distant est indisponible.
+ */
+import type { ConventionAlert } from "../alerts";
+import { formatDate, parseFrenchDates } from "../dates";
+import { CATEGORY_LABELS, SPACES } from "../labels";
+import { detectSpace } from "../notion/mapping";
+import { formatFcfa, formatNumber, normalize, parseFcfa, truncate } from "../text";
+import type { AskResult, Community, Event, EventCategory, EventReport, ExtractedData, IftSpace } from "../types";
+import { toCitation, type SearchHit } from "./retrieval";
+
+/* Recherche sourcée */
+
+export interface AskContext {
+  question: string;
+  hits: SearchHit[];
+  events: Event[];
+  alerts: ConventionAlert[];
+  today: string;
+}
+
+const NO_RESULT = "Je n'ai trouvé aucune fiche correspondante. Reformulez ou élargissez la période.";
+
+export function answerFromArchives(ctx: AskContext): AskResult {
+  const q = normalize(ctx.question);
+  const year = q.match(/\b(20\d{2})\b/)?.[1];
+
+  if (/convention/.test(q) && /(echeance|expir|renouvel|fin|terme|bientot)/.test(q)) {
+    if (!ctx.alerts.length) {
+      return { answer: "Aucune convention n'arrive à échéance dans les 60 prochains jours.", citations: [], source: "modele" };
+    }
+    const lines = ctx.alerts.map(
+      (a, i) => `• ${a.communityName} : échéance le ${formatDate(a.endDate)} (${a.daysLeft >= 0 ? `J-${a.daysLeft}` : "dépassée"}) [${i + 1}]`,
+    );
+    return {
+      answer: `${ctx.alerts.length} convention${ctx.alerts.length > 1 ? "s arrivent" : " arrive"} à échéance dans les 60 prochains jours :\n${lines.join("\n")}\nPensez à lancer les renouvellements dès maintenant.`,
+      citations: ctx.alerts.map((a) => ({
+        type: "communaute" as const,
+        id: a.communityId,
+        title: a.communityName,
+        href: `/communautes/${a.communitySlug}`,
+        extrait: a.message,
+      })),
+      source: "modele",
+    };
+  }
+
+  const eventHits = ctx.hits.filter((h) => h.item.type === "evenement");
+  const byId = new Map(ctx.events.map((e) => [e.id, e]));
+
+  if (/(combien|nombre|total).*(participant|personne|public|visiteur|entree)|(participant|frequentation).*(combien|total)/.test(q)) {
+    let matched = eventHits.map((h) => byId.get(h.item.id)).filter((e): e is Event => Boolean(e));
+    if (year) matched = matched.filter((e) => e.startDate.startsWith(year));
+    const counted = matched.filter((e) => e.actualAttendees !== null);
+    if (!counted.length) return { answer: NO_RESULT, citations: [], source: "modele" };
+    const total = counted.reduce((s, e) => s + (e.actualAttendees ?? 0), 0);
+    const detail = counted.map((e, i) => `• ${e.title} : ${formatNumber(e.actualAttendees ?? 0)} participants [${i + 1}]`);
+    return {
+      answer: `Au total, ${formatNumber(total)} participants sur ${counted.length} événement${counted.length > 1 ? "s" : ""}${year ? ` en ${year}` : ""} :\n${detail.join("\n")}`,
+      citations: counted.map((e) => toCitation(eventHits.find((h) => h.item.id === e.id) as SearchHit)),
+      source: "modele",
+    };
+  }
+
+  if (/(prochain|a venir|programme|agenda|bientot)/.test(q)) {
+    const upcoming = ctx.events
+      .filter((e) => e.endDate >= ctx.today && e.status !== "annule" && e.status !== "termine")
+      .sort((a, b) => a.startDate.localeCompare(b.startDate))
+      .slice(0, 6);
+    if (upcoming.length) {
+      return {
+        answer: `Prochains événements :\n${upcoming.map((e, i) => `• ${formatDate(e.startDate)} — ${e.title}, ${SPACES[e.space].label} [${i + 1}]`).join("\n")}`,
+        citations: upcoming.map((e) => ({
+          type: "evenement" as const,
+          id: e.id,
+          title: e.title,
+          href: `/evenements/${e.slug}`,
+          extrait: truncate(e.summary, 200),
+        })),
+        source: "modele",
+      };
+    }
+  }
+
+  if (!ctx.hits.length) return { answer: NO_RESULT, citations: [], source: "modele" };
+  const top = ctx.hits.slice(0, 4);
+  const lines = top.map((h, i) => `• ${h.item.title} — ${truncate(h.snippet.replace(/^…/, ""), 160)} [${i + 1}]`);
+  return {
+    answer: `Voici les fiches les plus pertinentes pour votre question :\n${lines.join("\n")}`,
+    citations: top.map(toCitation),
+    source: "modele",
+  };
+}
+
+/* Bilan */
+
+export function buildReportFromEvent(event: Event, communities: Community[], now = new Date()): EventReport {
+  const partners = communities.filter((c) => event.communityIds.includes(c.id));
+  const actual = event.actualAttendees;
+  const rate = actual !== null && event.expectedAttendees > 0 ? Math.round((actual / event.expectedAttendees) * 100) : null;
+  const notes = event.notes
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const negative = /(saturé|insuffisant|lent|problème|retard|dépassement|à revoir|manque|incomplet|n'a pas|annul)/i;
+  const strengths = notes.filter((s) => !negative.test(s));
+  const weaknesses = notes.filter((s) => negative.test(s));
+
+  const chiffres: EventReport["chiffresCles"] = [];
+  if (actual !== null) chiffres.push({ libelle: "Participants", valeur: `${formatNumber(actual)} (objectif : ${formatNumber(event.expectedAttendees)})` });
+  else chiffres.push({ libelle: "Public attendu", valeur: formatNumber(event.expectedAttendees) });
+  if (rate !== null) chiffres.push({ libelle: "Taux de réalisation", valeur: `${rate} %` });
+  chiffres.push({ libelle: "Budget engagé", valeur: formatFcfa(event.budgetFcfa) });
+  if (actual) chiffres.push({ libelle: "Coût par participant", valeur: formatFcfa(Math.round(event.budgetFcfa / actual)) });
+  chiffres.push({ libelle: "Communautés partenaires", valeur: String(partners.length) });
+
+  const tendance =
+    rate === null ? "" : rate >= 100 ? ` La fréquentation dépasse l'objectif de ${rate - 100} %.` : ` La fréquentation atteint ${rate} % de l'objectif.`;
+
+  return {
+    syntheseExecutive: `« ${event.title} » (${CATEGORY_LABELS[event.category].toLowerCase()}) s'est tenu ${event.startDate === event.endDate ? `le ${formatDate(event.startDate)}` : `du ${formatDate(event.startDate)} au ${formatDate(event.endDate)}`} à l'IFT, espace ${SPACES[event.space].label}.${actual !== null ? ` Il a réuni ${formatNumber(actual)} participants.` : ""}${tendance}${partners.length ? ` L'événement a été porté avec ${partners.map((p) => p.name).join(", ")}.` : ""}`,
+    chiffresCles: chiffres,
+    pointsForts: strengths.length ? strengths.slice(0, 4) : [rate !== null && rate >= 100 ? "Objectif de fréquentation atteint." : "Événement réalisé dans les délais prévus."],
+    axesAmelioration: weaknesses.length ? weaknesses.slice(0, 4) : ["Documenter systématiquement les retours du public (questionnaire court en sortie)."],
+    retombeesPartenaires: partners.length
+      ? partners.map((p) => `${p.name} : visibilité auprès du public de l'IFT et renforcement du partenariat (${p.domain.toLowerCase()}).`)
+      : ["Aucune communauté partenaire associée : identifier un relais pour la prochaine édition."],
+    recommandations: [
+      rate !== null && rate > 110 ? "Prévoir un espace de plus grande capacité ou une inscription préalable." : "Renforcer la communication en amont auprès des communautés.",
+      ...weaknesses.slice(0, 2).map((w) => `Traiter le point suivant avant la prochaine édition : ${w.charAt(0).toLowerCase()}${w.slice(1)}`),
+      "Archiver photos, liste d'émargement et supports dans la fiche de l'événement.",
+    ],
+    generatedAt: now.toISOString(),
+    source: "modele",
+  };
+}
+
+/* Extraction et ingestion */
+
+function section(text: string, heading: RegExp): string[] {
+  const lines = text.split(/\n/);
+  const start = lines.findIndex((l) => heading.test(normalize(l)));
+  if (start < 0) return [];
+  const out: string[] = [];
+  for (const line of lines.slice(start + 1)) {
+    const t = line.trim();
+    if (!t) {
+      if (out.length) break;
+      continue;
+    }
+    if (/^(article|\w[\w\s']{2,40}:\s*$)/i.test(t) && !t.startsWith("-")) break;
+    out.push(t.replace(/^[-•*]\s*/, ""));
+  }
+  return out;
+}
+
+function inlineValue(text: string, label: RegExp): string | null {
+  for (const line of text.split(/\n/)) {
+    const n = normalize(line);
+    if (label.test(n)) {
+      const v = line.split(/:\s*/).slice(1).join(": ").trim();
+      if (v) return v.replace(/[,;]\s*$/, "");
+    }
+  }
+  return null;
+}
+
+function lineAround(text: string, index: number): string {
+  const start = text.lastIndexOf("\n", index) + 1;
+  const end = text.indexOf("\n", index);
+  return truncate(text.slice(start, end < 0 ? undefined : end).trim().replace(/^[-•]\s*/, ""), 160);
+}
+
+export function extractFromText(text: string): ExtractedData {
+  const dates = parseFrenchDates(text);
+  const signatureMatch = text.match(/fait à [^,\n]+,\s*le\s+([^\n.]+)/i);
+  const dateSignature = signatureMatch ? (parseFrenchDates(signatureMatch[1])[0]?.iso ?? null) : null;
+
+  const dureeLines = section(text, /dur[ée]e|periode/);
+  const periodDates = parseFrenchDates(dureeLines.join(" "));
+  const parties: ExtractedData["parties"] = [];
+  const entre = inlineValue(text, /^entre\b/);
+  const et = inlineValue(text, /^et\b/);
+  const participants = inlineValue(text, /^participants\b/);
+  if (entre) parties.push({ nom: entre.split(/,/)[0].trim(), role: "Première partie" });
+  if (et) parties.push({ nom: et.split(/,/)[0].trim(), role: "Partenaire" });
+  if (!parties.length && participants) {
+    for (const p of participants.split(/,/)) if (p.trim()) parties.push({ nom: p.trim().replace(/\.$/, ""), role: "Participant" });
+  }
+
+  const engagementsIft = [...section(text, /engagements de l.?ift|actions de l.?ift/), ...section(text, /^decisions/)];
+  const engagementsPartenaire = section(text, /engagements (du|des) partenaire|actions des partenaires/);
+  const moyensLines = section(text, /moyens|budget/);
+  const moyens = moyensLines.map((l) => ({ description: l, montantFcfa: parseFcfa(l)[0] ?? null }));
+  if (!moyens.length) {
+    for (const m of text.matchAll(/[^\n.]*\d[\d\s\u00a0\u202f.]*\s*(?:FCFA|F CFA)[^\n.]*/gi)) {
+      moyens.push({ description: m[0].trim().replace(/^[-•]\s*/, ""), montantFcfa: parseFcfa(m[0])[0] ?? null });
+    }
+  }
+  const echeances = section(text, /^(article \d+\s*.\s*)?echeances/).map((l) => ({
+    date: parseFrenchDates(l)[0]?.iso ?? null,
+    libelle: l.replace(/^[^:]*\d{4}\s*:\s*/, ""),
+  }));
+
+  const lines = text.split(/\n/).map((l) => l.trim());
+  const vigilance: string[] = [];
+  lines.forEach((line, i) => {
+    if (!/(point d.attention|point de vigilance|r[ée]siliation|ne pr[ée]cise pas|n.a pas [ée]t[ée]|non renouvelable|toujours pas)/i.test(line)) return;
+    if (/^points? de vigilance\s*:?$/i.test(line)) return;
+    // Titre d'article (« Article 7 — Résiliation ») : on retient la clause qui suit.
+    const clause = /^article\b/i.test(line) ? lines.slice(i + 1).find((l) => l.length > 0) : line;
+    if (clause) vigilance.push(clause.replace(/^[-•]\s*/, ""));
+  });
+  vigilance.push(...section(text, /^points? de vigilance/));
+  if (!engagementsPartenaire.length && /convention/i.test(text)) vigilance.push("Engagements du partenaire non identifiés dans le texte.");
+  if (!dateSignature && /convention/i.test(text)) vigilance.push("Date de signature absente.");
+
+  const objet = inlineValue(text, /^objet\b/) ?? truncate(text.split(/\n/).find((l) => l.trim().length > 10)?.trim() ?? "Document sans objet identifié", 200);
+
+  return {
+    objet,
+    parties,
+    dateSignature,
+    periode: { debut: periodDates[0]?.iso ?? null, fin: periodDates[1]?.iso ?? periodDates[0]?.iso ?? null },
+    engagementsIft,
+    engagementsPartenaire,
+    moyens,
+    echeances: echeances.length
+      ? echeances
+      : dates.slice(0, 6).map((d) => ({ date: d.iso, libelle: lineAround(text, d.index) })),
+    pointsVigilance: [...new Set(vigilance)],
+    source: "modele",
+  };
+}
+
+const CATEGORY_KEYWORDS: [EventCategory, RegExp][] = [
+  ["festival", /festival/],
+  ["cinema", /cinema|projection|film|cine-club|cine club/],
+  ["litterature", /litter|lecture|ecriture|auteur|autrice|livre/],
+  ["arts-visuels", /exposition|photograph|arts visuels|vernissage|peinture/],
+  ["musique", /concert|musique|orchestre|jazz/],
+  ["spectacle", /spectacle|theatre|cirque|danse/],
+  ["numerique", /numerique|notion|tech|no-code|nocode|intelligence artificielle|\bia\b|design d.interface|figma/],
+  ["entrepreneuriat", /entrepreneuriat|porteurs de projet|modele economique/],
+  ["education", /enfant|jeunesse|scolaire|eleves|lyceens/],
+  ["debat-idees", /debat|conference|table ronde|nuit des idees/],
+];
+
+export function detectCategory(text: string): EventCategory {
+  const n = normalize(text);
+  return CATEGORY_KEYWORDS.find(([, re]) => re.test(n))?.[0] ?? "debat-idees";
+}
+
+/** Communautés citées dans un texte (nom complet ou forme courte). */
+export function detectCommunities(text: string, communities: Community[]): Community[] {
+  const n = normalize(text);
+  return communities.filter((c) => {
+    const name = normalize(c.name);
+    const short = name.replace(/^(association des|les|le|la|l )\s*/, "");
+    return n.includes(name) || (short.length > 6 && n.includes(short));
+  });
+}
+
+export interface IngestionDetection {
+  space: IftSpace | null;
+  communities: Community[];
+  category: EventCategory;
+  startDate: string | null;
+  endDate: string | null;
+  title: string;
+}
+
+/** Titre court : première proposition, sans le type de document en préfixe. */
+export function cleanTitle(source: string): string {
+  const flat = source.replace(/\s+/g, " ").trim();
+  const withoutType = flat.replace(/^(programme|compte rendu|convention( de partenariat)?|fiche technique|bilan)\s*[—–:-]\s*/i, "");
+  const firstClause = withoutType.split(/[,;.](?:\s|$)/)[0].trim();
+  const title = firstClause.length >= 8 ? firstClause : withoutType || flat;
+  return truncate(title.charAt(0).toUpperCase() + title.slice(1), 150);
+}
+
+/** Repère l'espace IFT, les partenaires, la catégorie et les dates d'un document déposé. */
+export function detectIngestionLinks(text: string, extracted: ExtractedData, communities: Community[]): IngestionDetection {
+  const dates = parseFrenchDates(text).map((d) => d.iso);
+  const startDate = extracted.periode.debut ?? extracted.echeances.find((e) => e.date)?.date ?? dates[0] ?? null;
+  const endDate = extracted.periode.fin && startDate && extracted.periode.fin >= startDate ? extracted.periode.fin : startDate;
+  const firstLine = text.split(/\n/).map((l) => l.trim()).find((l) => l.length > 5) ?? "";
+  const titleSource = extracted.objet && extracted.objet.length < 140 ? extracted.objet : firstLine;
+  return {
+    space: detectSpace(text) ?? null,
+    communities: detectCommunities(text, communities),
+    category: detectCategory(`${extracted.objet} ${text}`),
+    startDate,
+    endDate,
+    title: cleanTitle(titleSource),
+  };
+}
