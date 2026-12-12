@@ -325,7 +325,7 @@ export const DEMO_EVENTS: Event[] = [
   ev({
     id: "EVT-2026-0143",
     slug: "tech-meet-up-innover-avec-l-intelligence-artificielle",
-    title: "TECH MEET UP : Innover avec l'Intelligence Artificielle",
+    title: "TECH MEET UP\u00A0: Innover avec l'Intelligence Artificielle",
     category: "numerique",
     startDate: "2026-12-19",
     endDate: "2026-12-19",
@@ -360,7 +360,7 @@ export const DEMO_EVENTS: Event[] = [
   ev({
     id: "EVT-2026-0146",
     slug: "cine-intouchables",
-    title: "Ciné : « Intouchables »",
+    title: "Ciné\u00A0: « Intouchables »",
     category: "cinema",
     startDate: "2026-12-19",
     endDate: "2026-12-19",

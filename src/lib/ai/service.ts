@@ -7,7 +7,7 @@ import type { Repository } from "../repository/types";
 import { eventReportContentSchema, extractedContentSchema } from "../schemas";
 import { formatFcfa } from "../text";
 import type { AskResult, Community, DocumentRecord, DocumentType, Event, EventReport, ExtractedData } from "../types";
-import { answerFromArchives, buildReportFromEvent, detectIngestionLinks, extractFromText, type IngestionDetection } from "./fallback";
+import { answerFromArchives, buildReportFromEvent, isUpcomingEvent, detectIngestionLinks, extractFromText, type IngestionDetection } from "./fallback";
 import { getLanguageModel } from "./model";
 import { buildCorpus, searchCorpus, toCitation } from "./retrieval";
 
@@ -102,14 +102,15 @@ export async function generateEventReport(
   let report: EventReport;
   let engine: WithEngine["engine"] = "modele";
   let warning: string | undefined;
+  const upcoming = isUpcomingEvent(event, todayIso());
   const resolved = getLanguageModel();
   if (resolved) {
     try {
       const { output } = await generateText({
         model: resolved.model,
         timeout: TIMEOUT_MS,
-        system: `${SYSTEM_BASE} Tu rédiges le bilan post-événement destiné à la direction de l'IFT et à ses partenaires.`,
-        prompt: `Rédige le bilan structuré de cet événement.\n\n${describeEvent(event, communities, documents)}`,
+        system: `${SYSTEM_BASE} Tu rédiges le bilan post-événement destiné à la direction de l'IFT et à ses partenaires.${upcoming ? " Cet événement n'a pas encore eu lieu : rédige un bilan prévisionnel (note de cadrage), au présent et au futur, sans rien présenter comme réalisé." : ""}`,
+        prompt: `Rédige le bilan ${upcoming ? "prévisionnel " : ""}structuré de cet événement.\n\n${describeEvent(event, communities, documents)}`,
         output: Output.object({ schema: eventReportContentSchema }),
       });
       report = { ...output, generatedAt: new Date().toISOString(), source: "ia" };

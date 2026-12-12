@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, FileText, RefreshCw, X } from "lucide-react";
@@ -55,6 +55,8 @@ export function ReportSummary({ report }: { report: EventReport }) {
  */
 export function EventDrawer({ event, onClose, onUpdate }: { event: EventView | null; onClose: () => void; onUpdate: (e: EventView) => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
   const [busy, setBusy] = useState<"bilan" | "notion" | null>(null);
     const [previewState, setPreviewState] = useState<{ id: string; blocks: BlockPreview[] } | null>(null);
   const [noticeState, setNoticeState] = useState<Notice>(null);
@@ -70,7 +72,30 @@ export function EventDrawer({ event, onClose, onUpdate }: { event: EventView | n
     document.body.style.overflow = "hidden";
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        onClose();
+        return;
+      }
+      // Piège de focus : Tab et Maj+Tab restent dans la fiche.
+      if (e.key !== "Tab" || !dialogRef.current) return;
+      const focusable = [...dialogRef.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])')].filter(
+        (el) => el.getClientRects().length > 0,
+      );
+      if (!focusable.length) {
+        e.preventDefault();
+        return;
+      }
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      const inside = active ? dialogRef.current.contains(active) : false;
+      if (e.shiftKey && (active === first || !inside)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || !inside)) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => {
@@ -124,35 +149,37 @@ export function EventDrawer({ event, onClose, onUpdate }: { event: EventView | n
             onClick={onClose}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0, transition: { duration: DUR.ficheOut } }}
-            transition={{ duration: 0.35, ease: EASE_OUT }}
+            exit={{ opacity: 0, transition: { duration: reduce ? 0 : DUR.ficheOut } }}
+            transition={{ duration: reduce ? 0 : 0.35, ease: EASE_OUT }}
             className="fixed inset-0 z-40 bg-[var(--scrim)]"
           />
           <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center md:p-8">
             <motion.div
               key={event.id}
+              ref={dialogRef}
               role="dialog"
               aria-modal="true"
               aria-labelledby="fiche-titre"
               initial={{ opacity: 0, scale: 0.98 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.98, transition: { duration: DUR.ficheOut, ease: EASE_OUT } }}
-              transition={{ duration: DUR.fiche, ease: EASE_OUT }}
-              className="pointer-events-auto relative grid h-dvh w-full grid-rows-[200px_1fr] overflow-hidden bg-white shadow-fiche md:h-[min(660px,calc(100dvh-64px))] md:max-w-[1080px] md:grid-cols-[minmax(0,40%)_1fr] md:grid-rows-1 md:rounded-card"
+              exit={{ opacity: 0, scale: reduce ? 1 : 0.98, transition: { duration: reduce ? 0 : DUR.ficheOut, ease: EASE_OUT } }}
+              transition={{ duration: reduce ? 0 : DUR.fiche, ease: EASE_OUT }}
+              className="pointer-events-auto relative grid h-dvh w-full grid-rows-[180px_minmax(0,1fr)] overflow-hidden bg-white shadow-fiche md:h-[min(760px,90vh)] md:max-w-[1080px] md:grid-cols-[minmax(0,40%)_1fr] md:grid-rows-1 md:rounded-card"
             >
               <button ref={closeRef} type="button" onClick={onClose} aria-label="Fermer la fiche" className="absolute right-4 top-4 z-10 grid size-10 place-items-center border border-line bg-white transition-colors hover:border-blue hover:text-blue md:right-5 md:top-[18px]">
                 <X aria-hidden className="size-4" strokeWidth={1.8} />
               </button>
-              <motion.div layoutId={`photo-${event.id}`} transition={{ duration: DUR.fiche, ease: EASE_OUT }} className="relative overflow-hidden">
+              <motion.div layoutId={reduce ? undefined : `photo-${event.id}`} transition={{ duration: reduce ? 0 : DUR.fiche, ease: EASE_OUT }} className="relative overflow-hidden">
                 <Image src={event.image.src} alt={event.image.alt} fill sizes="(min-width: 768px) 420px, 100vw" className="object-cover photo" />
                 <p className="absolute bottom-3 left-3 bg-white px-2 py-0.5 font-mono text-[10px] tracking-[0.04em] text-ink-2">{event.image.illustration ? "Visuel d'illustration" : "© Institut français du Togo"}</p>
               </motion.div>
               <motion.div
                 initial={{ opacity: 0 }}
-                animate={{ opacity: 1, transition: { duration: 0.35, delay: 0.15, ease: EASE_OUT } }}
-                exit={{ opacity: 0, transition: { duration: 0.1 } }}
-                className="min-h-0 overflow-y-auto overscroll-contain px-5 pb-8 pt-6 md:px-11 md:py-10"
+                animate={{ opacity: 1, transition: { duration: reduce ? 0 : 0.35, delay: reduce ? 0 : 0.15, ease: EASE_OUT } }}
+                exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.1 } }}
+                className="flex min-h-0 flex-col overflow-hidden"
               >
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-6 md:px-11 md:pt-10">
                 <p className="flex flex-wrap items-center gap-x-3 gap-y-2 pr-12">
                   <span className="font-mono text-[12px] font-medium uppercase tracking-[0.06em] text-blue">{event.dateTag.replace(/^(\d+ \S+)/, `$1 ${event.year}`)}</span>
                   <Tag>{event.categoryLabel}</Tag>
@@ -194,35 +221,38 @@ export function EventDrawer({ event, onClose, onUpdate }: { event: EventView | n
                   </ul>
                 ) : null}
 
-                <div className="mt-7 flex flex-wrap gap-3">
-                  <button type="button" onClick={exportNotion} disabled={busy !== null} className={buttonClass.primary}>
-                    {busy === "notion" ? <RefreshCw aria-hidden className="spin size-4" strokeWidth={1.5} /> : null}
-                    {busy === "notion" ? "Export en cours…" : "Exporter vers Notion"}
-                  </button>
-                  <button type="button" onClick={generate} disabled={busy !== null} className={buttonClass.secondary}>
-                    {busy === "bilan" ? <RefreshCw aria-hidden className="spin size-4" strokeWidth={1.5} /> : null}
-                    {busy === "bilan" ? "Rédaction du bilan…" : event.report ? "Régénérer le bilan IA" : "Générer le bilan IA"}
-                  </button>
-                  <Link href={`/evenements/${event.slug}`} className="inline-flex h-11 items-center gap-1.5 px-2 text-[14px] text-ink-2 underline-offset-4 hover:text-ink hover:underline">
-                    Fiche complète <ArrowUpRight aria-hidden className="size-4" strokeWidth={1.4} />
-                  </Link>
-                </div>
-                <p role="status" aria-live="polite" className={`mt-3 min-h-5 text-[13px] ${notice?.tone === "err" ? "text-err" : notice?.tone === "ok" ? "text-ok" : "text-blue"}`}>
-                  {notice?.text}
-                  {event.syncedAt && !notice ? <span className="text-stone">Dernière synchronisation Notion enregistrée.</span> : null}
-                </p>
-                {preview ? (
-                  <details className="mt-2 border-t border-line">
-                    <summary className="cursor-pointer py-2.5 text-[13px] text-ink-2">Aperçu des {preview.length} blocs Notion</summary>
-                    <ol className="max-h-56 overflow-y-auto pb-2 font-mono text-[11.5px] leading-5 text-ink-2">
-                      {preview.map((b, i) => (
-                        <li key={i} className={b.type.startsWith("heading") ? "mt-2 text-ink" : ""}>
-                          <span className="text-stone">{b.type}</span> {b.text}
-                        </li>
-                      ))}
-                    </ol>
-                  </details>
-                ) : null}
+              </div>
+              <div className="shrink-0 border-t border-line bg-white px-5 pb-4 pt-4 md:px-11 md:pb-5">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button type="button" onClick={exportNotion} disabled={busy !== null} className={buttonClass.primary}>
+                      {busy === "notion" ? <RefreshCw aria-hidden className="spin size-4" strokeWidth={1.5} /> : null}
+                      {busy === "notion" ? "Export en cours…" : "Exporter vers Notion"}
+                    </button>
+                    <button type="button" onClick={generate} disabled={busy !== null} className={buttonClass.secondary}>
+                      {busy === "bilan" ? <RefreshCw aria-hidden className="spin size-4" strokeWidth={1.5} /> : null}
+                      {busy === "bilan" ? "Rédaction du bilan…" : event.report ? "Régénérer le bilan IA" : "Générer le bilan IA"}
+                    </button>
+                    <Link href={`/evenements/${event.slug}`} className="inline-flex h-11 items-center gap-1.5 px-2 text-[14px] text-ink-2 underline-offset-4 hover:text-ink hover:underline">
+                      Fiche complète <ArrowUpRight aria-hidden className="size-4" strokeWidth={1.4} />
+                    </Link>
+                  </div>
+                  <p role="status" aria-live="polite" className={`mt-3 min-h-5 text-[13px] ${notice?.tone === "err" ? "text-err" : notice?.tone === "ok" ? "text-ok" : "text-blue"}`}>
+                    {notice?.text}
+                    {event.syncedAt && !notice ? <span className="text-stone">Dernière synchronisation Notion enregistrée.</span> : null}
+                  </p>
+                  {preview ? (
+                    <details className="mt-2 border-t border-line">
+                      <summary className="cursor-pointer py-2.5 text-[13px] text-ink-2">Aperçu des {preview.length} blocs Notion</summary>
+                      <ol className="max-h-56 overflow-y-auto pb-2 font-mono text-[11.5px] leading-5 text-ink-2">
+                        {preview.map((b, i) => (
+                          <li key={i} className={b.type.startsWith("heading") ? "mt-2 text-ink" : ""}>
+                            <span className="text-stone">{b.type}</span> {b.text}
+                          </li>
+                        ))}
+                      </ol>
+                    </details>
+                  ) : null}
+              </div>
               </motion.div>
             </motion.div>
           </div>

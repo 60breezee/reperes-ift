@@ -11,6 +11,16 @@ import { getRepository } from "@/lib/repository";
 import { formatFcfa, formatNumber } from "@/lib/text";
 import { toEventView } from "@/lib/views";
 
+/** Lieu affiché sans doublon : « Scène Jimi Hope et salle de conférence » plutôt que « Scène Jimi Hope — Scène Jimi Hope et … ». */
+function lieuLabel(spaceLabel: string, venue: string): string {
+  const venueText = venue.trim();
+  if (!venueText) return spaceLabel;
+  const fold = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (fold(venueText).includes(fold(spaceLabel))) return venueText;
+  if (fold(spaceLabel).includes(fold(venueText))) return spaceLabel;
+  return `${spaceLabel} — ${venueText}`;
+}
+
 export const dynamic = "force-dynamic";
 
 export default async function EventPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -48,7 +58,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
       <div className="mt-10 grid grid-cols-2 border-t border-line md:grid-cols-4">
         <Meta label="Dates">{formatDateRange(event.startDate, event.endDate)}</Meta>
-        <Meta label="Lieu">{v.spaceLabel} — {event.venue}</Meta>
+        <Meta label="Lieu">{lieuLabel(v.spaceLabel, event.venue)}</Meta>
         <Meta label="Participants">{event.actualAttendees !== null ? `${formatNumber(event.actualAttendees)} sur ${formatNumber(event.expectedAttendees)}` : `${formatNumber(event.expectedAttendees)} attendus`}</Meta>
         <Meta label="Budget">{formatFcfa(event.budgetFcfa)}</Meta>
         <Meta label="Communauté">{partners.length ? partners.map((c) => c.name).join(", ") : "IFT seul"}</Meta>

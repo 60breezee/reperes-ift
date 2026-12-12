@@ -4,7 +4,7 @@
  * ou si le service distant est indisponible.
  */
 import type { ConventionAlert } from "../alerts";
-import { formatDate, parseFrenchDates } from "../dates";
+import { formatDate, parseFrenchDates, todayIso } from "../dates";
 import { CATEGORY_LABELS, SPACES } from "../labels";
 import { detectSpace } from "../notion/mapping";
 import { formatFcfa, formatNumber, normalize, parseFcfa, truncate } from "../text";
@@ -51,14 +51,25 @@ export function answerFromArchives(ctx: AskContext): AskResult {
   const byId = new Map(ctx.events.map((e) => [e.id, e]));
 
   if (/(combien|nombre|total).*(participant|personne|public|visiteur|entree)|(participant|frequentation).*(combien|total)/.test(q)) {
+    // Événement explicitement nommé dans la question : il prime sur les autres résultats.
+    const named = namedEvents(ctx.question, ctx.events);
+    if (named.length) {
+      const lines = named.map((e, i) => `• ${e.title} : ${attendanceOf(e, ctx.today)} [${i + 1}]`);
+      return {
+        answer: named.length === 1 ? `${named[0].title} : ${attendanceOf(named[0], ctx.today)} [1]` : `Participants par événement :\n${lines.join("\n")}`,
+        citations: named.map((e) => eventCitation(e)),
+        source: "modele",
+      };
+    }
     let matched = eventHits.map((h) => byId.get(h.item.id)).filter((e): e is Event => Boolean(e));
     if (year) matched = matched.filter((e) => e.startDate.startsWith(year));
-    const counted = matched.filter((e) => e.actualAttendees !== null);
+    const counted = matched.filter((e) => e.actualAttendees !== null || e.endDate >= ctx.today);
     if (!counted.length) return { answer: NO_RESULT, citations: [], source: "modele" };
-    const total = counted.reduce((s, e) => s + (e.actualAttendees ?? 0), 0);
-    const detail = counted.map((e, i) => `• ${e.title} : ${formatNumber(e.actualAttendees ?? 0)} participants [${i + 1}]`);
+    const past = counted.filter((e) => e.actualAttendees !== null);
+    const total = past.reduce((s, e) => s + (e.actualAttendees ?? 0), 0);
+    const detail = counted.map((e, i) => `• ${e.title} : ${attendanceOf(e, ctx.today)} [${i + 1}]`);
     return {
-      answer: `Au total, ${formatNumber(total)} participants sur ${counted.length} événement${counted.length > 1 ? "s" : ""}${year ? ` en ${year}` : ""} :\n${detail.join("\n")}`,
+      answer: `${past.length ? `Au total, ${formatNumber(total)} participants sur ${past.length} événement${past.length > 1 ? "s" : ""}${year ? ` en ${year}` : ""}` : "Participants attendus"}${past.length < counted.length ? ` ; ${counted.length - past.length} événement${counted.length - past.length > 1 ? "s" : ""} à venir` : ""} :\n${detail.join("\n")}`,
       citations: counted.map((e) => toCitation(eventHits.find((h) => h.item.id === e.id) as SearchHit)),
       source: "modele",
     };
@@ -94,9 +105,60 @@ export function answerFromArchives(ctx: AskContext): AskResult {
   };
 }
 
+/** Fréquentation lisible : réelle pour un événement passé, attendue pour un événement à venir. */
+function attendanceOf(e: Event, today: string): string {
+  if (e.actualAttendees !== null) return `${formatNumber(e.actualAttendees)} participants (${formatNumber(e.expectedAttendees)} attendus)`;
+  if (e.status === "annule") return `événement annulé (${formatNumber(e.expectedAttendees)} attendus)`;
+  if (e.endDate >= today) return `${formatNumber(e.expectedAttendees)} participants attendus (événement à venir, le ${formatDate(e.startDate)})`;
+  return `fréquentation non renseignée (${formatNumber(e.expectedAttendees)} attendus)`;
+}
+
+function eventCitation(e: Event) {
+  return { type: "evenement" as const, id: e.id, title: e.title, href: `/evenements/${e.slug}`, extrait: truncate(e.summary, 200) };
+}
+
+const GENERIC_TITLE_WORDS = new Set(
+  "rencontre rencontres atelier ateliers concert festival cine cinema projection lecture soiree journee forum nuit avec pour dans les des une edition lome togo ift institut francais".split(" "),
+);
+
+/**
+ * Événements dont le nom est cité dans la question : soit le titre (ou sa partie avant « : »)
+ * figure tel quel, soit un nom distinctif du titre (mot en capitales, nom propre) est présent.
+ */
+export function namedEvents(question: string, events: Event[]): Event[] {
+  const q = ` ${normalize(question).replace(/[^a-z0-9]+/g, " ").trim()} `;
+  const scored = events.map((e) => {
+    const full = normalize(e.title).replace(/[^a-z0-9]+/g, " ").trim();
+    const head = normalize(e.title.split(/\s[\u00A0:]?:/)[0]).replace(/[^a-z0-9]+/g, " ").trim();
+    let score = 0;
+    if (full.length > 3 && q.includes(` ${full} `)) score = 100 + full.length;
+    else if (head.length >= 4 && head !== full && q.includes(` ${head} `)) score = 80 + head.length;
+    else {
+      const proper = e.title
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter((w) => w.length >= 4 && (w === w.toUpperCase() || /^\p{Lu}/u.test(w)))
+        .map((w) => normalize(w))
+        .filter((w) => !GENERIC_TITLE_WORDS.has(w) && !/^\d+$/.test(w));
+      const hits = proper.filter((w) => q.includes(` ${w} `));
+      if (hits.length && hits.length === proper.length && proper.length > 0) score = 50 + hits.join("").length;
+      else if (hits.some((w) => w.length >= 6)) score = 40 + hits.join("").length;
+    }
+    return { e, score };
+  });
+  const best = Math.max(0, ...scored.map((s) => s.score));
+  if (!best) return [];
+  return scored.filter((s) => s.score === best).map((s) => s.e).slice(0, 3);
+}
+
 /* Bilan */
 
+/** Événement pas encore terminé à la date donnée (et non annulé). */
+export function isUpcomingEvent(event: Event, today: string): boolean {
+  return event.status !== "annule" && event.endDate >= today;
+}
+
 export function buildReportFromEvent(event: Event, communities: Community[], now = new Date()): EventReport {
+  if (isUpcomingEvent(event, todayIso(now))) return buildForecastReport(event, communities, now);
   const partners = communities.filter((c) => event.communityIds.includes(c.id));
   const actual = event.actualAttendees;
   const rate = actual !== null && event.expectedAttendees > 0 ? Math.round((actual / event.expectedAttendees) * 100) : null;
@@ -131,6 +193,42 @@ export function buildReportFromEvent(event: Event, communities: Community[], now
       rate !== null && rate > 110 ? "Prévoir un espace de plus grande capacité ou une inscription préalable." : "Renforcer la communication en amont auprès des communautés.",
       ...weaknesses.slice(0, 2).map((w) => `Traiter le point suivant avant la prochaine édition : ${w.charAt(0).toLowerCase()}${w.slice(1)}`),
       "Archiver photos, liste d'émargement et supports dans la fiche de l'événement.",
+    ],
+    generatedAt: now.toISOString(),
+    source: "modele",
+  };
+}
+
+/** Bilan prévisionnel (note de cadrage) pour un événement à venir : présent et futur. */
+function buildForecastReport(event: Event, communities: Community[], now: Date): EventReport {
+  const partners = communities.filter((c) => event.communityIds.includes(c.id));
+  const when = event.startDate === event.endDate ? `le ${formatDate(event.startDate)}` : `du ${formatDate(event.startDate)} au ${formatDate(event.endDate)}`;
+  const time = event.startTime ? ` à ${event.startTime.replace(":", " h ")}` : "";
+  const withPartners = partners.length ? ` avec ${partners.map((p) => p.name).join(", ")}` : "";
+  const notes = event.notes
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return {
+    syntheseExecutive: `Bilan prévisionnel — « ${event.title} » (${CATEGORY_LABELS[event.category].toLowerCase()}) est prévu ${when}${time} à l'IFT, espace ${SPACES[event.space].label}. ${formatNumber(event.expectedAttendees)} participants sont attendus.${partners.length ? ` La préparation se fait${withPartners}.` : " La préparation est assurée par l'équipe de l'IFT."} ${event.summary}`.trim(),
+    chiffresCles: [
+      { libelle: "Participants attendus", valeur: formatNumber(event.expectedAttendees) },
+      { libelle: "Budget prévisionnel", valeur: formatFcfa(event.budgetFcfa) },
+      { libelle: "Communautés partenaires", valeur: String(partners.length) },
+      { libelle: "Date", valeur: `${formatDate(event.startDate)}${event.startTime ? ` · ${event.startTime}` : ""}` },
+    ],
+    pointsForts: [
+      `Programmation confirmée ${when}${withPartners}.`,
+      ...(notes.length ? notes.slice(0, 3) : [`Format ${CATEGORY_LABELS[event.category].toLowerCase()} adapté au public de l'espace ${SPACES[event.space].label}.`]),
+    ],
+    axesAmelioration: ["Prévoir un point d'étape sur les inscriptions et la communication une semaine avant l'événement."],
+    retombeesPartenaires: partners.length
+      ? partners.map((p) => `${p.name} : mobilisation de sa communauté et visibilité partagée (${p.domain.toLowerCase()}).`)
+      : ["Aucune communauté partenaire associée : un relais pourra être identifié pour élargir le public."],
+    recommandations: [
+      "Finaliser la communication en amont auprès des communautés et sur les réseaux de l'IFT.",
+      "Préparer la liste d'émargement et le comptage du public pour le bilan définitif.",
+      "Archiver photos, supports et retours du public dans la fiche dès la fin de l'événement.",
     ],
     generatedAt: now.toISOString(),
     source: "modele",

@@ -3,7 +3,7 @@ import type { Community } from "../types";
 /**
  * Communautés partenaires — Données de démonstration.
  * Les structures citées existent et collaborent publiquement avec l'IFT ; les effectifs,
- * conventions et référents sont illustratifs. Les structures marquées « fictive » sont inventées.
+ * conventions et référents sont illustratifs. Certaines structures sont inventées pour la démonstration.
  */
 export const DEMO_COMMUNITIES: Community[] = [
   {
@@ -114,14 +114,14 @@ export const DEMO_COMMUNITIES: Community[] = [
     name: "Ciné-Club de Lomé",
     domain: "Cinéma",
     contactName: "Kossivi Agbodjan",
-    contactRole: "Président (fictif)",
+    contactRole: "Président",
     contactEmail: "contact@cineclub-lome.example",
     memberCount: 210,
     conventionStatus: "signee",
     conventionEndDate: "2027-09-30",
     partnershipStatus: "actif",
     description:
-      "Structure fictive. Programme des projections-débats et accompagne le Festival du Cinéma Togolais.",
+      "Ciné-club partenaire. Programme des projections-débats et accompagne le Festival du Cinéma Togolais.",
     eventsCount: 0,
     notionPageId: null,
   },
@@ -131,14 +131,14 @@ export const DEMO_COMMUNITIES: Community[] = [
     name: "Collectif Plume",
     domain: "Littérature",
     contactName: "Ablavi Mensah",
-    contactRole: "Coordinatrice (fictive)",
+    contactRole: "Coordinatrice",
     contactEmail: "bonjour@collectif-plume.example",
     memberCount: 85,
     conventionStatus: "signee",
     conventionEndDate: "2027-08-31",
     partnershipStatus: "actif",
     description:
-      "Structure fictive. Réseau d'autrices et d'auteurs togolais : lectures publiques, ateliers d'écriture et rencontres à la médiathèque.",
+      "Réseau d'autrices et d'auteurs togolais : lectures publiques, ateliers d'écriture et rencontres à la médiathèque.",
     eventsCount: 0,
     notionPageId: null,
   },
@@ -165,13 +165,13 @@ export const DEMO_COMMUNITIES: Community[] = [
     name: "Orchestre des jeunes de Lomé",
     domain: "Musique",
     contactName: "Mawuli Tsogbe",
-    contactRole: "Directeur musical (fictif)",
+    contactRole: "Directeur musical",
     contactEmail: "orchestre@jeunes-lome.example",
     memberCount: 46,
     conventionStatus: "signee",
     conventionEndDate: "2027-02-05",
     partnershipStatus: "en-pause",
-    description: "Structure fictive. Ensemble de jeunes musiciens qui se produit chaque fin d'année dans les jardins de l'IFT.",
+    description: "Ensemble de jeunes musiciens qui se produit chaque fin d'année dans les jardins de l'IFT.",
     eventsCount: 0,
     notionPageId: null,
   },

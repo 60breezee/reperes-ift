@@ -40,12 +40,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <span>{BRAND.photoCredit} · Auditorium : visuel d&apos;illustration</span>
               <span>{BRAND.illustrationNote} · {BRAND.footerNote}</span>
               <span>Projet étudiant, non affilié à l&apos;Institut français.</span>
+              <span className="mt-1.5 inline-block self-start border border-line px-2 py-0.5 font-mono text-[10.5px] tracking-[0.06em] text-stone md:self-end">Données de démonstration</span>
             </div>
           </div>
         </footer>
-        <p aria-hidden className="pointer-events-none fixed bottom-3 right-4 z-20 hidden border border-line bg-white px-2 py-0.5 font-mono text-[10.5px] tracking-[0.06em] text-stone md:block">
-          Données de démonstration
-        </p>
       </body>
     </html>
   );

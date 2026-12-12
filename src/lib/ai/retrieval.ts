@@ -1,5 +1,5 @@
 import { CATEGORY_LABELS, CONVENTION_STATUS, DOCUMENT_TYPE_LABELS, EVENT_STATUS, SPACES } from "../labels";
-import { normalize, tokenize, truncate } from "../text";
+import { normalize, tokenize } from "../text";
 import type { Citation, Community, DocumentRecord, Event } from "../types";
 
 export interface CorpusItem {
@@ -62,13 +62,50 @@ export interface SearchHit {
   snippet: string;
 }
 
-/** Extrait le passage le plus pertinent autour du premier terme trouvé. */
+const isWordChar = (ch: string | undefined) => ch !== undefined && /[\p{L}\p{N}]/u.test(ch);
+
+/** Recale une borne sur le début du mot suivant (ou la fin du texte). */
+function snapStartToWord(text: string, index: number): number {
+  let i = Math.max(0, Math.min(index, text.length));
+  if (!(i > 0 && isWordChar(text[i - 1]) && isWordChar(text[i]))) return i;
+  while (i < text.length && isWordChar(text[i])) i++;
+  // Ponctuation collée au mot suivant (« Deo »,) : on la saute aussi.
+  while (i < text.length && !isWordChar(text[i]) && !/\s/.test(text[i]) && !isWordChar(text[i + 1])) i++;
+  while (i < text.length && /\s/.test(text[i])) i++;
+  return i;
+}
+
+/** Recale une borne sur la fin du mot précédent. */
+function snapEndToWord(text: string, index: number): number {
+  let i = Math.max(0, Math.min(index, text.length));
+  if (!(i < text.length && isWordChar(text[i]) && isWordChar(text[i - 1]))) return i;
+  while (i > 0 && isWordChar(text[i - 1])) i--;
+  while (i > 0 && /\s/.test(text[i - 1])) i--;
+  return i;
+}
+
+/**
+ * Extrait le passage le plus pertinent autour du premier terme trouvé.
+ * Les bornes sont recalées sur des limites de mots : jamais de mot coupé.
+ */
 export function snippetFor(item: CorpusItem, terms: string[], size = 220): string {
   const positions = terms.map((t) => item.index.indexOf(t)).filter((p) => p >= 0);
-  if (!positions.length) return truncate(item.text, size);
-  const start = Math.max(0, Math.min(...positions) - 60);
-  const raw = item.text.slice(start, start + size).trim();
-  return `${start > 0 ? "…" : ""}${raw}${start + size < item.text.length ? "…" : ""}`;
+  if (!positions.length) {
+    if (item.text.length <= size) return item.text;
+    const end = snapEndToWord(item.text, size - 1);
+    return `${item.text.slice(0, end > 0 ? end : size - 1).trimEnd()}…`;
+  }
+  // La normalisation conserve la longueur (accents décomposés puis retirés, apostrophes remplacées),
+  // l'indice trouvé dans item.index correspond donc à item.text.
+  const hit = Math.min(...positions);
+  let start = Math.max(0, hit - 60);
+  if (start > 0) start = snapStartToWord(item.text, start);
+  // Pas de ponctuation orpheline en tête d'extrait (« …: l'Institut »).
+  while (start < item.text.length && /[\s:;,.—–-]/.test(item.text[start])) start++;
+  let end = Math.min(item.text.length, start + size);
+  if (end < item.text.length) end = snapEndToWord(item.text, end);
+  const raw = item.text.slice(start, end).trim();
+  return `${start > 0 ? "…" : ""}${raw}${end < item.text.length ? "…" : ""}`;
 }
 
 /** Recherche lexicale pondérée (titre × 3), insensible aux accents. */

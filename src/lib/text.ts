@@ -16,7 +16,7 @@ export function slugify(text: string): string {
 }
 
 const STOP_WORDS = new Set(
-  "le la les un une des de du d l et ou a au aux en dans pour par sur avec sans ce cet cette ces qui que quoi quel quelle quels quelles est sont il elle on nous vous ils elles se sa son ses leur leurs y ne pas plus moins combien comment quand ou dont tout tous toutes fait faire avons ont ete etre".split(
+  "le la les un une des de du d l et ou a au aux en dans pour par sur avec sans ce cet cette ces qui que quoi quel quelle quels quelles est sont il elle on nous vous ils elles se sa son ses leur leurs y ne pas plus moins combien comment quand ou dont tout tous toutes fait faire avons ont ete etre lieu lieux eu eue eues eus avoir avait avaient ont-ils derouler deroule deroules tenu tenue tenus tenir passe passes aura auront sera seront dont voici voila".split(
     " ",
   ),
 );
@@ -44,5 +44,13 @@ export function parseFcfa(text: string): number[] {
 }
 
 export function truncate(text: string, max: number): string {
-  return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
+  if (text.length <= max) return text;
+  let end = max - 1;
+  const word = /[\p{L}\p{N}]/u;
+  // Ne jamais couper au milieu d'un mot.
+  if (word.test(text[end] ?? "") && word.test(text[end - 1] ?? "")) {
+    while (end > 0 && word.test(text[end - 1])) end--;
+  }
+  const cut = text.slice(0, end > 0 ? end : max - 1).trimEnd().replace(/[\s,;:—–-]+$/, "");
+  return `${cut}…`;
 }

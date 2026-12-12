@@ -91,4 +91,4 @@ Le logo officiel de l'Institut français du Togo est affiché tel quel, sur fond
 
 ## Données de démonstration
 
-Les espaces, types d'événements et communautés partenaires s'appuient sur la programmation publique de l'IFT. Effectifs, budgets, conventions, référents et textes sont illustratifs ; les structures marquées « fictive » sont inventées. Aucune donnée interne de l'IFT n'est utilisée.
+Les espaces, types d'événements et communautés partenaires s'appuient sur la programmation publique de l'IFT. Effectifs, budgets, conventions, référents et textes sont illustratifs ; certaines structures partenaires sont inventées pour la démonstration. Aucune donnée interne de l'IFT n'est utilisée.

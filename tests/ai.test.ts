@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getExpiringConventions } from "@/lib/alerts";
 import { answerFromArchives, buildReportFromEvent, detectIngestionLinks, extractFromText } from "@/lib/ai/fallback";
-import { buildCorpus, searchCorpus } from "@/lib/ai/retrieval";
+import { buildCorpus, searchCorpus, snippetFor } from "@/lib/ai/retrieval";
 import { askArchives, extractDocument, generateEventReport } from "@/lib/ai/service";
 import { DEMO_COMMUNITIES, DEMO_DOCUMENTS, DEMO_EVENTS } from "@/lib/demo-data";
 import { MemoryRepository } from "@/lib/repository/memory";
@@ -44,7 +44,53 @@ describe("recherche sourcée", () => {
   });
 });
 
+describe("corrections Mémoire IA (audit V5)", () => {
+  it("retrouve les événements de la Médiathèque malgré les mots « eu lieu »", () => {
+    const r = ask("Quels événements ont eu lieu à la Médiathèque ?");
+    const mediatheque = DEMO_EVENTS.filter((e) => e.space === "mediatheque").map((e) => e.id);
+    const cited = r.citations.filter((c) => c.type === "evenement").map((c) => c.id);
+    expect(cited.length).toBeGreaterThan(0);
+    expect(cited.some((id) => mediatheque.includes(id))).toBe(true);
+    expect(r.answer).not.toMatch(/aucune fiche correspondante/);
+  });
+
+  it("répond avec les participants attendus du TECH MEET UP nommé dans la question", () => {
+    const r = ask("Combien de participants au TECH MEET UP ?");
+    expect(r.answer).toMatch(/400 participants attendus/);
+    expect(r.answer).toMatch(/TECH MEET UP/);
+    expect(r.answer).not.toMatch(/390/);
+    expect(r.citations.map((c) => c.id)).toEqual(["EVT-2026-0143"]);
+  });
+
+  it("ne coupe jamais un extrait au milieu d'un mot", () => {
+    for (const q of ["rencontre littéraire médiathèque", "festival cinéma togolais", "convention partenariat", "intelligence artificielle", "participants"]) {
+      for (const h of searchCorpus(q, buildCorpus(DEMO_EVENTS, DEMO_COMMUNITIES, DEMO_DOCUMENTS), 8)) {
+        const core = h.snippet.replace(/^…/, "").replace(/…$/, "").trim();
+        const at = h.item.text.indexOf(core);
+        expect(at).toBeGreaterThanOrEqual(0);
+        const before = h.item.text[at - 1];
+        const after = h.item.text[at + core.length];
+        const word = /[\p{L}\p{N}]/u;
+        if (before && word.test(before)) expect(word.test(core[0])).toBe(false);
+        if (after && word.test(after)) expect(word.test(core[core.length - 1])).toBe(false);
+      }
+    }
+    const item = buildCorpus(DEMO_EVENTS, DEMO_COMMUNITIES, DEMO_DOCUMENTS).find((i) => i.text.includes("Rencontre littéraire"))!;
+    expect(snippetFor(item, ["litteraire"]).replace(/^…/, "")).not.toMatch(/^[a-zé]{1,3}contre/);
+  });
+});
+
 describe("bilan post-événement", () => {
+  it("rédige un bilan prévisionnel au présent ou au futur pour un événement à venir", () => {
+    const event = DEMO_EVENTS.find((e) => e.id === "EVT-2026-0143")!;
+    const report = buildReportFromEvent(event, DEMO_COMMUNITIES, new Date("2026-12-12T12:00:00Z"));
+    const text = [report.syntheseExecutive, ...report.pointsForts, ...report.axesAmelioration].join(" ");
+    expect(report.syntheseExecutive).toMatch(/est prévu le 19 décembre 2026/);
+    expect(report.syntheseExecutive).toMatch(/400 participants sont attendus/);
+    expect(text).not.toMatch(/s'est tenu|a réuni|réalisé|a été porté/);
+    expect(() => eventReportSchema.parse(report)).not.toThrow();
+  });
+
   it("produit un bilan conforme au schéma à partir des notes", () => {
     const event = DEMO_EVENTS.find((e) => e.id === "EVT-2026-0057")!;
     const report = buildReportFromEvent(event, DEMO_COMMUNITIES, new Date("2026-12-12T12:00:00Z"));
