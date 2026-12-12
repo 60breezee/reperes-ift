@@ -1,0 +1,243 @@
+import { z } from "zod";
+import type {
+  Community,
+  DocumentRecord,
+  Event,
+  EventReport,
+  ExtractedData,
+  SyncLog,
+} from "./types";
+
+// Messages de validation en français.
+z.config(z.locales.fr());
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date attendue au format AAAA-MM-JJ.");
+const isoDateTime = z.string().datetime({ offset: true, message: "Horodatage ISO 8601 attendu." });
+const slug = z
+  .string()
+  .min(2)
+  .max(120)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Identifiant d'URL invalide (minuscules, chiffres et tirets).");
+
+export const eventCategorySchema = z.enum([
+  "spectacle",
+  "musique",
+  "arts-visuels",
+  "cinema",
+  "debat-idees",
+  "numerique",
+  "litterature",
+  "education",
+  "festival",
+  "entrepreneuriat",
+]);
+
+export const eventStatusSchema = z.enum(["a-valider", "brouillon", "planifie", "confirme", "termine", "annule"]);
+
+export const iftSpaceSchema = z.enum([
+  "auditorium",
+  "mediatheque",
+  "scene-jimi-hope",
+  "jardins",
+  "salle-conference",
+  "salle-cours",
+  "hors-les-murs",
+]);
+
+export const eventReportSchema = z.object({
+  syntheseExecutive: z.string().min(1).describe("Synthèse exécutive en 3 à 5 phrases, ton institutionnel."),
+  chiffresCles: z
+    .array(z.object({ libelle: z.string(), valeur: z.string() }))
+    .describe("4 à 6 indicateurs chiffrés (fréquentation, taux de remplissage, budget, partenaires…)."),
+  pointsForts: z.array(z.string()).describe("3 à 5 points forts concrets."),
+  axesAmelioration: z.array(z.string()).describe("2 à 4 axes d'amélioration concrets."),
+  retombeesPartenaires: z.array(z.string()).describe("Retombées pour les communautés partenaires."),
+  recommandations: z.array(z.string()).describe("3 à 5 recommandations opérationnelles pour la prochaine édition."),
+  generatedAt: isoDateTime,
+  source: z.enum(["ia", "modele", "manuel"]),
+}) satisfies z.ZodType<EventReport>;
+
+/** Partie du bilan produite par le modèle (sans métadonnées). */
+export const eventReportContentSchema = eventReportSchema.omit({ generatedAt: true, source: true });
+
+export const eventSchema = z.object({
+  id: z.string().min(1),
+  slug,
+  title: z.string().min(3).max(160),
+  category: eventCategorySchema,
+  startDate: isoDate,
+  endDate: isoDate,
+  space: iftSpaceSchema,
+  venue: z.string().min(2).max(160),
+  status: eventStatusSchema,
+  expectedAttendees: z.number().int().nonnegative(),
+  actualAttendees: z.number().int().nonnegative().nullable(),
+  budgetFcfa: z.number().int().nonnegative(),
+  summary: z.string().max(2000),
+  notes: z.string().max(8000),
+  report: eventReportSchema.nullable(),
+  communityIds: z.array(z.string()),
+  notionPageId: z.string().nullable(),
+  syncedAt: isoDateTime.nullable(),
+}) satisfies z.ZodType<Event>;
+
+export const eventInputSchema = eventSchema
+  .omit({ id: true, report: true, notionPageId: true, syncedAt: true })
+  .extend({ slug: slug.optional() })
+  .refine((e) => e.endDate >= e.startDate, {
+    message: "La date de fin doit suivre la date de début.",
+    path: ["endDate"],
+  });
+
+export const eventPatchSchema = eventSchema.omit({ id: true }).partial();
+
+export const conventionStatusSchema = z.enum(["signee", "a-signer", "a-renouveler", "expiree", "aucune"]);
+
+export const partnershipStatusSchema = z.enum(["actif", "en-pause", "a-relancer"]);
+
+export const communitySchema = z.object({
+  id: z.string().min(1),
+  slug,
+  name: z.string().min(2).max(160),
+  domain: z.string().min(2).max(120),
+  contactName: z.string().max(120),
+  contactRole: z.string().max(120),
+  memberCount: z.number().int().nonnegative(),
+  conventionStatus: conventionStatusSchema,
+  description: z.string().max(2000),
+  eventsCount: z.number().int().nonnegative(),
+  notionPageId: z.string().nullable(),
+  partnershipStatus: partnershipStatusSchema,
+  contactEmail: z.union([z.literal(""), z.string().email("Adresse e-mail invalide.")]),
+  conventionEndDate: isoDate.nullable(),
+}) satisfies z.ZodType<Community>;
+
+export const communityInputSchema = communitySchema
+  .omit({ id: true, eventsCount: true, notionPageId: true })
+  .extend({ slug: slug.optional() });
+
+export const communityPatchSchema = communitySchema.omit({ id: true }).partial();
+
+export const documentTypeSchema = z.enum(["convention", "compte-rendu", "bilan", "fiche"]);
+
+export const extractedDataSchema = z.object({
+  objet: z.string().describe("Objet du document en une phrase."),
+  parties: z
+    .array(z.object({ nom: z.string(), role: z.string() }))
+    .describe("Parties signataires ou participantes, avec leur rôle."),
+  dateSignature: isoDate.nullable().describe("Date de signature au format AAAA-MM-JJ, ou null."),
+  periode: z.object({ debut: isoDate.nullable(), fin: isoDate.nullable() }),
+  engagementsIft: z.array(z.string()).describe("Engagements de l'Institut Français du Togo."),
+  engagementsPartenaire: z.array(z.string()).describe("Engagements du ou des partenaires."),
+  moyens: z
+    .array(z.object({ description: z.string(), montantFcfa: z.number().nullable() }))
+    .describe("Moyens matériels, humains et budgétaires ; montants en francs CFA."),
+  echeances: z
+    .array(z.object({ date: isoDate.nullable(), libelle: z.string() }))
+    .describe("Échéances et jalons datés."),
+  pointsVigilance: z.array(z.string()).describe("Clauses sensibles, risques ou éléments manquants."),
+  source: z.enum(["ia", "modele"]),
+}) satisfies z.ZodType<ExtractedData>;
+
+export const extractedContentSchema = extractedDataSchema.omit({ source: true });
+
+export const documentRecordSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(3).max(200),
+  type: documentTypeSchema,
+  eventId: z.string().optional(),
+  communityId: z.string().optional(),
+  date: isoDate,
+  rawText: z.string().min(1).max(40000),
+  extractedData: extractedDataSchema.optional(),
+}) satisfies z.ZodType<DocumentRecord>;
+
+export const documentInputSchema = documentRecordSchema.omit({ id: true, extractedData: true });
+export const documentPatchSchema = documentRecordSchema.omit({ id: true }).partial();
+
+export const syncLogSchema = z.object({
+  id: z.string().min(1),
+  direction: z.enum(["import", "export"]),
+  target: z.string(),
+  status: z.enum(["succes", "simule", "echec"]),
+  itemsCount: z.number().int().nonnegative(),
+  timestamp: isoDateTime,
+  detail: z.string(),
+}) satisfies z.ZodType<SyncLog>;
+
+/* Corps des requêtes API */
+
+export const askRequestSchema = z.object({
+  question: z.string().trim().min(3, "Posez une question d'au moins 3 caractères.").max(600),
+});
+
+export const bilanRequestSchema = z.object({
+  eventId: z.string().min(1),
+  save: z.boolean().optional().default(true),
+});
+
+export const extractRequestSchema = z
+  .object({
+    text: z.string().trim().max(40000).optional(),
+    documentId: z.string().optional(),
+    save: z.boolean().optional().default(false),
+    /** Crée une fiche événement « À valider » reliée à l'espace et aux communautés détectés. */
+    createRecord: z.boolean().optional().default(false),
+    documentType: documentTypeSchema.optional(),
+    title: z.string().trim().max(200).optional(),
+  })
+  .refine((v) => Boolean(v.text && v.text.length >= 40) || Boolean(v.documentId), {
+    message: "Collez un texte d'au moins 40 caractères ou choisissez un document.",
+    path: ["text"],
+  });
+
+export const notionConnectSchema = z.object({
+  apiKey: z
+    .string()
+    .trim()
+    .regex(/^(secret_|ntn_)[A-Za-z0-9]{20,}$/, "Clé d'intégration Notion invalide (elle commence par « ntn_ » ou « secret_ »)."),
+  eventsDatabaseId: z.string().trim().min(32, "Identifiant de base Événements invalide."),
+  communitiesDatabaseId: z.string().trim().optional(),
+});
+
+export const notionExportSchema = z.object({
+  eventId: z.string().min(1),
+});
+
+/* Paramètres de recherche (chaînes d'URL) */
+
+const optionalText = z
+  .string()
+  .trim()
+  .transform((v) => v || undefined)
+  .optional();
+
+export const eventFiltersSchema = z.object({
+  q: optionalText,
+  category: eventCategorySchema.optional(),
+  status: eventStatusSchema.optional(),
+  space: iftSpaceSchema.optional(),
+  communityId: optionalText,
+  from: isoDate.optional(),
+  to: isoDate.optional(),
+  year: z.coerce.number().int().min(2000).max(2100).optional(),
+  hasReport: z
+    .enum(["true", "false"])
+    .transform((v) => v === "true")
+    .optional(),
+  sort: z.enum(["date-asc", "date-desc"]).optional(),
+  limit: z.coerce.number().int().min(1).max(500).optional(),
+});
+
+export const communityFiltersSchema = z.object({
+  q: optionalText,
+  domain: optionalText,
+  conventionStatus: conventionStatusSchema.optional(),
+});
+
+export const documentFiltersSchema = z.object({
+  q: optionalText,
+  type: documentTypeSchema.optional(),
+  eventId: optionalText,
+  communityId: optionalText,
+});
