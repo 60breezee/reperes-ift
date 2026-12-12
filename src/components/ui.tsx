@@ -75,6 +75,31 @@ export function Panel({ title, action, children, className = "" }: { title?: str
   );
 }
 
+/** Grille d'indicateurs à filets d'un pixel. */
+export function StatGrid({ children, className = "", label }: { children: ReactNode; className?: string; label?: string }) {
+  return (
+    <section aria-label={label} className={`grid gap-px border border-line bg-line ${className}`}>
+      {children}
+    </section>
+  );
+}
+
+/** Indicateur : libellé, valeur (chiffres tabulaires), précision. */
+export function Stat({ label, value, detail, href, tone = "neutral" }: { label: string; value: ReactNode; detail?: ReactNode; href?: string; tone?: "neutral" | "warn" }) {
+  const body = (
+    <>
+      <span className="mono-label block">{label}</span>
+      <span className="mt-3 block text-[34px] font-bold leading-[38px] tracking-[-0.02em] text-blue tabular-nums">{value}</span>
+      {detail ? <span className={`mt-1.5 block text-[13px] leading-[19px] ${tone === "warn" ? "text-warn" : "text-ink-2"}`}>{detail}</span> : null}
+    </>
+  );
+  return href ? (
+    <a href={href} className="block min-w-0 bg-white px-5 py-5 transition-colors hover:bg-surface">{body}</a>
+  ) : (
+    <div className="min-w-0 bg-white px-5 py-5">{body}</div>
+  );
+}
+
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="border border-dashed border-line-strong px-6 py-10 text-center text-[15px] text-stone">{children}</p>;
 }

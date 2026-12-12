@@ -4,14 +4,23 @@ import { getExpiringConventions } from "@/lib/alerts";
 import { answerFromArchives, buildReportFromEvent, detectIngestionLinks, extractFromText } from "@/lib/ai/fallback";
 import { buildCorpus, searchCorpus, snippetFor } from "@/lib/ai/retrieval";
 import { askArchives, extractDocument, generateEventReport } from "@/lib/ai/service";
-import { FIXTURE_COMMUNITIES, FIXTURE_DOCUMENTS, FIXTURE_EVENTS } from "./fixtures";
+import { FIXTURE_COMMUNITIES, FIXTURE_CONVENTIONS, FIXTURE_DOCUMENTS, FIXTURE_EVENTS } from "./fixtures";
 import { MemoryRepository } from "@/lib/repository/memory";
 import { askRequestSchema, eventReportSchema, extractedDataSchema, extractRequestSchema } from "@/lib/schemas";
 
-const corpus = buildCorpus(FIXTURE_EVENTS, FIXTURE_COMMUNITIES, FIXTURE_DOCUMENTS);
-const alerts = getExpiringConventions(FIXTURE_COMMUNITIES, FIXTURE_DOCUMENTS, { today: "2026-12-12" });
+const corpus = buildCorpus(FIXTURE_EVENTS, FIXTURE_COMMUNITIES, FIXTURE_DOCUMENTS, FIXTURE_CONVENTIONS);
+const alerts = getExpiringConventions(FIXTURE_CONVENTIONS, FIXTURE_COMMUNITIES, { today: "2026-12-12" });
 const ask = (question: string) =>
-  answerFromArchives({ question, hits: searchCorpus(question, corpus, 8), events: FIXTURE_EVENTS, alerts, today: "2026-12-12" });
+  answerFromArchives({
+    question,
+    hits: searchCorpus(question, corpus, 8),
+    events: FIXTURE_EVENTS,
+    communities: FIXTURE_COMMUNITIES,
+    conventions: FIXTURE_CONVENTIONS,
+    documents: FIXTURE_DOCUMENTS,
+    alerts,
+    today: "2026-12-12",
+  });
 
 describe("recherche sourcée", () => {
   it("retrouve les fiches pertinentes avec un extrait", () => {
@@ -23,7 +32,7 @@ describe("recherche sourcée", () => {
   it("répond à la veille des conventions avec citations cliquables", () => {
     const r = ask("Quelles conventions arrivent à échéance ?");
     expect(r.answer).toMatch(/3 conventions arrivent à échéance/);
-    expect(r.citations.map((c) => c.href)).toContain("/communautes/universite-de-lome");
+    expect(r.citations.map((c) => c.href)).toContain("/conventions#CONV-2026-008");
   });
 
   it("additionne les participants et cite les événements", () => {
@@ -88,7 +97,7 @@ describe("questions suggérées de la page Recherche", () => {
     const r = ask("Quelles conventions sont à renouveler ?");
     expect(r.answer).toMatch(/3 conventions arrivent à échéance/);
     expect(r.citations).toHaveLength(3);
-    expect(r.citations.every((c) => c.type === "communaute")).toBe(true);
+    expect(r.citations.every((c) => c.type === "convention")).toBe(true);
   });
 
   it("« Quels événements avec le Ciné-Club de Lomé ? » cite les événements du Ciné-Club", () => {

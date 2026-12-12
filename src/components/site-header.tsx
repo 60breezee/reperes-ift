@@ -4,18 +4,21 @@ import { motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BRAND, CONTACT } from "@/lib/brand";
+import { BRAND } from "@/lib/brand";
 import { EASE_OUT } from "@/lib/motion";
 import { MemorySearch } from "./memory-search";
 
 const NAV = [
-  { href: "/", label: "Accueil" },
-  { href: "/evenements", label: "Agenda & archives" },
+  { href: "/", label: "Tableau de bord" },
+  { href: "/evenements", label: "Événements" },
   { href: "/communautes", label: "Communautés" },
-  { href: "/recherche", label: "Recherche" },
+  { href: "/conventions", label: "Conventions" },
+  { href: "/impact", label: "Impact & comptes rendus" },
+  { href: "/notion", label: "Notion" },
 ];
 
 function isActive(pathname: string, href: string) {
+  if (href === "/impact" && pathname.startsWith("/documents")) return true;
   return href === "/" ? pathname === "/" : pathname.startsWith(href);
 }
 
@@ -36,7 +39,7 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-white">
       <div className="mx-auto flex h-[84px] max-w-[1440px] items-center gap-5 px-gutter lg:h-[96px] xl:gap-8">
-        <Link href="/" className="flex shrink-0 items-center gap-5" aria-label={`${BRAND.name} — ${BRAND.institution}, accueil`}>
+        <Link href="/" className="flex shrink-0 items-center gap-5" aria-label={`${BRAND.name} — ${BRAND.institution}, tableau de bord`}>
           <Image src={BRAND.logo.src} alt={BRAND.logo.alt} width={90} height={60} priority className="h-[60px] w-auto" />
           <span aria-hidden className="hidden h-10 w-px bg-line sm:block xl:hidden 2xl:block" />
           <span className="hidden flex-col leading-none sm:flex xl:hidden 2xl:flex">
@@ -49,9 +52,6 @@ export function SiteHeader() {
         </nav>
         <div className="ml-auto flex items-center gap-3 2xl:gap-4">
           <MemorySearch />
-          <a href={`mailto:${CONTACT.email}`} className="hidden h-10 items-center whitespace-nowrap rounded-card bg-blue px-4 text-[13.5px] font-semibold text-white transition-colors hover:bg-blue-hover lg:inline-flex">
-            Nous écrire
-          </a>
         </div>
       </div>
       <nav aria-label="Navigation principale (mobile)" className="flex gap-6 overflow-x-auto border-t border-line px-gutter text-[14px] font-medium text-ink-2 xl:hidden">

@@ -1,13 +1,17 @@
 import { getExpiringConventions } from "../alerts";
 import { todayIso } from "../dates";
 import { createSeedSnapshot, type Snapshot } from "../seed";
-import { communitySchema, documentRecordSchema, eventSchema, syncLogSchema } from "../schemas";
+import { computeImpact } from "../impact";
+import { communitySchema, conventionInputSchema, conventionPatchSchema, conventionSchema, documentRecordSchema, eventSchema, syncLogSchema } from "../schemas";
 import { normalize, slugify } from "../text";
-import type { Community, Event } from "../types";
+import type { Community, Convention, Event } from "../types";
 import type {
   CommunityFilters,
   CommunityInput,
   CommunityPatch,
+  ConventionFilters,
+  ConventionInput,
+  ConventionPatch,
   DashboardStats,
   DocumentFilters,
   DocumentInput,
@@ -20,7 +24,7 @@ import type {
 } from "./types";
 
 /** Version du jeu de données persisté : tout fichier d'une autre version est ignoré. */
-const DATA_VERSION = 2;
+const DATA_VERSION = 3;
 
 export interface MemoryRepositoryOptions {
   /** Fichier JSON de persistance. Absent : données en mémoire uniquement. */
@@ -63,6 +67,7 @@ export class MemoryRepository implements Repository {
         communities: communitySchema.array().parse(raw.communities),
         documents: documentRecordSchema.array().parse(raw.documents),
         syncLogs: syncLogSchema.array().parse(raw.syncLogs),
+        conventions: conventionSchema.array().parse(raw.conventions ?? []),
       };
     } catch {
       this.persist();
@@ -176,7 +181,6 @@ export class MemoryRepository implements Repository {
     const list = this.data.communities
       .filter((c) => {
         if (filters.domain && normalize(c.domain) !== normalize(filters.domain)) return false;
-        if (filters.conventionStatus && c.conventionStatus !== filters.conventionStatus) return false;
         if (q && !normalize([c.name, c.domain, c.description].join(" ")).includes(q)) return false;
         return true;
       })
@@ -215,6 +219,54 @@ export class MemoryRepository implements Repository {
     if (this.data.communities.length === before) return false;
     this.data.events = this.data.events.map((e) => ({ ...e, communityIds: e.communityIds.filter((x) => x !== id) }));
     this.data.documents = this.data.documents.map((d) => (d.communityId === id ? { ...d, communityId: undefined } : d));
+    this.data.conventions = this.data.conventions.filter((c) => c.communityId !== id);
+    this.persist();
+    return true;
+  }
+
+  /* Conventions */
+
+  async listConventions(filters: ConventionFilters = {}) {
+    const list = this.data.conventions
+      .filter((c) => (!filters.status || c.status === filters.status) && (!filters.communityId || c.communityId === filters.communityId))
+      .sort((a, b) => (a.endDate ?? "9999").localeCompare(b.endDate ?? "9999") || b.createdAt.localeCompare(a.createdAt));
+    return structuredClone(list);
+  }
+
+  async getConvention(id: string) {
+    const c = this.data.conventions.find((x) => x.id === id);
+    return c ? structuredClone(c) : null;
+  }
+
+  async createConvention(input: ConventionInput): Promise<Convention> {
+    const data = conventionInputSchema.parse(input);
+    if (!this.data.communities.some((c) => c.id === data.communityId)) throw new Error("Communauté partenaire introuvable.");
+    const createdAt = this.nowIso();
+    const year = createdAt.slice(0, 4);
+    const max = this.data.conventions
+      .filter((c) => c.id.startsWith(`CONV-${year}-`))
+      .reduce((m, c) => Math.max(m, Number(c.id.slice(10)) || 0), 0);
+    const convention = conventionSchema.parse({ ...data, id: `CONV-${year}-${String(max + 1).padStart(3, "0")}`, createdAt });
+    this.data.conventions.push(convention);
+    this.persist();
+    return structuredClone(convention);
+  }
+
+  async updateConvention(id: string, patch: ConventionPatch) {
+    const i = this.data.conventions.findIndex((c) => c.id === id);
+    if (i < 0) return null;
+    const merged = conventionSchema.parse({ ...this.data.conventions[i], ...conventionPatchSchema.parse(patch), id });
+    if (merged.signedAt && merged.endDate && merged.endDate < merged.signedAt) throw new Error("L'échéance doit suivre la date de signature.");
+    if (!this.data.communities.some((c) => c.id === merged.communityId)) throw new Error("Communauté partenaire introuvable.");
+    this.data.conventions[i] = merged;
+    this.persist();
+    return structuredClone(merged);
+  }
+
+  async deleteConvention(id: string) {
+    const before = this.data.conventions.length;
+    this.data.conventions = this.data.conventions.filter((c) => c.id !== id);
+    if (before === this.data.conventions.length) return false;
     this.persist();
     return true;
   }
@@ -291,25 +343,30 @@ export class MemoryRepository implements Repository {
   /* Indicateurs */
 
   async getConventionAlerts(options: { today?: string; withinDays?: number } = {}) {
-    return getExpiringConventions(this.data.communities, this.data.documents, {
+    return getExpiringConventions(this.data.conventions, this.data.communities, {
       today: options.today ?? todayIso(this.now()),
       withinDays: options.withinDays,
     });
   }
 
   async getStats(today = todayIso(this.now())): Promise<DashboardStats> {
-    const events = this.data.events;
-    const archived = events.filter((e) => e.status === "termine");
+    const impact = computeImpact(this.data.events, this.data.communities, this.data.documents);
+    const events = this.data.events.filter((e) => e.status !== "a-valider");
     return {
-      eventsTotal: events.length,
-      eventsArchived: archived.length,
-      eventsUpcoming: events.filter((e) => e.endDate >= today && e.status !== "annule" && e.status !== "termine").length,
-      eventsToValidate: events.filter((e) => e.status === "a-valider").length,
-      attendeesTotal: archived.reduce((s, e) => s + (e.actualAttendees ?? 0), 0),
-      communitiesActive: this.data.communities.filter((c) => c.partnershipStatus === "actif").length,
-      conventionsSigned: this.data.communities.filter((c) => c.conventionStatus === "signee" || c.conventionStatus === "a-renouveler").length,
-      reportsMissing: archived.filter((e) => !e.report).length,
+      communitiesTotal: this.data.communities.length,
+      eventsTotal: impact.eventsCount,
+      eventsPast: events.filter((e) => e.endDate < today).length,
+      eventsUpcoming: events.filter((e) => e.endDate >= today && e.status !== "annule").length,
+      eventsToValidate: impact.eventsToValidate,
+      conventionsTotal: this.data.conventions.length,
+      conventionsSigned: this.data.conventions.filter((c) => c.status === "signee").length,
       conventionAlerts: (await this.getConventionAlerts({ today })).length,
+      reportsTotal: impact.reportsCount,
+      documentsTotal: impact.documentsCount,
+      eventsDocumented: impact.documentedCount,
+      documentedRate: impact.documentedRate,
+      attendeesTotal: impact.attendeesTotal,
+      eventsWithAttendance: impact.eventsWithAttendance,
     };
   }
 

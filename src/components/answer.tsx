@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { AskResult } from "@/lib/types";
 
-const TYPE_LABEL = { evenement: "Fiche", communaute: "Organisation", document: "Document", espace: "Espace" } as const;
+const TYPE_LABEL = { evenement: "Fiche", communaute: "Communauté", document: "Document", espace: "Espace", convention: "Convention", indicateur: "Indicateur" } as const;
 
 /** Réponse sourcée : citations en exposant, sources cliquables. */
 export function AnswerBody({ result, idPrefix, onNavigate, compact = false }: { result: AskResult & { warning?: string }; idPrefix: string; onNavigate?: () => void; compact?: boolean }) {

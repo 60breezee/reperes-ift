@@ -2,9 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { EditEventButton } from "@/components/forms/event-form";
 import { ReportView } from "@/components/report-view";
 import { Eyebrow, Meta, Page, Panel, Status } from "@/components/ui";
-import { formatDateRange } from "@/lib/dates";
+import { formatDateRange, todayIso } from "@/lib/dates";
 import { DOCUMENT_TYPE_LABELS } from "@/lib/labels";
 import { getRepository } from "@/lib/repository";
 import { formatFcfa, formatNumber } from "@/lib/text";
@@ -26,7 +27,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
   return (
     <Page>
       <Link href="/evenements" className="mt-6 inline-flex items-center gap-2 text-[13.5px] text-stone hover:text-ink">
-        <ArrowLeft aria-hidden className="size-4" strokeWidth={1.4} /> Agenda et archives
+        <ArrowLeft aria-hidden className="size-4" strokeWidth={1.4} /> Événements
       </Link>
       <div className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)] lg:gap-14">
         <div className="min-w-0">
@@ -35,12 +36,15 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
             <Status tone={v.archive.tone}>{v.archive.label}</Status>
           </div>
           <h1 className="mt-3 text-balance text-[32px] font-bold leading-[40px] tracking-[-0.02em] md:text-[44px] md:leading-[54px]">{v.title}</h1>
-          <p className="mt-5 max-w-[620px] text-[16px] leading-[26px] text-ink-2">{event.summary}</p>
+          {event.summary ? <p className="mt-5 max-w-[620px] text-[16px] leading-[26px] text-ink-2">{event.summary}</p> : null}
           {event.status === "a-valider" ? (
             <p className="mt-6 border-l-2 border-warn pl-4 text-[14px] leading-[22px] text-warn">
-              Fiche en cours de vérification : les informations seront confirmées par l&apos;équipe de l&apos;IFT.
+              Fiche à valider : créée depuis un document déposé, elle attend la relecture de l&apos;équipe.
             </p>
           ) : null}
+          <div className="mt-6">
+            <EditEventButton event={v} communities={communities.map((c) => ({ id: c.id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name, "fr"))} today={todayIso()} />
+          </div>
         </div>
         <div className="relative aspect-[3/2] overflow-hidden rounded-card border border-line">
           <Image src={v.image.src} alt={v.image.alt} fill priority sizes="(min-width: 1024px) 460px, 100vw" className="photo object-cover" />
@@ -54,11 +58,15 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         {participants ? <Meta label="Participants">{participants}</Meta> : null}
         {typeof event.budgetFcfa === "number" ? <Meta label="Budget">{formatFcfa(event.budgetFcfa)}</Meta> : null}
         {partners.length ? <Meta label="Organisations">{partners.map((c) => c.name).join(", ")}</Meta> : null}
-        {v.convention ? <Meta label="Convention"><Status tone={v.convention.tone}>{v.convention.label}</Status></Meta> : null}
       </div>
 
-      {event.report || event.notes || v.documents.length || partners.length ? (
+      {event.report || event.notes || event.impactNote || v.documents.length || partners.length ? (
         <div className="mt-14 flex flex-col gap-12">
+          {event.impactNote ? (
+            <Panel title="Impact jeunesse">
+              <p className="max-w-[68ch] border-l-2 border-blue pl-4 text-[15px] leading-[25px] text-ink-2">{event.impactNote}</p>
+            </Panel>
+          ) : null}
           {event.report ? (
             <Panel title="Bilan">
               <ReportView report={event.report} />
@@ -74,7 +82,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
               <ul className="border-t border-line">
                 {v.documents.map((d) => (
                   <li key={d.id} className="flex items-baseline justify-between gap-3 border-b border-line py-3">
-                    <Link href={`/documents#${d.id}`} className="min-w-0 font-sans text-[16px] font-semibold leading-[24px] hover:text-blue">{d.title}</Link>
+                    <Link href={`/impact#${d.id}`} className="min-w-0 font-sans text-[16px] font-semibold leading-[24px] hover:text-blue">{d.title}</Link>
                     <Status>{DOCUMENT_TYPE_LABELS[d.type]}</Status>
                   </li>
                 ))}

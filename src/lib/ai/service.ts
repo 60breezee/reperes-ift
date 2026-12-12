@@ -30,23 +30,24 @@ function warn(error: unknown) {
 /* 1. Recherche sourcée */
 
 export async function askArchives(repo: Repository, question: string): Promise<AskResult & WithEngine> {
-  const [allEvents, communities, documents, alerts] = await Promise.all([
+  const [allEvents, communities, documents, alerts, conventions] = await Promise.all([
     repo.listEvents(),
     repo.listCommunities(),
     repo.listDocuments(),
     repo.getConventionAlerts(),
+    repo.listConventions(),
   ]);
   const events = allEvents.filter((e) => e.status !== "a-valider");
-  const corpus = buildCorpus(events, communities, documents);
+  const corpus = buildCorpus(events, communities, documents, conventions);
   const hits = searchCorpus(question, corpus, 8);
-  const fallback = () => answerFromArchives({ question, hits, events, communities, alerts, today: todayIso() });
+  const fallback = () => answerFromArchives({ question, hits, events, communities, conventions, documents, alerts, today: todayIso() });
 
   const resolved = getLanguageModel();
   if (!resolved) return { ...fallback(), engine: "modele" };
 
   const sources = hits.length ? hits : searchCorpus("événement", corpus, 6);
   const context = sources.map((h, i) => `[${i + 1}] (${h.item.type}) ${h.item.title}\n${h.item.text.slice(0, 1500)}`).join("\n\n");
-  const alertText = alerts.map((a) => `- ${a.communityName} : échéance ${a.endDate} (${a.daysLeft} jours)`).join("\n");
+  const alertText = alerts.map((a) => `- ${a.conventionTitle} (${a.communityName}) : échéance ${a.endDate} (${a.daysLeft} jours)`).join("\n");
   try {
     const { output } = await generateText({
       model: resolved.model,
@@ -143,6 +144,7 @@ export interface ExtractionRequest {
   save?: boolean;
   createRecord?: boolean;
   documentType?: DocumentType;
+  eventId?: string;
   title?: string;
 }
 
@@ -177,8 +179,10 @@ export async function extractDocument(repo: Repository, req: ExtractionRequest):
   const communities = await repo.listCommunities();
   const detection = detectIngestionLinks(text, extracted, communities);
   let createdEvent: Event | null = null;
+  const linkedEvent = req.eventId ? await repo.getEvent(req.eventId) : null;
+  if (req.eventId && !linkedEvent) throw new Error("NOT_FOUND");
 
-  if (req.createRecord) {
+  if (req.createRecord && !linkedEvent) {
     const start = detection.startDate ?? todayIso();
     createdEvent = await repo.createEvent({
       title: req.title?.trim() || detection.title || "Fiche à compléter",
@@ -197,16 +201,17 @@ export async function extractDocument(repo: Repository, req: ExtractionRequest):
     });
   }
 
+  const eventLink = linkedEvent ?? createdEvent;
   if (document && req.save) {
-    document = await repo.updateDocument(document.id, { extractedData: extracted, ...(createdEvent ? { eventId: createdEvent.id } : {}) });
+    document = await repo.updateDocument(document.id, { extractedData: extracted, ...(eventLink ? { eventId: eventLink.id } : {}) });
   } else if (!document && (req.save || req.createRecord)) {
     document = await repo.createDocument({
       title: req.title?.trim() || detection.title || "Document déposé",
       type: req.documentType ?? (/convention/i.test(text) ? "convention" : /compte rendu/i.test(text) ? "compte-rendu" : "fiche"),
       date: extracted.dateSignature ?? todayIso(),
       rawText: text,
-      ...(createdEvent ? { eventId: createdEvent.id } : {}),
-      ...(detection.communities[0] ? { communityId: detection.communities[0].id } : {}),
+      ...(eventLink ? { eventId: eventLink.id } : {}),
+      ...((linkedEvent?.communityIds[0] ?? detection.communities[0]?.id) ? { communityId: linkedEvent?.communityIds[0] ?? detection.communities[0].id } : {}),
     });
     document = await repo.updateDocument(document.id, { extractedData: extracted });
   }

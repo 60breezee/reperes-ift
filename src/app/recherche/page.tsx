@@ -11,8 +11,8 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     <Page>
       <PageIntro
         eyebrow={`${BRAND.memoryName} · recherche sourcée`}
-        title={<>Interroger la <em className="not-italic text-blue">mémoire</em> de l’IFT</>}
-        lead="Posez une question sur la programmation, les espaces et les organisations partenaires. Chaque réponse cite ses sources, cliquables."
+        title="Interroger les données du portail"
+        lead="Posez une question sur les événements, les espaces, les communautés, les conventions, les comptes rendus ou les indicateurs d’impact. Chaque réponse cite ses sources, cliquables."
       />
       <section aria-label="Questions et réponses" className="min-w-0 max-w-[860px]">
         <AskPanel initialQuestion={initial} />

@@ -5,10 +5,11 @@
  */
 import type { ConventionAlert } from "../alerts";
 import { formatDate, parseFrenchDates, todayIso } from "../dates";
-import { CATEGORY_LABELS, OFFICIAL_SPACES, SPACES } from "../labels";
+import { computeImpact, REPORT_TYPES } from "../impact";
+import { CATEGORY_LABELS, CONVENTION_STATUS, OFFICIAL_SPACES, SPACES } from "../labels";
 import { detectSpace } from "../notion/mapping";
 import { formatFcfa, formatNumber, normalize, parseFcfa, truncate } from "../text";
-import type { AskResult, Citation, Community, Event, EventCategory, EventReport, ExtractedData, IftSpace } from "../types";
+import type { AskResult, Citation, Community, Convention, DocumentRecord, Event, EventCategory, EventReport, ExtractedData, IftSpace } from "../types";
 import { timeLabelOf } from "../views";
 import { toCitation, type SearchHit } from "./retrieval";
 
@@ -19,6 +20,8 @@ export interface AskContext {
   hits: SearchHit[];
   events: Event[];
   communities?: Community[];
+  conventions?: Convention[];
+  documents?: DocumentRecord[];
   alerts: ConventionAlert[];
   today: string;
 }
@@ -72,21 +75,62 @@ export function answerFromArchives(ctx: AskContext): AskResult {
 
   /* Conventions */
   if (/convention|contrat/.test(q)) {
-    if (!ctx.alerts.length) {
+    const conventions = ctx.conventions ?? [];
+    if (!conventions.length && !ctx.alerts.length) {
       return { answer: "Aucune convention n'est enregistrée pour le moment : il n'y a donc aucune échéance à signaler.", citations: [], source: "modele" };
     }
-    const lines = ctx.alerts.map(
-      (a, i) => `• ${a.communityName}${COLON} échéance le ${formatDate(a.endDate)} (${a.daysLeft >= 0 ? `J-${a.daysLeft}` : "dépassée"}) [${i + 1}]`,
+    const dueFocus = /echeance|renouvel|expir|arrive|alerte|bientot/.test(q);
+    if (dueFocus || !conventions.length) {
+      if (!ctx.alerts.length) {
+        return {
+          answer: `Aucune des ${conventions.length} convention${conventions.length > 1 ? "s" : ""} enregistrée${conventions.length > 1 ? "s" : ""} n'arrive à échéance dans les 60 prochains jours.`,
+          citations: conventions.slice(0, 6).map(conventionCitation(ctx.communities)),
+          source: "modele",
+        };
+      }
+      const lines = ctx.alerts.map(
+        (a, i) => `• ${a.conventionTitle} (${a.communityName})${COLON} échéance le ${formatDate(a.endDate)} (${a.daysLeft >= 0 ? `J-${a.daysLeft}` : "dépassée"}) [${i + 1}]`,
+      );
+      return {
+        answer: `${ctx.alerts.length} convention${ctx.alerts.length > 1 ? "s arrivent" : " arrive"} à échéance dans les 60 prochains jours${COLON}\n${lines.join("\n")}`,
+        citations: ctx.alerts.map((a) => ({
+          type: "convention" as const,
+          id: a.conventionId,
+          title: a.conventionTitle,
+          href: `/conventions#${a.conventionId}`,
+          extrait: `${a.communityName} — ${a.message}`,
+        })),
+        source: "modele",
+      };
+    }
+    const names = new Map((ctx.communities ?? []).map((c) => [c.id, c.name]));
+    const lines = conventions.map(
+      (c, i) => `• ${c.title} (${names.get(c.communityId) ?? "communauté"})${COLON} ${CONVENTION_STATUS[c.status].label.toLowerCase()}${c.endDate ? `, échéance le ${formatDate(c.endDate)}` : ""} [${i + 1}]`,
     );
     return {
-      answer: `${ctx.alerts.length} convention${ctx.alerts.length > 1 ? "s arrivent" : " arrive"} à échéance dans les 60 prochains jours${COLON}\n${lines.join("\n")}`,
-      citations: ctx.alerts.map((a) => ({
-        type: "communaute" as const,
-        id: a.communityId,
-        title: a.communityName,
-        href: `/communautes/${a.communitySlug}`,
-        extrait: a.message,
-      })),
+      answer: `${conventions.length} convention${conventions.length > 1 ? "s sont suivies" : " est suivie"}${COLON}\n${lines.join("\n")}`,
+      citations: conventions.map(conventionCitation(ctx.communities)),
+      source: "modele",
+    };
+  }
+
+  /* Comptes rendus et impact jeunesse */
+  if (/compte.?rendu|rapport|documente|impact|jeunesse/.test(q) && ctx.documents) {
+    const impact = computeImpact(ctx.events, ctx.communities ?? [], ctx.documents);
+    const reports = ctx.documents.filter((d) => REPORT_TYPES.includes(d.type)).slice(0, 6);
+    const head = impact.reportsCount
+      ? `${impact.reportsCount} compte${impact.reportsCount > 1 ? "s rendus archivés" : " rendu archivé"} : ${impact.documentedCount} événement${impact.documentedCount > 1 ? "s" : ""} sur ${impact.eventsCount} documenté${impact.documentedCount > 1 ? "s" : ""} (${impact.documentedRate} %).`
+      : `Aucun compte rendu n'est archivé pour le moment : 0 événement sur ${impact.eventsCount} est documenté.`;
+    const attendance = impact.eventsWithAttendance
+      ? ` ${formatNumber(impact.attendeesTotal)} participants sont enregistrés sur ${impact.eventsWithAttendance} événement${impact.eventsWithAttendance > 1 ? "s" : ""}.`
+      : " Aucun relevé de participants n'est saisi.";
+    const lines = reports.map((d, i) => `• ${d.title} (${formatDate(d.date)}) [${i + 2}]`);
+    return {
+      answer: `${head}${attendance} [1]${lines.length ? `\n${lines.join("\n")}` : ""}`,
+      citations: [
+        { type: "indicateur" as const, id: "impact", title: "Indicateurs d'impact jeunesse", href: "/impact", extrait: head },
+        ...reports.map((d) => ({ type: "document" as const, id: d.id, title: d.title, href: `/impact#${d.id}`, extrait: truncate(d.rawText, 200) })),
+      ],
       source: "modele",
     };
   }
@@ -109,7 +153,8 @@ export function answerFromArchives(ctx: AskContext): AskResult {
   if (/participant|frequentation|visiteur|entrees|budget|(combien|nombre|total).*(personne|public)/.test(q)) {
     const named = namedEvents(ctx.question, ctx.events);
     const discipline = detectDiscipline(q);
-    let matched = named.length ? named : discipline ? [...ctx.events] : eventHits.map((h) => byId.get(h.item.id)).filter((e): e is Event => Boolean(e));
+    const hitEvents = eventHits.map((h) => byId.get(h.item.id)).filter((e): e is Event => Boolean(e));
+    let matched = named.length ? named : discipline || /cumul|total|enregistr|au total|tous/.test(q) || !hitEvents.length ? [...ctx.events] : hitEvents;
     if (discipline && !named.length) matched = matched.filter((e) => e.category === discipline);
     if (year) matched = matched.filter((e) => e.startDate.startsWith(year));
     matched.sort(byDate);
@@ -224,6 +269,17 @@ function attendanceOf(e: Event, today: string): string {
   if (e.status === "annule") return "événement annulé";
   if (expected !== null && e.endDate >= today) return `${formatNumber(expected)} participants attendus (événement à venir, le ${formatDate(e.startDate)})`;
   return "fréquentation non renseignée";
+}
+
+function conventionCitation(communities: Community[] = []) {
+  const names = new Map(communities.map((c) => [c.id, c.name]));
+  return (c: Convention): Citation => ({
+    type: "convention",
+    id: c.id,
+    title: c.title,
+    href: `/conventions#${c.id}`,
+    extrait: `${names.get(c.communityId) ?? "Communauté"} — ${CONVENTION_STATUS[c.status].label}${c.endDate ? `, échéance le ${formatDate(c.endDate)}` : ""}`,
+  });
 }
 
 function eventCitation(e: Event) {

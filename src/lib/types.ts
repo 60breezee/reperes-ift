@@ -63,6 +63,8 @@ export interface Event {
   expectedAttendees?: number | null;
   actualAttendees?: number | null;
   budgetFcfa?: number | null;
+  /** Note d'impact auprès de la jeunesse, saisie par l'équipe. */
+  impactNote?: string | null;
   summary: string;
   notes: string;
   report: EventReport | null;
@@ -71,7 +73,22 @@ export interface Event {
   syncedAt: string | null;
 }
 
-export type ConventionStatus = "signee" | "a-signer" | "a-renouveler" | "expiree" | "aucune";
+/** Statut de suivi d'une convention signée avec une communauté. */
+export type ConventionStatus = "signee" | "en-cours" | "a-renouveler" | "expiree";
+
+export interface Convention {
+  id: string;
+  communityId: string;
+  title: string;
+  /** Date de signature (AAAA-MM-JJ), si elle est connue. */
+  signedAt: string | null;
+  /** Date d'échéance (AAAA-MM-JJ), si elle est connue. */
+  endDate: string | null;
+  status: ConventionStatus;
+  /** Résumé des engagements. */
+  summary: string;
+  createdAt: string;
+}
 
 export type PartnershipStatus = "actif" | "en-pause" | "a-relancer";
 
@@ -88,10 +105,9 @@ export interface Community {
   contactRole?: string | null;
   contactEmail?: string | null;
   memberCount?: number | null;
-  conventionStatus?: ConventionStatus | null;
   partnershipStatus?: PartnershipStatus | null;
-  /** Échéance de la convention en cours (AAAA-MM-JJ), le cas échéant. */
-  conventionEndDate?: string | null;
+  /** Site ou page publique de la communauté. */
+  website?: string | null;
 }
 
 export type DocumentType = "convention" | "compte-rendu" | "bilan" | "fiche";
@@ -138,7 +154,7 @@ export interface SyncLog {
 
 /** Référence citée par une réponse de la recherche sourcée. */
 export interface Citation {
-  type: "evenement" | "communaute" | "document" | "espace";
+  type: "evenement" | "communaute" | "document" | "espace" | "convention" | "indicateur";
   id: string;
   title: string;
   href: string;

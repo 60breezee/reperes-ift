@@ -1,4 +1,5 @@
 import { ArchiveExplorer, type ArchiveFilters } from "@/components/archive-explorer";
+import { NewEventButton } from "@/components/forms/event-form";
 import { Page, PageIntro } from "@/components/ui";
 import { todayIso } from "@/lib/dates";
 import { CATEGORY_LABELS, EVENT_STATUS, SPACES } from "@/lib/labels";
@@ -7,7 +8,7 @@ import type { EventCategory, EventStatus, IftSpace } from "@/lib/types";
 import { toEventViews } from "@/lib/views";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Agenda & archives" };
+export const metadata = { title: "Événements" };
 
 const pick = <T extends string>(value: string | undefined, allowed: Record<T, unknown>): T | "" => (value && value in allowed ? (value as T) : "");
 
@@ -15,8 +16,8 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
   const raw = Object.fromEntries(Object.entries(await searchParams).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]));
   const repo = await getRepository();
   const today = todayIso();
-  const [allEvents, communities, documents] = await Promise.all([repo.listEvents({ sort: "date-desc" }), repo.listCommunities(), repo.listDocuments()]);
-  const events = allEvents.filter((e) => e.status !== "a-valider");
+  const [events, communities, documents] = await Promise.all([repo.listEvents({ sort: "date-desc" }), repo.listCommunities(), repo.listDocuments()]);
+  const communityOptions = communities.map((c) => ({ id: c.id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name, "fr"));
   const initial: Partial<ArchiveFilters> = {
     space: pick<IftSpace>(raw.espace ?? raw.space, SPACES),
     category: pick<EventCategory>(raw.categorie ?? raw.category, CATEGORY_LABELS),
@@ -30,16 +31,18 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
   return (
     <Page>
       <PageIntro
-        eyebrow={`Agenda & archives · ${events.length} événements`}
-        title="Tous les événements de l’IFT"
-        lead="À venir ou passés : filtrez par lieu, discipline, année ou organisation, puis ouvrez une fiche pour en lire le détail."
+        eyebrow={`Événements · ${events.length} fiche${events.length > 1 ? "s" : ""}`}
+        title="Événements historisés"
+        lead="Programmation passée et à venir de l’IFT. Filtrez, ouvrez une fiche pour la mettre à jour, relevez les participants et la note d’impact jeunesse."
+        actions={<NewEventButton />}
       />
       <ArchiveExplorer
         events={toEventViews(events, communities, documents, today)}
         today={today}
         variant="full"
-        communities={communities.map((c) => ({ id: c.id, name: c.name }))}
+        communities={communityOptions}
         initialFilters={initial}
+        admin={{ communities: communityOptions, openNew: raw.nouveau === "1" }}
       />
     </Page>
   );

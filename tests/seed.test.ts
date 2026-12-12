@@ -43,7 +43,7 @@ describe("données publiées de l'IFT", () => {
     for (const c of seed.communities) {
       expect(c.memberCount ?? null).toBeNull();
       expect(c.contactEmail ?? null).toBeNull();
-      expect(c.conventionStatus ?? null).toBeNull();
+      expect(c.website ?? null).toBeNull();
     }
     const raw = JSON.stringify(seed);
     for (const banned of ["FCFA", "Auditorium", "FEF Création", "Hackathon", "N° 2026", "démonstration"]) expect(raw).not.toContain(banned);

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type {
   Community,
+  Convention,
   DocumentRecord,
   Event,
   EventReport,
@@ -78,6 +79,7 @@ export const eventSchema = z.object({
   expectedAttendees: z.number().int().nonnegative().nullable().optional(),
   actualAttendees: z.number().int().nonnegative().nullable().optional(),
   budgetFcfa: z.number().int().nonnegative().nullable().optional(),
+  impactNote: z.string().max(2000).nullable().optional(),
   summary: z.string().max(2000),
   notes: z.string().max(8000),
   report: eventReportSchema.nullable(),
@@ -96,7 +98,7 @@ export const eventInputSchema = eventSchema
 
 export const eventPatchSchema = eventSchema.omit({ id: true }).partial();
 
-export const conventionStatusSchema = z.enum(["signee", "a-signer", "a-renouveler", "expiree", "aucune"]);
+export const conventionStatusSchema = z.enum(["signee", "en-cours", "a-renouveler", "expiree"]);
 
 export const partnershipStatusSchema = z.enum(["actif", "en-pause", "a-relancer"]);
 
@@ -108,13 +110,12 @@ export const communitySchema = z.object({
   contactName: z.string().max(120).nullable().optional(),
   contactRole: z.string().max(120).nullable().optional(),
   memberCount: z.number().int().nonnegative().nullable().optional(),
-  conventionStatus: conventionStatusSchema.nullable().optional(),
   description: z.string().max(2000),
   eventsCount: z.number().int().nonnegative(),
   notionPageId: z.string().nullable(),
   partnershipStatus: partnershipStatusSchema.nullable().optional(),
   contactEmail: z.union([z.literal(""), z.string().email("Adresse e-mail invalide.")]).nullable().optional(),
-  conventionEndDate: isoDate.nullable().optional(),
+  website: z.union([z.literal(""), z.string().url("Adresse web invalide (https://…).")]).nullable().optional(),
 }) satisfies z.ZodType<Community>;
 
 export const communityInputSchema = communitySchema
@@ -122,6 +123,32 @@ export const communityInputSchema = communitySchema
   .extend({ slug: slug.optional() });
 
 export const communityPatchSchema = communitySchema.omit({ id: true }).partial();
+
+export const conventionSchema = z.object({
+  id: z.string().min(1),
+  communityId: z.string().min(1, "Choisissez la communauté partenaire."),
+  title: z.string().trim().min(3, "Indiquez l'objet de la convention (3 caractères au moins).").max(200),
+  signedAt: isoDate.nullable(),
+  endDate: isoDate.nullable(),
+  status: conventionStatusSchema,
+  summary: z.string().max(4000),
+  createdAt: isoDateTime,
+}) satisfies z.ZodType<Convention>;
+
+const conventionDates = (c: { signedAt?: string | null; endDate?: string | null }) => !c.signedAt || !c.endDate || c.endDate >= c.signedAt;
+const conventionDatesIssue = { message: "L'échéance doit suivre la date de signature.", path: ["endDate"] };
+
+export const conventionInputSchema = conventionSchema
+  .omit({ id: true, createdAt: true })
+  .extend({ signedAt: isoDate.nullable().optional().default(null), endDate: isoDate.nullable().optional().default(null), summary: z.string().max(4000).optional().default("") })
+  .refine(conventionDates, conventionDatesIssue);
+
+export const conventionPatchSchema = conventionSchema.omit({ id: true, createdAt: true }).partial().refine(conventionDates, conventionDatesIssue);
+
+export const conventionFiltersSchema = z.object({
+  status: conventionStatusSchema.optional(),
+  communityId: z.string().trim().optional(),
+});
 
 export const documentTypeSchema = z.enum(["convention", "compte-rendu", "bilan", "fiche"]);
 
@@ -189,6 +216,8 @@ export const extractRequestSchema = z
     /** Crée une fiche événement « À valider » reliée à l'espace et aux communautés détectés. */
     createRecord: z.boolean().optional().default(false),
     documentType: documentTypeSchema.optional(),
+    /** Rattache le document à un événement existant. */
+    eventId: z.string().trim().min(1).optional(),
     title: z.string().trim().max(200).optional(),
   })
   .refine((v) => Boolean(v.text && v.text.length >= 40) || Boolean(v.documentId), {
@@ -237,7 +266,6 @@ export const eventFiltersSchema = z.object({
 export const communityFiltersSchema = z.object({
   q: optionalText,
   domain: optionalText,
-  conventionStatus: conventionStatusSchema.optional(),
 });
 
 export const documentFiltersSchema = z.object({

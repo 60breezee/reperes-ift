@@ -1,6 +1,6 @@
 import type { DocumentRecord, SyncLog } from "../../src/lib/types";
 
-/** Conventions, comptes rendus et fiches — Données de démonstration (textes illustratifs). */
+/** Conventions, comptes rendus et fiches — jeux de test fictifs. */
 export const FIXTURE_DOCUMENTS: DocumentRecord[] = [
   {
     id: "DOC-2026-001",
@@ -59,7 +59,7 @@ Article 2 — Durée
 Du 1er mars 2026 au 30 septembre 2027.
 
 Article 3 — Engagements de l'IFT
-- Mettre à disposition l'auditorium et les jardins du 18 au 22 mars 2026.
+- Mettre à disposition la salle de spectacle et les jardins du 18 au 22 mars 2026.
 - Prendre en charge les droits de projection des longs métrages.
 
 Article 4 — Engagements du partenaire

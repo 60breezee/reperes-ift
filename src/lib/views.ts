@@ -1,16 +1,7 @@
 import { eventImage } from "./brand";
 import { formatShortDate, todayIso } from "./dates";
 import { CATEGORY_LABELS, EVENT_STATUS, SPACES, type Tone } from "./labels";
-import type { Community, ConventionStatus, DocumentRecord, Event, EventReport } from "./types";
-
-/** Libellés courts des conventions, au format « cartel » (petites capitales). */
-export const CONVENTION_SHORT: Record<ConventionStatus, { label: string; tone: Tone }> = {
-  signee: { label: "Convention active", tone: "ok" },
-  "a-signer": { label: "À signer", tone: "warn" },
-  "a-renouveler": { label: "À renouveler", tone: "warn" },
-  expiree: { label: "Expirée", tone: "err" },
-  aucune: { label: "Sans convention", tone: "neutral" },
-};
+import type { Community, DocumentRecord, Event, EventReport } from "./types";
 
 export interface EventView {
   id: string;
@@ -43,9 +34,9 @@ export interface EventView {
   actual: number | null;
   budgetFcfa: number | null;
   summary: string;
+  impactNote: string;
+  communityIds: string[];
   communities: { id: string; name: string; slug: string }[];
-  /** Convention du partenaire principal, uniquement si elle est enregistrée. */
-  convention: { label: string; tone: Tone; documentId: string | null } | null;
   documents: { id: string; title: string; type: DocumentRecord["type"] }[];
   report: EventReport | null;
   notionPageId: string | null;
@@ -80,11 +71,6 @@ export function toEventView(event: Event, communities: Community[], documents: D
     .map((id) => communities.find((c) => c.id === id))
     .filter((c): c is Community => Boolean(c));
   const docs = documents.filter((d) => d.eventId === event.id);
-  const lead = partners[0];
-  const conventionDoc =
-    docs.find((d) => d.type === "convention") ??
-    (lead ? documents.find((d) => d.type === "convention" && d.communityId === lead.id) : undefined);
-  const convention = lead?.conventionStatus && lead.conventionStatus !== "aucune" ? CONVENTION_SHORT[lead.conventionStatus] : null;
   const image = eventImage(event.slug, event.category, event.space);
   return {
     id: event.id,
@@ -113,8 +99,9 @@ export function toEventView(event: Event, communities: Community[], documents: D
     actual: event.actualAttendees ?? null,
     budgetFcfa: event.budgetFcfa ?? null,
     summary: event.summary,
+    impactNote: event.impactNote ?? "",
+    communityIds: event.communityIds,
     communities: partners.map((c) => ({ id: c.id, name: c.name, slug: c.slug })),
-    convention: convention ? { label: convention.label, tone: convention.tone, documentId: conventionDoc?.id ?? null } : null,
     documents: docs.map((d) => ({ id: d.id, title: d.title, type: d.type })),
     report: event.report,
     notionPageId: event.notionPageId,

@@ -15,11 +15,9 @@ export const FIXTURE_COMMUNITIES: Community[] = [
     contactRole: "Coordination des événements",
     contactEmail: "",
     memberCount: 1760,
-    conventionStatus: "signee",
-    conventionEndDate: "2027-06-30",
     partnershipStatus: "actif",
     description:
-      "Communauté tech de Lomé fondée en 2024 : formations, mentorat et rencontres entre développeurs, designers et entreprises. Co-organisatrice du Hackathon IFT et du Tech Meetup de décembre.",
+      "Communauté tech de Lomé fondée en 2024 : formations, mentorat et rencontres entre développeurs, designers et entreprises. Co-organisatrice du Tech Meetup de décembre.",
     eventsCount: 0,
     notionPageId: null,
   },
@@ -32,8 +30,6 @@ export const FIXTURE_COMMUNITIES: Community[] = [
     contactRole: "Animation de la communauté",
     contactEmail: "",
     memberCount: 640,
-    conventionStatus: "a-signer",
-    conventionEndDate: null,
     partnershipStatus: "actif",
     description:
       "Première communauté Notion d'Afrique francophone, fondée en 2023 à Lomé. Organise le Notion Fest et accompagne les organisations dans la structuration de leurs données.",
@@ -49,8 +45,6 @@ export const FIXTURE_COMMUNITIES: Community[] = [
     contactRole: "Pédagogie et ateliers",
     contactEmail: "",
     memberCount: 420,
-    conventionStatus: "signee",
-    conventionEndDate: "2027-03-31",
     partnershipStatus: "actif",
     description:
       "Association qui initie les jeunes aux outils sans code et à l'IA générative. Anime des ateliers à la médiathèque, dont des sessions pour enfants.",
@@ -66,8 +60,6 @@ export const FIXTURE_COMMUNITIES: Community[] = [
     contactRole: "Organisation des rencontres",
     contactEmail: "",
     memberCount: 562,
-    conventionStatus: "aucune",
-    conventionEndDate: null,
     partnershipStatus: "actif",
     description:
       "Communauté locale de designers d'interface. Co-anime les ateliers « Design for kids » à la médiathèque de l'IFT.",
@@ -83,8 +75,6 @@ export const FIXTURE_COMMUNITIES: Community[] = [
     contactRole: "Comité d'organisation",
     contactEmail: "",
     memberCount: 380,
-    conventionStatus: "a-renouveler",
-    conventionEndDate: "2026-12-31",
     partnershipStatus: "actif",
     description:
       "Forum consacré à la place des femmes dans l'intelligence artificielle. L'IFT s'est associé à sa deuxième édition.",
@@ -100,8 +90,6 @@ export const FIXTURE_COMMUNITIES: Community[] = [
     contactRole: "Production du festival",
     contactEmail: "",
     memberCount: 150,
-    conventionStatus: "signee",
-    conventionEndDate: "2027-12-31",
     partnershipStatus: "actif",
     description:
       "Structure de développement des industries culturelles et créatives, partenaire du festival INSTANT Togo.",
@@ -117,8 +105,6 @@ export const FIXTURE_COMMUNITIES: Community[] = [
     contactRole: "Président",
     contactEmail: "contact@cineclub-lome.example",
     memberCount: 210,
-    conventionStatus: "signee",
-    conventionEndDate: "2027-09-30",
     partnershipStatus: "actif",
     description:
       "Ciné-club partenaire. Programme des projections-débats et accompagne le Festival du Cinéma Togolais.",
@@ -134,8 +120,6 @@ export const FIXTURE_COMMUNITIES: Community[] = [
     contactRole: "Coordinatrice",
     contactEmail: "bonjour@collectif-plume.example",
     memberCount: 85,
-    conventionStatus: "signee",
-    conventionEndDate: "2027-08-31",
     partnershipStatus: "actif",
     description:
       "Réseau d'autrices et d'auteurs togolais : lectures publiques, ateliers d'écriture et rencontres à la médiathèque.",
@@ -151,8 +135,6 @@ export const FIXTURE_COMMUNITIES: Community[] = [
     contactRole: "Partenariats culturels",
     contactEmail: "",
     memberCount: 0,
-    conventionStatus: "a-renouveler",
-    conventionEndDate: "2027-01-15",
     partnershipStatus: "a-relancer",
     description:
       "Partenaire académique de la Nuit des Idées et des conférences : mobilisation des étudiants et des enseignants-chercheurs.",
@@ -168,8 +150,6 @@ export const FIXTURE_COMMUNITIES: Community[] = [
     contactRole: "Directeur musical",
     contactEmail: "orchestre@jeunes-lome.example",
     memberCount: 46,
-    conventionStatus: "signee",
-    conventionEndDate: "2027-02-05",
     partnershipStatus: "en-pause",
     description: "Ensemble de jeunes musiciens qui se produit chaque fin d'année dans les jardins de l'IFT.",
     eventsCount: 0,

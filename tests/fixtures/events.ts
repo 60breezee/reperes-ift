@@ -47,7 +47,7 @@ const reportNuitDesIdees: EventReport = {
 
 const reportCinema: EventReport = {
   syntheseExecutive:
-    "La 6e édition du Festival du Cinéma Togolais a programmé 23 films sur cinq jours, entre l'auditorium et les projections en plein air dans les jardins. Avec 1 834 entrées, la fréquentation progresse de 22 % par rapport à l'objectif. Les séances en plein air ont concentré 64 % du public.",
+    "La 6e édition du Festival du Cinéma Togolais a programmé 23 films sur cinq jours, entre la salle de spectacle et les projections en plein air dans les jardins. Avec 1 834 entrées, la fréquentation progresse de 22 % par rapport à l'objectif. Les séances en plein air ont concentré 64 % du public.",
   chiffresCles: [
     { libelle: "Entrées cumulées", valeur: "1 834" },
     { libelle: "Films projetés", valeur: "23, dont 9 courts métrages" },
@@ -106,7 +106,7 @@ export const FIXTURE_EVENTS: Event[] = [
     startDate: "2026-03-18",
     endDate: "2026-03-22",
     space: "salle-conference",
-    venue: "Auditorium et projections en plein air dans les jardins",
+    venue: "Salle de spectacle et projections en plein air dans les jardins",
     status: "termine",
     expectedAttendees: 1500,
     actualAttendees: 1834,
@@ -266,7 +266,7 @@ export const FIXTURE_EVENTS: Event[] = [
     endDate: "2026-12-12",
     startTime: "16:00",
     space: "hors-les-murs",
-    venue: "FEF Création, Lomé",
+    venue: "Lomé",
     status: "confirme",
     expectedAttendees: 12000,
     actualAttendees: null,
@@ -298,7 +298,7 @@ export const FIXTURE_EVENTS: Event[] = [
     startDate: "2026-12-16",
     endDate: "2026-12-16",
     space: "salle-conference",
-    venue: "Auditorium",
+    venue: "Salle de spectacle",
     status: "planifie",
     expectedAttendees: 180,
     actualAttendees: null,
@@ -337,7 +337,7 @@ export const FIXTURE_EVENTS: Event[] = [
     actualAttendees: null,
     budgetFcfa: 3000000,
     summary:
-      "Journée de conférences et d'ateliers sur l'IA, l'organisation des données et l'automatisation. Présentation des finalistes du Hackathon IFT.",
+      "Journée de conférences et d'ateliers sur l'IA, l'organisation des données et l'automatisation. Présentation de projets portés par la communauté.",
     communityIds: ["com-lpt", "com-notion-togo"],
   }),
   ev({
@@ -366,7 +366,7 @@ export const FIXTURE_EVENTS: Event[] = [
     endDate: "2026-12-19",
     startTime: "19:00",
     space: "salle-conference",
-    venue: "Auditorium",
+    venue: "Salle de spectacle",
     status: "confirme",
     expectedAttendees: 180,
     actualAttendees: null,

@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
+import { EventFormSheet, useNewEventRequest, type CommunityOption } from "./forms/event-form";
 import { CATEGORY_LABELS, EVENT_STATUS, SPACES } from "@/lib/labels";
 import { EASE_OUT } from "@/lib/motion";
 import type { EventCategory, EventStatus, IftSpace } from "@/lib/types";
@@ -153,6 +154,7 @@ export function ArchiveExplorer({
   onFiltersChange,
   communities = [],
   initialFilters,
+  admin,
 }: {
   events: EventView[];
   today: string;
@@ -161,12 +163,30 @@ export function ArchiveExplorer({
   onFiltersChange?: (f: ArchiveFilters) => void;
   communities?: { id: string; name: string }[];
   initialFilters?: Partial<ArchiveFilters>;
+  /** Active la saisie : création et mise à jour des événements. */
+  admin?: { communities: CommunityOption[]; openNew?: boolean };
 }) {
   const events = initialEvents;
   const [local, setLocal] = useState<ArchiveFilters>({ ...EMPTY_FILTERS, ...initialFilters });
   const f = controlled ?? local;
   const [openId, setOpenId] = useState<string | null>(null);
   const [dir, setDir] = useState(1);
+  const [creating, setCreating] = useState(Boolean(admin?.openNew));
+  const [editing, setEditing] = useState<EventView | null>(null);
+  useNewEventRequest(useCallback(() => setCreating(true), []));
+  const closeForm = useCallback(() => {
+    setCreating(false);
+    setEditing(null);
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("nouveau")) {
+      url.searchParams.delete("nouveau");
+      window.history.replaceState(null, "", url.pathname + (url.search || ""));
+    }
+  }, []);
+  const onEdit = useCallback((e: EventView) => {
+    setOpenId(null);
+    setEditing(e);
+  }, []);
 
   const setFilters = (patch: Partial<ArchiveFilters>) => {
     const next = { ...f, ...patch };
@@ -204,7 +224,7 @@ export function ArchiveExplorer({
   );
 
   const filtersRow = (
-    <div className={`grid gap-4 ${variant === "full" ? "sm:grid-cols-2 lg:grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,1.4fr)]" : "sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1.6fr]"}`}>
+    <div className={`grid gap-4 ${variant === "full" ? "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[repeat(5,minmax(0,1fr))_minmax(0,1.3fr)]" : "sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1.6fr]"}`}>
       <Select label="Disciplines" value={f.category} onChange={(v) => setFilters({ category: v as EventCategory | "" })}>
         <option value="">Toutes les disciplines</option>
         {categories.map((c) => <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>)}
@@ -219,15 +239,17 @@ export function ArchiveExplorer({
             <option value="">Toutes</option>
             {years.map((y) => <option key={y} value={y}>{y}</option>)}
           </Select>
-          <Select label={communities.length ? "Communauté" : "Statut"} value={communities.length ? f.community : f.status} onChange={(v) => setFilters(communities.length ? { community: v } : { status: v as EventStatus | "" })}>
+          <Select label="Communauté" value={f.community} onChange={(v) => setFilters({ community: v })}>
             <option value="">Toutes</option>
-            {communities.length
-              ? communities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)
-              : (Object.keys(EVENT_STATUS) as EventStatus[]).map((s) => <option key={s} value={s}>{EVENT_STATUS[s].label}</option>)}
+            {communities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </Select>
+          <Select label="Statut" value={f.status} onChange={(v) => setFilters({ status: v as EventStatus | "" })}>
+            <option value="">Tous</option>
+            {(Object.keys(EVENT_STATUS) as EventStatus[]).map((s) => <option key={s} value={s}>{EVENT_STATUS[s].label}</option>)}
           </Select>
         </>
       ) : null}
-      <label className={`flex min-w-0 flex-col gap-1.5 ${variant === "home" ? "sm:col-span-2 lg:col-span-1" : "sm:col-span-2 lg:col-span-1"}`}>
+      <label className={`flex min-w-0 flex-col gap-1.5 ${variant === "home" ? "sm:col-span-2 lg:col-span-1" : "sm:col-span-2 lg:col-span-3 xl:col-span-1"}`}>
         <span className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-stone">Recherche</span>
         <span className="relative">
           <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-stone" strokeWidth={1.8} />
@@ -334,7 +356,8 @@ export function ArchiveExplorer({
           </Link>
         ) : null}
       </div>
-      <EventDrawer event={open} onClose={onClose} />
+      <EventDrawer event={open} onClose={onClose} onEdit={admin ? onEdit : undefined} />
+      {admin ? <EventFormSheet open={creating || Boolean(editing)} onClose={closeForm} event={editing} communities={admin.communities} today={today} /> : null}
     </>
   );
 }

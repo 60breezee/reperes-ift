@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import Image from "next/image";
-import Link from "next/link";
 import { MotionProvider } from "@/components/motion-provider";
 import { SiteHeader } from "@/components/site-header";
 import { BRAND, CONTACT } from "@/lib/brand";
@@ -12,7 +11,7 @@ const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin
 
 export const metadata: Metadata = {
   title: { default: `${BRAND.name} — ${BRAND.subtitle}`, template: `%s · ${BRAND.name}` },
-  description: `${BRAND.tagline} Agenda, archives des événements et organisations partenaires de l'Institut Français du Togo.`,
+  description: `${BRAND.tagline} Communautés tech de Lomé, événements, conventions, comptes rendus et impact auprès de la jeunesse.`,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -26,7 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <SiteHeader />
           <main id="contenu">{children}</main>
         </MotionProvider>
-        <footer className="border-t border-line bg-paper px-gutter pb-14 pt-14">
+        <footer className="border-t border-line bg-paper px-gutter pb-10 pt-10">
           <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-10 md:flex-row md:items-start md:justify-between">
             <a href={BRAND.institutionUrl} target="_blank" rel="noreferrer" className="flex items-center gap-6">
               <Image src={BRAND.logo.src} alt={BRAND.logo.alt} width={96} height={64} className="h-16 w-auto" />
@@ -41,8 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <span>
                 <a href={CONTACT.phoneHref} className="hover:text-blue">{CONTACT.phone}</a> · <a href={`mailto:${CONTACT.email}`} className="hover:text-blue">{CONTACT.email}</a>
               </span>
-              <span className="mt-1.5 text-[12.5px] text-stone">{BRAND.photoCredit}</span>
-              <Link href="/notion" className="text-[12.5px] text-stone underline-offset-4 hover:text-ink hover:underline">Espace équipe</Link>
+              <span className="mt-1.5 text-[12.5px] text-stone">{BRAND.photoCredit} · Code source sous licence MIT</span>
             </address>
           </div>
         </footer>

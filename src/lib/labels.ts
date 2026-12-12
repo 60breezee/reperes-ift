@@ -33,12 +33,13 @@ export const EVENT_STATUS: Record<EventStatus, { label: string; tone: Tone }> = 
 };
 
 export const CONVENTION_STATUS: Record<ConventionStatus, { label: string; tone: Tone }> = {
-  signee: { label: "Convention active", tone: "ok" },
-  "a-signer": { label: "Convention à signer", tone: "warn" },
+  signee: { label: "Signée", tone: "ok" },
+  "en-cours": { label: "En cours", tone: "info" },
   "a-renouveler": { label: "À renouveler", tone: "warn" },
-  expiree: { label: "Convention expirée", tone: "err" },
-  aucune: { label: "Sans convention", tone: "neutral" },
+  expiree: { label: "Expirée", tone: "err" },
 };
+
+export const CONVENTION_STATUSES: ConventionStatus[] = ["signee", "en-cours", "a-renouveler", "expiree"];
 
 export const PARTNERSHIP_STATUS: Record<PartnershipStatus, { label: string; tone: Tone }> = {
   actif: { label: "Actif", tone: "ok" },

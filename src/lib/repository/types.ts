@@ -3,6 +3,8 @@ import type { ConventionAlert } from "../alerts";
 import type {
   communityInputSchema,
   communityPatchSchema,
+  conventionInputSchema,
+  conventionPatchSchema,
   documentInputSchema,
   documentPatchSchema,
   eventInputSchema,
@@ -10,6 +12,7 @@ import type {
 } from "../schemas";
 import type {
   Community,
+  Convention,
   ConventionStatus,
   DocumentRecord,
   DocumentType,
@@ -24,6 +27,8 @@ export type EventInput = z.infer<typeof eventInputSchema>;
 export type EventPatch = z.infer<typeof eventPatchSchema>;
 export type CommunityInput = z.infer<typeof communityInputSchema>;
 export type CommunityPatch = z.infer<typeof communityPatchSchema>;
+export type ConventionInput = z.input<typeof conventionInputSchema>;
+export type ConventionPatch = z.infer<typeof conventionPatchSchema>;
 export type DocumentInput = z.infer<typeof documentInputSchema>;
 export type DocumentPatch = z.infer<typeof documentPatchSchema>;
 export type SyncLogInput = Omit<SyncLog, "id" | "timestamp"> & { timestamp?: string };
@@ -47,7 +52,11 @@ export interface EventFilters {
 export interface CommunityFilters {
   q?: string;
   domain?: string;
-  conventionStatus?: ConventionStatus;
+}
+
+export interface ConventionFilters {
+  status?: ConventionStatus;
+  communityId?: string;
 }
 
 export interface DocumentFilters {
@@ -57,16 +66,23 @@ export interface DocumentFilters {
   communityId?: string;
 }
 
+/** Indicateurs du tableau de bord, calculés à partir des seules fiches enregistrées. */
 export interface DashboardStats {
+  communitiesTotal: number;
+  /** Événements historisés (hors fiches « À valider »). */
   eventsTotal: number;
-  eventsArchived: number;
+  eventsPast: number;
   eventsUpcoming: number;
   eventsToValidate: number;
-  attendeesTotal: number;
-  communitiesActive: number;
+  conventionsTotal: number;
   conventionsSigned: number;
-  reportsMissing: number;
   conventionAlerts: number;
+  reportsTotal: number;
+  documentsTotal: number;
+  eventsDocumented: number;
+  documentedRate: number;
+  attendeesTotal: number;
+  eventsWithAttendance: number;
 }
 
 /**
@@ -93,6 +109,12 @@ export interface Repository {
   createDocument(input: DocumentInput): Promise<DocumentRecord>;
   updateDocument(id: string, patch: DocumentPatch): Promise<DocumentRecord | null>;
   deleteDocument(id: string): Promise<boolean>;
+
+  listConventions(filters?: ConventionFilters): Promise<Convention[]>;
+  getConvention(id: string): Promise<Convention | null>;
+  createConvention(input: ConventionInput): Promise<Convention>;
+  updateConvention(id: string, patch: ConventionPatch): Promise<Convention | null>;
+  deleteConvention(id: string): Promise<boolean>;
 
   listSyncLogs(limit?: number): Promise<SyncLog[]>;
   addSyncLog(input: SyncLogInput): Promise<SyncLog>;

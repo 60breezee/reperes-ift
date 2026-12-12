@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { SPACES } from "@/lib/labels";
-import type { Event, ExtractedData, IftSpace } from "@/lib/types";
+import { useEffect, useId, useRef, useState } from "react";
+import { DOCUMENT_TYPE_LABELS, SPACES } from "@/lib/labels";
+import type { DocumentType, Event, ExtractedData, IftSpace } from "@/lib/types";
 import { buttonClass } from "./ui";
 
 interface ExtractionResponse {
@@ -65,6 +65,7 @@ export function ExtractionResult({ data }: { data: ExtractionResponse }) {
         Détecté : espace <strong>{data.detection.space ? SPACES[data.detection.space].label : "non identifié"}</strong>, communautés{" "}
         <strong>{data.detection.communities.map((c) => c.name).join(", ") || "aucune"}</strong>.
       </p>
+      {data.document ? <p className="text-ok">Document archivé : {data.document.id}.</p> : null}
       {data.createdEvent ? (
         <p className="rounded-card border border-ok/40 px-4 py-3 text-ok">
           Fiche créée en statut « À valider » :{" "}
@@ -77,11 +78,24 @@ export function ExtractionResult({ data }: { data: ExtractionResponse }) {
   );
 }
 
-export function IngestionForm() {
+export type EventOption = { id: string; title: string; startDate: string };
+
+/** Dépôt d'un compte rendu ou d'un document : analyse, archivage et rattachement à un événement. */
+export function IngestionForm({ events = [], autoFocus = false }: { events?: EventOption[]; autoFocus?: boolean }) {
   const router = useRouter();
+  const id = useId();
+  const textRef = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState("");
   const [title, setTitle] = useState("");
-  const [createRecord, setCreateRecord] = useState(true);
+  const [eventId, setEventId] = useState("");
+  const [documentType, setDocumentType] = useState<DocumentType>("compte-rendu");
+  const [createRecord, setCreateRecord] = useState(false);
+  useEffect(() => {
+    if (!autoFocus) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    textRef.current?.closest("section")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    textRef.current?.focus({ preventScroll: true });
+  }, [autoFocus]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ExtractionResponse | null>(null);
@@ -91,7 +105,9 @@ export function IngestionForm() {
     setBusy(true);
     setError(null);
     try {
-      setResult(await postExtract({ text, title: title || undefined, createRecord, save: true }));
+      setResult(await postExtract({ text, title: title || undefined, documentType, eventId: eventId || undefined, createRecord: !eventId && createRecord, save: true }));
+      setText("");
+      setTitle("");
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Extraction impossible.");
@@ -101,15 +117,32 @@ export function IngestionForm() {
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <label className="flex flex-col gap-1">
-        <span className="mono-label">Titre (facultatif)</span>
-        <input value={title} onChange={(e) => setTitle(e.target.value)} className="field" placeholder="Ex. Convention Notion Togo 2027" />
+    <form onSubmit={submit} className="flex flex-col gap-4" aria-label="Déposer un compte rendu">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="flex min-w-0 flex-col gap-1.5">
+          <span className="mono-label">Titre</span>
+          <input name="title" value={title} onChange={(e) => setTitle(e.target.value)} className="field" placeholder="Ex. Compte rendu du Tech Meet Up" />
+        </label>
+        <label className="flex min-w-0 flex-col gap-1.5">
+          <span className="mono-label">Type de document</span>
+          <select name="documentType" value={documentType} onChange={(e) => setDocumentType(e.target.value as DocumentType)} className="field">
+            {(Object.keys(DOCUMENT_TYPE_LABELS) as DocumentType[]).map((t) => <option key={t} value={t}>{DOCUMENT_TYPE_LABELS[t]}</option>)}
+          </select>
+        </label>
+      </div>
+      <label className="flex min-w-0 flex-col gap-1.5">
+        <span className="mono-label">Événement concerné</span>
+        <select name="eventId" value={eventId} onChange={(e) => setEventId(e.target.value)} className="field">
+          <option value="">Aucun événement enregistré</option>
+          {events.map((e) => <option key={e.id} value={e.id}>{e.startDate.split("-").reverse().join("/")} · {e.title}</option>)}
+        </select>
       </label>
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="depot-texte" className="mono-label">Texte du document</label>
+        <label htmlFor={`${id}-texte`} className="mono-label">Texte du document</label>
         <textarea
-          id="depot-texte"
+          ref={textRef}
+          id={`${id}-texte`}
+          name="text"
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={8}
@@ -119,10 +152,12 @@ export function IngestionForm() {
           placeholder="Collez ici le texte du document…"
         />
       </div>
-      <label className="flex items-start gap-2.5 text-[13.5px] leading-[20px] text-ink-2">
-        <input className="mt-0.5 accent-[var(--blue)]" type="checkbox" checked={createRecord} onChange={(e) => setCreateRecord(e.target.checked)} />
-        Créer la fiche événement correspondante (statut « À valider »)
-      </label>
+      {eventId ? null : (
+        <label className="flex items-start gap-2.5 text-[13.5px] leading-[20px] text-ink-2">
+          <input className="mt-0.5 accent-[var(--blue)]" type="checkbox" checked={createRecord} onChange={(e) => setCreateRecord(e.target.checked)} />
+          Créer la fiche événement correspondante (statut « À valider »)
+        </label>
+      )}
       <div>
         <button type="submit" disabled={busy || text.trim().length < 40} className={buttonClass.primary}>
           {busy ? "Analyse en cours…" : "Analyser et archiver"}

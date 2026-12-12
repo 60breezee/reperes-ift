@@ -11,9 +11,10 @@ import { AnswerBody } from "./answer";
 
 export const SUGGESTIONS = [
   "Quels événements ont lieu en décembre 2026 ?",
-  "Où se déroule le Festival INSTANT Togo ?",
-  "Quelle est la capacité de la scène Jimi Hope ?",
-  "Que propose la médiathèque ?",
+  "Quelle est la capacité de la salle de conférence ?",
+  "Quelles communautés sont partenaires de l'IFT ?",
+  "Où en sont les conventions ?",
+  "Combien d'événements sont documentés par un compte rendu ?",
 ];
 
 const noop = () => () => {};

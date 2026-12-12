@@ -10,7 +10,7 @@ import type { EventCategory, IftSpace } from "./types";
 export const BRAND = {
   name: "Repères",
   subtitle: "Institut Français du Togo",
-  tagline: "La mémoire des événements de l'IFT.",
+  tagline: "Portail des communautés de l'Institut français du Togo.",
   shortName: "IFT",
   institution: "Institut Français du Togo",
   institutionUrl: "https://institutfrancais-togo.com/",

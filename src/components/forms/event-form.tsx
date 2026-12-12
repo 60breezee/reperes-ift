@@ -1,0 +1,200 @@
+"use client";
+
+import { Pencil, Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useState } from "react";
+import { CATEGORY_LABELS, EVENT_STATUS, OFFICIAL_SPACES, SPACES } from "@/lib/labels";
+import type { Event, EventCategory, EventStatus, IftSpace } from "@/lib/types";
+import type { EventView } from "@/lib/views";
+import { Sheet } from "../sheet";
+import { buttonClass } from "../ui";
+import { Field, FormError, sendJson } from "./fields";
+
+export const NEW_EVENT_EVENT = "reperes:nouvel-evenement";
+
+const SPACE_OPTIONS: IftSpace[] = [...OFFICIAL_SPACES, "ift", "magic-mirrors", "hors-les-murs"];
+const STATUS_OPTIONS: EventStatus[] = ["planifie", "confirme", "termine", "annule", "a-valider", "brouillon"];
+
+export type CommunityOption = { id: string; name: string };
+
+function emptyState(today: string) {
+  return { title: "", category: "numerique" as EventCategory, startDate: today, endDate: "", startTime: "", endTime: "", space: "salle-conference" as IftSpace, venue: "", status: "planifie" as EventStatus, actual: "", impactNote: "", summary: "", communityIds: [] as string[] };
+}
+
+function fromView(e: EventView) {
+  return {
+    title: e.title,
+    category: e.category,
+    startDate: e.startDate,
+    endDate: e.endDate === e.startDate ? "" : e.endDate,
+    startTime: e.startTime ?? "",
+    endTime: e.endTime ?? "",
+    space: e.space,
+    venue: e.venue,
+    status: e.status,
+    actual: e.actual === null ? "" : String(e.actual),
+    impactNote: e.impactNote,
+    summary: e.summary,
+    communityIds: e.communityIds,
+  };
+}
+
+/** Formulaire de création ou de mise à jour d'un événement. */
+export function EventForm({ event, communities, today, onSaved }: { event?: EventView | null; communities: CommunityOption[]; today: string; onSaved: (e: Event) => void }) {
+  const router = useRouter();
+  const id = useId();
+  const [v, setV] = useState(() => (event ? fromView(event) : emptyState(today)));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const set = <K extends keyof typeof v>(k: K, value: (typeof v)[K]) => setV((s) => ({ ...s, [k]: value }));
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    const actual = v.actual.trim() === "" ? null : Number(v.actual);
+    if (actual !== null && (!Number.isInteger(actual) || actual < 0)) {
+      setError("Le nombre de participants doit être un entier positif.");
+      setBusy(false);
+      return;
+    }
+    const body = {
+      title: v.title.trim(),
+      category: v.category,
+      startDate: v.startDate,
+      endDate: v.endDate || v.startDate,
+      startTime: v.startTime || null,
+      endTime: v.endTime || null,
+      space: v.space,
+      venue: v.venue.trim(),
+      status: v.status,
+      actualAttendees: actual,
+      impactNote: v.impactNote.trim() || null,
+      summary: v.summary.trim(),
+      communityIds: v.communityIds,
+    };
+    try {
+      const res = event
+        ? await sendJson<{ event: Event }>(`/api/events/${encodeURIComponent(event.id)}`, "PATCH", body)
+        : await sendJson<{ event: Event }>("/api/events", "POST", { ...body, notes: "" });
+      router.refresh();
+      onSaved(res.event);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Enregistrement impossible.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-5" aria-label={event ? "Modifier l'événement" : "Nouvel événement"}>
+      <Field label="Titre" htmlFor={`${id}-titre`}>
+        <input id={`${id}-titre`} name="title" required minLength={3} maxLength={160} value={v.title} onChange={(e) => set("title", e.target.value)} className="field" placeholder="Ex. Atelier Notion pour les associations" />
+      </Field>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label="Date de début" htmlFor={`${id}-debut`}>
+          <input id={`${id}-debut`} name="startDate" type="date" required value={v.startDate} onChange={(e) => set("startDate", e.target.value)} className="field" />
+        </Field>
+        <Field label="Date de fin (facultatif)" htmlFor={`${id}-fin`}>
+          <input id={`${id}-fin`} name="endDate" type="date" min={v.startDate} value={v.endDate} onChange={(e) => set("endDate", e.target.value)} className="field" />
+        </Field>
+        <Field label="Heure de début" htmlFor={`${id}-hd`}>
+          <input id={`${id}-hd`} name="startTime" type="time" value={v.startTime} onChange={(e) => set("startTime", e.target.value)} className="field" />
+        </Field>
+        <Field label="Heure de fin" htmlFor={`${id}-hf`}>
+          <input id={`${id}-hf`} name="endTime" type="time" value={v.endTime} onChange={(e) => set("endTime", e.target.value)} className="field" />
+        </Field>
+        <Field label="Espace" htmlFor={`${id}-espace`}>
+          <select id={`${id}-espace`} name="space" value={v.space} onChange={(e) => set("space", e.target.value as IftSpace)} className="field">
+            {SPACE_OPTIONS.map((s) => (
+              <option key={s} value={s}>{s === "ift" ? "IFT (espace à préciser)" : SPACES[s].label}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Précision de lieu (facultatif)" htmlFor={`${id}-lieu`}>
+          <input id={`${id}-lieu`} name="venue" maxLength={160} value={v.venue} onChange={(e) => set("venue", e.target.value)} className="field" placeholder="Adresse hors les murs, salle…" />
+        </Field>
+        <Field label="Discipline" htmlFor={`${id}-cat`}>
+          <select id={`${id}-cat`} name="category" value={v.category} onChange={(e) => set("category", e.target.value as EventCategory)} className="field">
+            {(Object.keys(CATEGORY_LABELS) as EventCategory[]).map((c) => <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>)}
+          </select>
+        </Field>
+        <Field label="Statut" htmlFor={`${id}-statut`}>
+          <select id={`${id}-statut`} name="status" value={v.status} onChange={(e) => set("status", e.target.value as EventStatus)} className="field">
+            {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{EVENT_STATUS[s].label}</option>)}
+          </select>
+        </Field>
+      </div>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mono-label mb-1.5">Communautés partenaires</legend>
+        <div className="grid max-h-44 gap-x-4 gap-y-1 overflow-y-auto border border-line p-3 sm:grid-cols-2">
+          {communities.map((c) => (
+            <label key={c.id} className="flex items-start gap-2.5 py-1 text-[13.5px] leading-[20px] text-ink-2">
+              <input
+                type="checkbox"
+                className="mt-0.5 accent-[var(--blue)]"
+                checked={v.communityIds.includes(c.id)}
+                onChange={(e) => set("communityIds", e.target.checked ? [...v.communityIds, c.id] : v.communityIds.filter((x) => x !== c.id))}
+              />
+              <span className="min-w-0">{c.name}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <Field label="Participants réels" hint="Nombre relevé à l'issue de l'événement. Laissez vide tant qu'il n'est pas connu." htmlFor={`${id}-participants`}>
+        <input id={`${id}-participants`} name="actualAttendees" type="number" min={0} step={1} inputMode="numeric" value={v.actual} onChange={(e) => set("actual", e.target.value)} className="field" />
+      </Field>
+      <Field label="Note d'impact jeunesse" hint="Ce que l'événement a apporté aux jeunes : compétences, projets, suites données." htmlFor={`${id}-impact`}>
+        <textarea id={`${id}-impact`} name="impactNote" rows={3} maxLength={2000} value={v.impactNote} onChange={(e) => set("impactNote", e.target.value)} className="field text-[14px]" />
+      </Field>
+      <Field label="Résumé" htmlFor={`${id}-resume`}>
+        <textarea id={`${id}-resume`} name="summary" rows={3} maxLength={2000} value={v.summary} onChange={(e) => set("summary", e.target.value)} className="field text-[14px]" />
+      </Field>
+      <FormError message={error} />
+      <div className="flex flex-wrap gap-3 border-t border-line pt-5">
+        <button type="submit" disabled={busy || v.title.trim().length < 3} className={buttonClass.primary}>
+          {busy ? "Enregistrement…" : event ? "Enregistrer les modifications" : "Créer l'événement"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/** Feuille de saisie d'un événement, ouverte par le bouton « Nouvel événement » ou par « Modifier ». */
+export function EventFormSheet({ open, onClose, event, communities, today }: { open: boolean; onClose: () => void; event?: EventView | null; communities: CommunityOption[]; today: string }) {
+  return (
+    <Sheet open={open} onClose={onClose} eyebrow={event ? "Événements · mise à jour" : "Événements"} title={event ? "Modifier l'événement" : "Nouvel événement"}>
+      <EventForm key={event?.id ?? "nouveau"} event={event} communities={communities} today={today} onSaved={onClose} />
+    </Sheet>
+  );
+}
+
+/** Bouton d'en-tête : demande à l'explorateur d'ouvrir le formulaire de création. */
+export function NewEventButton() {
+  return (
+    <button type="button" onClick={() => window.dispatchEvent(new Event(NEW_EVENT_EVENT))} className={buttonClass.primary}>
+      <Plus aria-hidden className="size-4" strokeWidth={2} /> Nouvel événement
+    </button>
+  );
+}
+
+/** Bouton « Modifier » autonome, pour la page d'un événement. */
+export function EditEventButton({ event, communities, today }: { event: EventView; communities: CommunityOption[]; today: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className={buttonClass.secondary}>
+        <Pencil aria-hidden className="size-4" strokeWidth={1.6} /> Modifier
+      </button>
+      <EventFormSheet open={open} onClose={() => setOpen(false)} event={event} communities={communities} today={today} />
+    </>
+  );
+}
+
+/** Écoute la demande d'ouverture du formulaire de création. */
+export function useNewEventRequest(onRequest: () => void) {
+  useEffect(() => {
+    window.addEventListener(NEW_EVENT_EVENT, onRequest);
+    return () => window.removeEventListener(NEW_EVENT_EVENT, onRequest);
+  }, [onRequest]);
+}

@@ -1,4 +1,4 @@
-import { IngestionForm } from "@/components/extraction";
+import Link from "next/link";
 import { NotionConnectForm, NotionSyncButtons } from "@/components/notion-panel";
 import { Badge, Empty, Page, PageHeader, Panel } from "@/components/ui";
 import { formatDateTime } from "@/lib/dates";
@@ -8,7 +8,7 @@ import { getActiveNotion } from "@/lib/notion/server";
 import { getRepository } from "@/lib/repository";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Espace équipe" };
+export const metadata = { title: "Notion" };
 
 const FIELD_LABELS: Record<string, string> = {
   title: "Titre",
@@ -40,9 +40,9 @@ export default async function NotionPage() {
   return (
     <Page>
       <PageHeader
-        eyebrow="Espace équipe"
-        title={<>Synchronisation et <em className="not-italic text-blue">documents</em></>}
-        description="Réservé à l'équipe de l'Institut Français du Togo : synchronisation avec la base Notion des événements et dépôt de documents à archiver."
+        eyebrow="Notion"
+        title="Synchronisation Notion"
+        description="Import et export des fiches événements entre le portail et la base Notion de l'équipe de l'Institut Français du Togo."
         actions={<Badge tone={health.tone}>{health.label}</Badge>}
       />
       {error ? <p className="mb-8 border-l-2 border-err pl-4 text-err">{error}</p> : null}
@@ -79,12 +79,10 @@ export default async function NotionPage() {
               </table>
             </Panel>
           ) : null}
-          <Panel title="Dépôt d'un document">
-            <p className="mb-4 max-w-[62ch] text-[14.5px] leading-[23px] text-ink-2">
-              Programme, convention ou compte rendu : le texte est analysé et archivé, puis une fiche « À valider » peut être créée.
-            </p>
-            <IngestionForm />
-          </Panel>
+          <p className="border-l-2 border-blue pl-4 text-[14.5px] leading-[23px] text-ink-2">
+            Comptes rendus et documents se déposent dans{" "}
+            <Link href="/impact?depot=1" className="font-semibold text-blue hover:text-blue-hover">Impact &amp; comptes rendus</Link>.
+          </p>
           <Panel title="Journal des synchronisations">
             {logs.length ? (
               <div className="overflow-x-auto">

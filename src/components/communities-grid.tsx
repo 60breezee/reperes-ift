@@ -1,25 +1,41 @@
 import Link from "next/link";
+import { formatNumber } from "@/lib/text";
 import type { Community } from "@/lib/types";
 import { RevealGrid, RevealItem } from "./reveal";
 
-/** Grille à filets des organisations partenaires : seules les informations connues sont affichées. */
-export function CommunitiesGrid({ communities, eventCounts }: { communities: Community[]; eventCounts: Record<string, number> }) {
+export interface CommunityStats {
+  events: number;
+  attendees: number;
+  measured: number;
+  conventions: number;
+}
+
+/** Grille à filets des communautés : seules les informations enregistrées sont affichées. */
+export function CommunitiesGrid({ communities, stats }: { communities: Community[]; stats: Record<string, CommunityStats> }) {
   return (
     <RevealGrid as="ul" className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {communities.map((c) => {
-        const count = eventCounts[c.id] ?? c.eventsCount;
+        const s = stats[c.id] ?? { events: 0, attendees: 0, measured: 0, conventions: 0 };
         return (
           <RevealItem as="li" key={c.id} className="min-w-0">
             <Link href={`/communautes/${c.slug}`} className="group flex h-full flex-col border border-line bg-white px-6 py-6 transition-colors hover:border-ink/40">
               <p className="mono-label">{c.domain}</p>
               <h3 className="mt-2 text-[19px] font-bold leading-[27px] transition-colors group-hover:text-blue">{c.name}</h3>
-              <p className="mt-2 line-clamp-3 text-[14px] leading-[22px] text-ink-2">{c.description}</p>
-              {count > 0 ? (
-                <div className="mt-auto border-t border-line pt-4 text-[13px] text-ink-2">
-                  <b className="mr-2 text-[22px] font-bold leading-none text-blue">{count}</b>
-                  événement{count > 1 ? "s" : ""} à l&apos;IFT
+              {c.description ? <p className="mt-2 line-clamp-3 text-[14px] leading-[22px] text-ink-2">{c.description}</p> : null}
+              <dl className="mt-auto grid grid-cols-3 gap-3 border-t border-line pt-4">
+                <div className="min-w-0">
+                  <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-stone">Événements</dt>
+                  <dd className="mt-0.5 text-[20px] font-bold leading-[26px] text-blue tabular-nums">{s.events}</dd>
                 </div>
-              ) : null}
+                <div className="min-w-0">
+                  <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-stone">Participants</dt>
+                  <dd className={`mt-0.5 tabular-nums ${s.measured ? "text-[20px] font-bold leading-[26px] text-blue" : "text-[13px] leading-[26px] text-stone"}`}>{s.measured ? formatNumber(s.attendees) : "Non relevé"}</dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-stone">Conventions</dt>
+                  <dd className={`mt-0.5 tabular-nums ${s.conventions ? "text-[20px] font-bold leading-[26px] text-blue" : "text-[13px] leading-[26px] text-stone"}`}>{s.conventions || "Aucune"}</dd>
+                </div>
+              </dl>
             </Link>
           </RevealItem>
         );

@@ -6,9 +6,9 @@ export default function NotFound() {
     <Page>
       <PageIntro
         eyebrow="Page introuvable"
-        title={<>Cette page n’est pas <em className="not-italic text-blue">au programme</em></>}
-        lead="Elle n’existe pas ou a été retirée. Retrouvez la programmation de l’IFT dans l’agenda."
-        actions={<Link href="/evenements" className={buttonClass.link}>Ouvrir l’agenda</Link>}
+        title="Cette page n’existe pas"
+        lead="Elle a peut-être été retirée. Revenez au tableau de bord du portail."
+        actions={<Link href="/" className={buttonClass.link}>Tableau de bord</Link>}
       />
     </Page>
   );

@@ -123,10 +123,12 @@ describe("CRUD", () => {
 describe("indicateurs et persistance", () => {
   it("calcule les indicateurs du tableau de bord", async () => {
     const stats = await repo.getStats("2026-12-12");
-    expect(stats.eventsTotal).toBe(FIXTURE_EVENTS.length);
-    expect(stats.conventionAlerts).toBeGreaterThanOrEqual(2);
-    expect(stats.reportsMissing).toBeGreaterThan(0);
+    expect(stats.eventsTotal).toBe(FIXTURE_EVENTS.filter((e) => e.status !== "a-valider").length);
+    expect(stats.conventionsTotal).toBe(9);
+    expect(stats.conventionAlerts).toBe(3);
+    expect(stats.communitiesTotal).toBe(10);
     expect(stats.attendeesTotal).toBeGreaterThan(5000);
+    expect(stats.documentedRate).toBeGreaterThan(0);
   });
 
   it("persiste les modifications dans le fichier JSON et les recharge", async () => {

@@ -1,7 +1,8 @@
 import { CATEGORY_LABELS, CONVENTION_STATUS, DOCUMENT_TYPE_LABELS, EVENT_STATUS, OFFICIAL_SPACES, SPACES } from "../labels";
 import { timeLabelOf } from "../views";
 import { normalize, tokenize } from "../text";
-import type { Citation, Community, DocumentRecord, Event } from "../types";
+import { computeImpact, describeImpact } from "../impact";
+import type { Citation, Community, Convention, DocumentRecord, Event } from "../types";
 
 export interface CorpusItem {
   type: Citation["type"];
@@ -15,7 +16,7 @@ export interface CorpusItem {
   titleIndex: string;
 }
 
-export function buildCorpus(events: Event[], communities: Community[], documents: DocumentRecord[]): CorpusItem[] {
+export function buildCorpus(events: Event[], communities: Community[], documents: DocumentRecord[], conventions: Convention[] = []): CorpusItem[] {
   const communityName = new Map(communities.map((c) => [c.id, c.name]));
   const items: Omit<CorpusItem, "index" | "titleIndex">[] = [
     ...events.map((e) => ({
@@ -34,6 +35,7 @@ export function buildCorpus(events: Event[], communities: Community[], documents
             : "",
         typeof e.budgetFcfa === "number" ? `Budget : ${e.budgetFcfa} FCFA.` : "",
         e.communityIds.length ? `Partenaires : ${e.communityIds.map((id) => communityName.get(id) ?? id).join(", ")}.` : "",
+        e.impactNote ? `Impact jeunesse : ${e.impactNote}` : "",
         e.summary,
         e.notes,
         e.report ? `Bilan : ${e.report.syntheseExecutive} Recommandations : ${e.report.recommandations.join(" ")}` : "",
@@ -46,10 +48,10 @@ export function buildCorpus(events: Event[], communities: Community[], documents
       id: c.id,
       title: c.name,
       href: `/communautes/${c.slug}`,
-      date: c.conventionEndDate ?? null,
+      date: null,
       text: [
         `${c.name} (${c.domain}). ${c.description}`,
-        c.conventionStatus ? `Convention : ${CONVENTION_STATUS[c.conventionStatus].label}${c.conventionEndDate ? `, échéance le ${c.conventionEndDate}` : ""}.` : "",
+        `Conventions enregistrées : ${conventions.filter((x) => x.communityId === c.id).length}.`,
         c.contactName ? `Référent : ${c.contactName}${c.contactRole ? `, ${c.contactRole}` : ""}.` : "",
       ]
         .filter(Boolean)
@@ -67,10 +69,34 @@ export function buildCorpus(events: Event[], communities: Community[], documents
       type: "document" as const,
       id: d.id,
       title: d.title,
-      href: `/documents#${d.id}`,
+      href: `/impact#${d.id}`,
       date: d.date,
       text: `${DOCUMENT_TYPE_LABELS[d.type]}. ${d.rawText}`,
     })),
+    ...conventions.map((c) => ({
+      type: "convention" as const,
+      id: c.id,
+      title: c.title,
+      href: `/conventions#${c.id}`,
+      date: c.endDate,
+      text: [
+        `Convention « ${c.title} » avec ${communityName.get(c.communityId) ?? "une communauté"}.`,
+        `Statut : ${CONVENTION_STATUS[c.status].label}.`,
+        c.signedAt ? `Signée le ${c.signedAt}.` : "",
+        c.endDate ? `Échéance le ${c.endDate}.` : "",
+        c.summary,
+      ]
+        .filter(Boolean)
+        .join(" "),
+    })),
+    {
+      type: "indicateur" as const,
+      id: "impact",
+      title: "Indicateurs d'impact jeunesse",
+      href: "/impact",
+      date: null,
+      text: describeImpact(computeImpact(events, communities, documents)),
+    },
   ];
   return items.map((i) => ({ ...i, index: normalize(i.text), titleIndex: normalize(i.title) }));
 }

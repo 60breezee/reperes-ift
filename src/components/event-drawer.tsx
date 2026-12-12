@@ -3,7 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, FileText, X } from "lucide-react";
+import { ArrowUpRight, FileText, Pencil, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { DUR, EASE_OUT } from "@/lib/motion";
 import { formatNumber } from "@/lib/text";
@@ -43,7 +43,7 @@ export function ReportSummary({ report }: { report: EventReport }) {
  * Fiche événement en surimpression. L'image partage son identifiant de mise en page
  * avec la carte cliquée : la fiche « s'ouvre depuis » la photographie.
  */
-export function EventDrawer({ event, onClose }: { event: EventView | null; onClose: () => void }) {
+export function EventDrawer({ event, onClose, onEdit }: { event: EventView | null; onClose: () => void; onEdit?: (e: EventView) => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
@@ -143,15 +143,16 @@ export function EventDrawer({ event, onClose }: { event: EventView | null; onClo
                   {event.place ? <Meta label="Lieu">{event.place}</Meta> : null}
                   {event.actual !== null ? <Meta label="Participants">{formatNumber(event.actual)}</Meta> : event.expected !== null ? <Meta label="Participants">{formatNumber(event.expected)} attendus</Meta> : null}
                   {event.communities.length ? <Meta label="Communauté">{event.communities.map((c) => c.name).join(", ")}</Meta> : null}
-                  {event.convention ? (
-                    <Meta label="Convention">
-                      <Status tone={event.convention.tone}>{event.convention.label}</Status>
-                    </Meta>
-                  ) : null}
                   {event.documents.length ? <Meta label="Documents">{event.documents.length} document{event.documents.length > 1 ? "s" : ""}</Meta> : null}
                 </div>
 
-                <p className="mt-6 text-[15px] leading-[25px] text-ink-2">{event.summary}</p>
+                {event.summary ? <p className="mt-6 text-[15px] leading-[25px] text-ink-2">{event.summary}</p> : null}
+                {event.impactNote ? (
+                  <div className="mt-6 border-l-2 border-blue pl-4">
+                    <p className="mono-label">Impact jeunesse</p>
+                    <p className="mt-1 text-[14.5px] leading-[23px] text-ink-2">{event.impactNote}</p>
+                  </div>
+                ) : null}
                 {event.report ? (
                   <>
                     <h3 className="mb-2 mt-7 text-[17px] font-bold leading-[26px]">Bilan</h3>
@@ -171,7 +172,12 @@ export function EventDrawer({ event, onClose }: { event: EventView | null; onClo
                 ) : null}
 
               </div>
-              <div className="shrink-0 border-t border-line bg-white px-5 pb-4 pt-4 md:px-11 md:pb-5">
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line bg-white px-5 pb-4 pt-4 md:px-11 md:pb-5">
+                {onEdit ? (
+                  <button type="button" onClick={() => onEdit(event)} className="inline-flex h-11 items-center gap-2 rounded-card border border-line-strong px-4 text-[14px] font-semibold text-ink transition-colors hover:border-blue hover:text-blue">
+                    <Pencil aria-hidden className="size-4" strokeWidth={1.6} /> Modifier
+                  </button>
+                ) : null}
                 <Link href={`/evenements/${event.slug}`} className="inline-flex h-11 items-center gap-1.5 text-[14.5px] font-semibold text-blue underline-offset-4 hover:underline">
                   Fiche complète <ArrowUpRight aria-hidden className="size-4" strokeWidth={1.6} />
                 </Link>
