@@ -1,7 +1,7 @@
-import type { DocumentRecord, SyncLog } from "../types";
+import type { DocumentRecord, SyncLog } from "../../src/lib/types";
 
 /** Conventions, comptes rendus et fiches — Données de démonstration (textes illustratifs). */
-export const DEMO_DOCUMENTS: DocumentRecord[] = [
+export const FIXTURE_DOCUMENTS: DocumentRecord[] = [
   {
     id: "DOC-2026-001",
     title: "Convention de partenariat IFT — Les Pros de la Tech",
@@ -226,7 +226,7 @@ Points forts : débats avec les réalisateurs, programmation du Ciné-Club de Lo
   },
 ];
 
-export const DEMO_SYNC_LOGS: SyncLog[] = [
+export const FIXTURE_SYNC_LOGS: SyncLog[] = [
   {
     id: "SYNC-0004",
     direction: "export",

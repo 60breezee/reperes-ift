@@ -1,4 +1,5 @@
-import { CATEGORY_LABELS, CONVENTION_STATUS, DOCUMENT_TYPE_LABELS, EVENT_STATUS, SPACES } from "../labels";
+import { CATEGORY_LABELS, CONVENTION_STATUS, DOCUMENT_TYPE_LABELS, EVENT_STATUS, OFFICIAL_SPACES, SPACES } from "../labels";
+import { timeLabelOf } from "../views";
 import { normalize, tokenize } from "../text";
 import type { Citation, Community, DocumentRecord, Event } from "../types";
 
@@ -24,10 +25,14 @@ export function buildCorpus(events: Event[], communities: Community[], documents
       href: `/evenements/${e.slug}`,
       date: e.startDate,
       text: [
-        `${e.title}. ${CATEGORY_LABELS[e.category]}, ${SPACES[e.space].label} (${e.venue}), du ${e.startDate} au ${e.endDate}.`,
+        `${e.title}. ${CATEGORY_LABELS[e.category]}, ${SPACES[e.space].label}${e.venue ? ` (${e.venue})` : ""}, du ${e.startDate} au ${e.endDate}${e.startTime ? `, de ${timeLabelOf(e.startTime, e.endTime)}` : ""}.`,
         `Statut : ${EVENT_STATUS[e.status].label}.`,
-        e.actualAttendees !== null ? `Participants : ${e.actualAttendees} pour ${e.expectedAttendees} attendus.` : `Participants attendus : ${e.expectedAttendees}.`,
-        `Budget : ${e.budgetFcfa} FCFA.`,
+        typeof e.actualAttendees === "number"
+          ? `Participants : ${e.actualAttendees}${typeof e.expectedAttendees === "number" ? ` pour ${e.expectedAttendees} attendus` : ""}.`
+          : typeof e.expectedAttendees === "number"
+            ? `Participants attendus : ${e.expectedAttendees}.`
+            : "",
+        typeof e.budgetFcfa === "number" ? `Budget : ${e.budgetFcfa} FCFA.` : "",
         e.communityIds.length ? `Partenaires : ${e.communityIds.map((id) => communityName.get(id) ?? id).join(", ")}.` : "",
         e.summary,
         e.notes,
@@ -41,8 +46,22 @@ export function buildCorpus(events: Event[], communities: Community[], documents
       id: c.id,
       title: c.name,
       href: `/communautes/${c.slug}`,
-      date: c.conventionEndDate,
-      text: `${c.name} (${c.domain}). ${c.description} Convention : ${CONVENTION_STATUS[c.conventionStatus].label}${c.conventionEndDate ? `, échéance le ${c.conventionEndDate}` : ""}. Référent : ${c.contactName}, ${c.contactRole}.`,
+      date: c.conventionEndDate ?? null,
+      text: [
+        `${c.name} (${c.domain}). ${c.description}`,
+        c.conventionStatus ? `Convention : ${CONVENTION_STATUS[c.conventionStatus].label}${c.conventionEndDate ? `, échéance le ${c.conventionEndDate}` : ""}.` : "",
+        c.contactName ? `Référent : ${c.contactName}${c.contactRole ? `, ${c.contactRole}` : ""}.` : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+    })),
+    ...OFFICIAL_SPACES.map((s) => ({
+      type: "espace" as const,
+      id: s,
+      title: SPACES[s].label,
+      href: "/#lieux",
+      date: null,
+      text: `Espace de l'IFT : ${SPACES[s].label}. Capacité : ${SPACES[s].detail}.`,
     })),
     ...documents.map((d) => ({
       type: "document" as const,

@@ -3,11 +3,11 @@
 import { motion } from "motion/react";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
-import { BRAND, PHOTOS, type Venue } from "@/lib/brand";
+import { BRAND, PHOTOS, type VENUES } from "@/lib/brand";
 import { EASE_OUT } from "@/lib/motion";
 import type { EventView } from "@/lib/views";
 
-export type VenueSlide = Venue & { events: number; attendees: number };
+export type VenueSlide = (typeof VENUES)[number] & { events: number };
 
 const PHOTO = PHOTOS.sceneLarge;
 
@@ -41,7 +41,7 @@ export function Hero({ next, onAgenda }: { next: EventView | null; onAgenda: () 
             La mémoire vivante de la programmation de l’IFT
           </h1>
           <p className="mt-4 text-[15.5px] leading-[26px] text-ink-2">
-            Agenda, archives, communautés partenaires et conventions, réunis en un seul endroit et synchronisés avec Notion.
+            Agenda, archives et organisations partenaires de l’Institut Français du Togo, réunis en un seul endroit.
           </p>
           <button type="button" onClick={onAgenda} className="group mt-6 inline-flex items-center gap-3 text-[15px] font-semibold text-blue hover:text-blue-hover">
             Voir l’agenda du mois

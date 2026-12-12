@@ -10,9 +10,10 @@ import type { AskResult } from "@/lib/types";
 import { AnswerBody } from "./answer";
 
 export const SUGGESTIONS = [
-  "Quelles conventions sont à renouveler ?",
-  "Quels événements avec le Ciné-Club de Lomé ?",
-  "Combien de participants aux rencontres numériques en 2026 ?",
+  "Quels événements ont lieu en décembre 2026 ?",
+  "Où se déroule le Festival INSTANT Togo ?",
+  "Quelle est la capacité de la scène Jimi Hope ?",
+  "Que propose la médiathèque ?",
 ];
 
 const noop = () => () => {};

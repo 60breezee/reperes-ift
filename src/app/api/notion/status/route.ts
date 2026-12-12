@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   const logs = await repo.listSyncLogs(20);
   const active = await getActiveNotion();
   if (!active) {
-    return ok({ mode: "demo", connected: false, source: null, logs });
+    return ok({ mode: "local", connected: false, source: null, logs });
   }
   if (!check) {
     return ok({ mode: "live", connected: true, source: active.config.source, logs });

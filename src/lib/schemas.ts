@@ -12,6 +12,7 @@ import type {
 z.config(z.locales.fr());
 
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date attendue au format AAAA-MM-JJ.");
+const timeSchema = z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/, "Heure attendue au format HH:MM.");
 const isoDateTime = z.string().datetime({ offset: true, message: "Horodatage ISO 8601 attendu." });
 const slug = z
   .string()
@@ -35,12 +36,14 @@ export const eventCategorySchema = z.enum([
 export const eventStatusSchema = z.enum(["a-valider", "brouillon", "planifie", "confirme", "termine", "annule"]);
 
 export const iftSpaceSchema = z.enum([
-  "auditorium",
+  "ift",
   "mediatheque",
   "scene-jimi-hope",
   "jardins",
   "salle-conference",
-  "salle-cours",
+  "salle-bleue",
+  "petite-salle",
+  "magic-mirrors",
   "hors-les-murs",
 ]);
 
@@ -67,13 +70,14 @@ export const eventSchema = z.object({
   category: eventCategorySchema,
   startDate: isoDate,
   endDate: isoDate,
-  startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Heure attendue au format HH:MM.").nullable().optional(),
+  startTime: timeSchema.nullable().optional(),
+  endTime: timeSchema.nullable().optional(),
   space: iftSpaceSchema,
-  venue: z.string().min(2).max(160),
+  venue: z.string().max(160),
   status: eventStatusSchema,
-  expectedAttendees: z.number().int().nonnegative(),
-  actualAttendees: z.number().int().nonnegative().nullable(),
-  budgetFcfa: z.number().int().nonnegative(),
+  expectedAttendees: z.number().int().nonnegative().nullable().optional(),
+  actualAttendees: z.number().int().nonnegative().nullable().optional(),
+  budgetFcfa: z.number().int().nonnegative().nullable().optional(),
   summary: z.string().max(2000),
   notes: z.string().max(8000),
   report: eventReportSchema.nullable(),
@@ -101,16 +105,16 @@ export const communitySchema = z.object({
   slug,
   name: z.string().min(2).max(160),
   domain: z.string().min(2).max(120),
-  contactName: z.string().max(120),
-  contactRole: z.string().max(120),
-  memberCount: z.number().int().nonnegative(),
-  conventionStatus: conventionStatusSchema,
+  contactName: z.string().max(120).nullable().optional(),
+  contactRole: z.string().max(120).nullable().optional(),
+  memberCount: z.number().int().nonnegative().nullable().optional(),
+  conventionStatus: conventionStatusSchema.nullable().optional(),
   description: z.string().max(2000),
   eventsCount: z.number().int().nonnegative(),
   notionPageId: z.string().nullable(),
-  partnershipStatus: partnershipStatusSchema,
-  contactEmail: z.union([z.literal(""), z.string().email("Adresse e-mail invalide.")]),
-  conventionEndDate: isoDate.nullable(),
+  partnershipStatus: partnershipStatusSchema.nullable().optional(),
+  contactEmail: z.union([z.literal(""), z.string().email("Adresse e-mail invalide.")]).nullable().optional(),
+  conventionEndDate: isoDate.nullable().optional(),
 }) satisfies z.ZodType<Community>;
 
 export const communityInputSchema = communitySchema

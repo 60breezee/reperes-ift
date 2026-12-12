@@ -88,14 +88,14 @@ export function NotionSyncButtons() {
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
 
-  async function run(kind: "import" | "reset") {
-    setBusy(kind);
+  async function run() {
+    setBusy("import");
     setMessage(null);
     try {
-      const res = await fetch(kind === "import" ? "/api/notion/import" : "/api/demo/reset", { method: "POST" });
+      const res = await fetch("/api/notion/import", { method: "POST" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      setMessage({ tone: "ok", text: kind === "import" ? data.log.detail : "Jeu de démonstration restauré." });
+      setMessage({ tone: "ok", text: data.log.detail });
       router.refresh();
     } catch (error) {
       setMessage({ tone: "err", text: error instanceof Error ? error.message : "Opération impossible." });
@@ -107,11 +107,8 @@ export function NotionSyncButtons() {
   return (
     <div className="flex flex-col gap-3 py-4">
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => run("import")} disabled={busy !== null} className={buttonClass.primary}>
+        <button type="button" onClick={() => run()} disabled={busy !== null} className={buttonClass.primary}>
           {busy === "import" ? "Synchronisation…" : "Importer depuis Notion"}
-        </button>
-        <button type="button" onClick={() => run("reset")} disabled={busy !== null} className={buttonClass.secondary}>
-          Restaurer les données de démonstration
         </button>
       </div>
       {message ? <p role="status" className={message.tone === "ok" ? "text-ok" : "text-err"}>{message.text}</p> : null}

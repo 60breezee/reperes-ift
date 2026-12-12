@@ -6,7 +6,7 @@ import { normalize, slugify } from "../text";
 import type { Event, SyncLog } from "../types";
 
 export interface ExportOutcome {
-  mode: "live" | "demo";
+  mode: "live" | "local";
   event: Event;
   pageId: string | null;
   url: string | null;
@@ -15,7 +15,7 @@ export interface ExportOutcome {
   log: SyncLog;
 }
 
-/** Exporte un événement vers Notion, ou simule l'export en mode démonstration. */
+/** Exporte un événement vers Notion ; sans connexion, convertit la fiche en blocs sans rien envoyer. */
 export async function exportEventToNotion(
   repo: Repository,
   eventId: string,
@@ -35,9 +35,9 @@ export async function exportEventToNotion(
       target: event.title,
       status: "simule",
       itemsCount: 1,
-      detail: `Fiche et bilan convertis en ${blocks.length} blocs Notion (démonstration, aucune donnée envoyée).`,
+      detail: `Fiche et bilan convertis en ${blocks.length} blocs Notion (aperçu, aucune donnée envoyée).`,
     });
-    return { mode: "demo", event: updated, pageId: null, url: null, blocksCount: blocks.length, preview, log };
+    return { mode: "local", event: updated, pageId: null, url: null, blocksCount: blocks.length, preview, log };
   }
 
   try {
@@ -59,7 +59,7 @@ export async function exportEventToNotion(
 }
 
 export interface ImportOutcome {
-  mode: "live" | "demo";
+  mode: "live" | "local";
   created: number;
   updated: number;
   skipped: number;
@@ -106,12 +106,12 @@ export async function mergeImportedEvents(repo: Repository, items: ImportedEvent
         category: item.category ?? "debat-idees",
         startDate: common.startDate,
         endDate: common.endDate,
-        space: item.space ?? "hors-les-murs",
-        venue: item.venue || "À préciser",
+        space: item.space ?? "ift",
+        venue: item.venue || "",
         status: item.status ?? "a-valider",
-        expectedAttendees: item.expectedAttendees ?? 0,
+        expectedAttendees: item.expectedAttendees ?? null,
         actualAttendees: item.actualAttendees ?? null,
-        budgetFcfa: item.budgetFcfa ?? 0,
+        budgetFcfa: item.budgetFcfa ?? null,
         summary: item.summary,
         notes: "Fiche importée depuis Notion.",
         communityIds: [],
@@ -135,9 +135,9 @@ export async function importEventsFromNotion(
       target: "Base Événements",
       status: "simule",
       itemsCount: count,
-      detail: `${count} fiches comparées, aucune modification (démonstration).`,
+      detail: `${count} fiches comparées, aucune modification (Notion non connecté).`,
     });
-    return { mode: "demo", created: 0, updated: 0, skipped: 0, log };
+    return { mode: "local", created: 0, updated: 0, skipped: 0, log };
   }
   try {
     const items = await service.service.importEvents(service.databaseId);

@@ -74,7 +74,7 @@ export interface DashboardStats {
  * cette interface : les pages et les routes API n'en connaissent pas d'autre.
  */
 export interface Repository {
-  readonly kind: "demo" | "postgres";
+  readonly kind: "memoire" | "postgres";
 
   listEvents(filters?: EventFilters): Promise<Event[]>;
   getEvent(idOrSlug: string): Promise<Event | null>;
@@ -100,6 +100,6 @@ export interface Repository {
   getConventionAlerts(options?: { today?: string; withinDays?: number }): Promise<ConventionAlert[]>;
   getStats(today?: string): Promise<DashboardStats>;
 
-  /** Restaure le jeu de démonstration. */
+  /** Restaure le jeu de données initial. */
   reset(): Promise<void>;
 }

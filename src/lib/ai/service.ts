@@ -30,20 +30,21 @@ function warn(error: unknown) {
 /* 1. Recherche sourcée */
 
 export async function askArchives(repo: Repository, question: string): Promise<AskResult & WithEngine> {
-  const [events, communities, documents, alerts] = await Promise.all([
+  const [allEvents, communities, documents, alerts] = await Promise.all([
     repo.listEvents(),
     repo.listCommunities(),
     repo.listDocuments(),
     repo.getConventionAlerts(),
   ]);
+  const events = allEvents.filter((e) => e.status !== "a-valider");
   const corpus = buildCorpus(events, communities, documents);
   const hits = searchCorpus(question, corpus, 8);
-  const fallback = () => answerFromArchives({ question, hits, events, alerts, today: todayIso() });
+  const fallback = () => answerFromArchives({ question, hits, events, communities, alerts, today: todayIso() });
 
   const resolved = getLanguageModel();
   if (!resolved) return { ...fallback(), engine: "modele" };
 
-  const sources = hits.length ? hits : searchCorpus("événement bilan convention", corpus, 6);
+  const sources = hits.length ? hits : searchCorpus("événement", corpus, 6);
   const context = sources.map((h, i) => `[${i + 1}] (${h.item.type}) ${h.item.title}\n${h.item.text.slice(0, 1500)}`).join("\n\n");
   const alertText = alerts.map((a) => `- ${a.communityName} : échéance ${a.endDate} (${a.daysLeft} jours)`).join("\n");
   try {
@@ -79,10 +80,10 @@ function describeEvent(event: Event, communities: Community[], documents: Docume
     `Titre : ${event.title}`,
     `Catégorie : ${CATEGORY_LABELS[event.category]}`,
     `Dates : du ${event.startDate} au ${event.endDate}`,
-    `Espace : ${SPACES[event.space].label} (${event.venue})`,
-    `Public attendu : ${event.expectedAttendees}`,
+    `Espace : ${SPACES[event.space].label}${event.venue ? ` (${event.venue})` : ""}`,
+    `Public attendu : ${event.expectedAttendees ?? "non renseigné"}`,
     `Participants réels : ${event.actualAttendees ?? "non renseigné"}`,
-    `Budget : ${formatFcfa(event.budgetFcfa)}`,
+    `Budget : ${typeof event.budgetFcfa === "number" ? formatFcfa(event.budgetFcfa) : "non renseigné"}`,
     `Partenaires : ${partners.join(", ") || "aucun"}`,
     `Présentation : ${event.summary}`,
     `Notes de l'équipe : ${event.notes || "aucune"}`,
@@ -184,12 +185,12 @@ export async function extractDocument(repo: Repository, req: ExtractionRequest):
       category: detection.category,
       startDate: start,
       endDate: detection.endDate && detection.endDate >= start ? detection.endDate : start,
-      space: detection.space ?? "hors-les-murs",
-      venue: detection.space ? SPACES[detection.space].label : "À préciser",
+      space: detection.space ?? "ift",
+      venue: detection.space ? SPACES[detection.space].label : "",
       status: "a-valider",
-      expectedAttendees: 0,
+      expectedAttendees: null,
       actualAttendees: null,
-      budgetFcfa: extracted.moyens.reduce((s, m) => s + (m.montantFcfa ?? 0), 0),
+      budgetFcfa: extracted.moyens.reduce((s, m) => s + (m.montantFcfa ?? 0), 0) || null,
       summary: extracted.objet,
       notes: "Fiche créée automatiquement à partir d'un document déposé. À relire avant publication.",
       communityIds: detection.communities.map((c) => c.id),

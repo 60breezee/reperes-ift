@@ -1,6 +1,6 @@
-import type { Event, EventReport } from "../types";
+import type { Event, EventReport } from "../../src/lib/types";
 
-/** Événements de l'IFT — Données de démonstration construites sur la programmation publique de l'Institut. */
+/** Événements de l'IFT — Jeu de données de test, isolé de l’application. */
 
 type Seed = Omit<Event, "report" | "notionPageId" | "syncedAt" | "notes"> &
   Partial<Pick<Event, "report" | "notionPageId" | "syncedAt" | "notes">>;
@@ -76,7 +76,7 @@ const reportCinema: EventReport = {
   source: "manuel",
 };
 
-export const DEMO_EVENTS: Event[] = [
+export const FIXTURE_EVENTS: Event[] = [
   ev({
     id: "EVT-2026-0018",
     slug: "nuit-des-idees-2026-habiter-le-monde",
@@ -105,7 +105,7 @@ export const DEMO_EVENTS: Event[] = [
     category: "cinema",
     startDate: "2026-03-18",
     endDate: "2026-03-22",
-    space: "auditorium",
+    space: "salle-conference",
     venue: "Auditorium et projections en plein air dans les jardins",
     status: "termine",
     expectedAttendees: 1500,
@@ -213,7 +213,7 @@ export const DEMO_EVENTS: Event[] = [
     category: "entrepreneuriat",
     startDate: "2026-10-17",
     endDate: "2026-10-17",
-    space: "salle-cours",
+    space: "salle-bleue",
     venue: "Salle bleue",
     status: "termine",
     expectedAttendees: 30,
@@ -297,7 +297,7 @@ export const DEMO_EVENTS: Event[] = [
     category: "cinema",
     startDate: "2026-12-16",
     endDate: "2026-12-16",
-    space: "auditorium",
+    space: "salle-conference",
     venue: "Auditorium",
     status: "planifie",
     expectedAttendees: 180,
@@ -313,7 +313,7 @@ export const DEMO_EVENTS: Event[] = [
     category: "education",
     startDate: "2026-12-18",
     endDate: "2026-12-18",
-    space: "salle-cours",
+    space: "salle-bleue",
     venue: "Salle bleue",
     status: "confirme",
     expectedAttendees: 30,
@@ -365,7 +365,7 @@ export const DEMO_EVENTS: Event[] = [
     startDate: "2026-12-19",
     endDate: "2026-12-19",
     startTime: "19:00",
-    space: "auditorium",
+    space: "salle-conference",
     venue: "Auditorium",
     status: "confirme",
     expectedAttendees: 180,

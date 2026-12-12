@@ -4,9 +4,9 @@ import { chunkBlocks, eventToNotionBlocks, previewBlocks, richText } from "@/lib
 import { NotionService, normalizeNotionId, type NotionApi } from "@/lib/notion/client";
 import { eventToNotionProperties, notionPageToEventFields, resolvePropertyMapping, type NotionSchema } from "@/lib/notion/mapping";
 import { RateLimiter } from "@/lib/notion/rate-limit";
-import { DEMO_COMMUNITIES, DEMO_EVENTS } from "@/lib/demo-data";
+import { FIXTURE_COMMUNITIES, FIXTURE_EVENTS } from "./fixtures";
 
-const withReport = DEMO_EVENTS.find((e) => e.id === "EVT-2026-0034")!;
+const withReport = FIXTURE_EVENTS.find((e) => e.id === "EVT-2026-0034")!;
 
 const schema: NotionSchema = {
   Nom: { type: "title" },
@@ -27,7 +27,7 @@ describe("constructeur de blocs Notion", () => {
   });
 
   it("produit des blocs structurés pour un bilan", () => {
-    const blocks = eventToNotionBlocks(withReport, DEMO_COMMUNITIES);
+    const blocks = eventToNotionBlocks(withReport, FIXTURE_COMMUNITIES);
     const types = new Set(blocks.map((b) => (b as { type: string }).type));
     for (const t of ["callout", "heading_2", "heading_3", "bulleted_list_item", "divider", "paragraph"]) expect(types.has(t)).toBe(true);
     const preview = previewBlocks(blocks);
@@ -37,7 +37,7 @@ describe("constructeur de blocs Notion", () => {
   });
 
   it("signale un bilan manquant", () => {
-    const blocks = previewBlocks(eventToNotionBlocks(DEMO_EVENTS.find((e) => !e.report)!, []));
+    const blocks = previewBlocks(eventToNotionBlocks(FIXTURE_EVENTS.find((e) => !e.report)!, []));
     expect(blocks.at(-1)?.text).toMatch(/pas encore été rédigé/);
   });
 
@@ -56,7 +56,7 @@ describe("correspondance des propriétés", () => {
   it("n'écrit un statut que si l'option existe dans Notion", () => {
     const archived = eventToNotionProperties(withReport, schema);
     expect(archived.Statut).toEqual({ status: { name: "Archivé" } });
-    expect(archived.Espace).toEqual({ select: { name: "Auditorium" } });
+    expect(archived.Espace).toEqual({ select: { name: "Salle de conférence" } });
     expect(archived.Date).toEqual({ date: { start: "2026-03-18", end: "2026-03-22" } });
     const draft = eventToNotionProperties({ ...withReport, status: "brouillon" }, schema);
     expect(draft.Statut).toBeUndefined();
@@ -71,7 +71,7 @@ describe("correspondance des propriétés", () => {
           Date: { type: "date", date: { start: "2027-02-26", end: null } },
           "Catégorie": { type: "select", select: { name: "Musique" } },
           Statut: { type: "status", status: { name: "Planifié" } },
-          Espace: { type: "select", select: { name: "Auditorium" } },
+          Espace: { type: "select", select: { name: "Salle de conférence" } },
           Participants: { type: "number", number: null },
           "Public attendu": { type: "number", number: 220 },
           "ID Repères": { type: "rich_text", rich_text: [] },
@@ -85,7 +85,7 @@ describe("correspondance des propriétés", () => {
       endDate: "2027-02-26",
       category: "musique",
       status: "planifie",
-      space: "auditorium",
+      space: "salle-conference",
       expectedAttendees: 220,
       actualAttendees: null,
     });
@@ -146,7 +146,7 @@ describe("service Notion (API 2025-09-03)", () => {
   it("recrée la page si elle a été supprimée dans Notion", async () => {
     const api = fakeApi();
     const service = new NotionService(api as unknown as NotionApi, fastLimiter());
-    const result = await service.exportEvent({ ...withReport, notionPageId: "old" }, DEMO_COMMUNITIES, "db");
+    const result = await service.exportEvent({ ...withReport, notionPageId: "old" }, FIXTURE_COMMUNITIES, "db");
     expect(result).toMatchObject({ pageId: "new-page", created: true });
     const args = (api.pages.create.mock.calls as unknown as [{ parent: unknown; children: unknown[] }][])[0][0];
     expect(args.parent).toEqual({ type: "data_source_id", data_source_id: "ds-1" });

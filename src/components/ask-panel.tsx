@@ -57,7 +57,7 @@ export function AskPanel({ initialQuestion }: { initialQuestion?: string }) {
           <input
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Événements, communautés, conventions…"
+            placeholder="Programmation, espaces, organisations partenaires…"
             className="mt-2 h-14 w-full rounded-card border border-line bg-white px-4 text-[18px] font-semibold text-ink outline-none transition-colors placeholder:font-normal placeholder:text-stone-2 hover:border-line-strong focus:border-blue"
           />
         </label>
@@ -94,7 +94,6 @@ export function AskPanel({ initialQuestion }: { initialQuestion?: string }) {
                   <AnswerBody result={turn.result} idPrefix={`src-${ti}`} />
                   <p className="mt-3 text-[12.5px] text-stone">
                     {turn.result.citations.length} source{turn.result.citations.length > 1 ? "s" : ""} citée{turn.result.citations.length > 1 ? "s" : ""}
-                    {turn.result.source === "modele" ? " · moteur de recherche intégré" : " · réponse rédigée par le modèle de langage"}
                   </p>
                 </>
               ) : (

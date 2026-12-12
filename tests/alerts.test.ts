@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { getExpiringConventions } from "@/lib/alerts";
 import { daysBetween, parseFrenchDates } from "@/lib/dates";
-import { DEMO_COMMUNITIES, DEMO_DOCUMENTS } from "@/lib/demo-data";
+import { FIXTURE_COMMUNITIES, FIXTURE_DOCUMENTS } from "./fixtures";
 import type { Community } from "@/lib/types";
 
 describe("veille des conventions (< 60 jours)", () => {
   it("signale au moins deux conventions du jeu de démonstration au 12 décembre 2026", () => {
-    const alerts = getExpiringConventions(DEMO_COMMUNITIES, DEMO_DOCUMENTS, { today: "2026-12-12" });
+    const alerts = getExpiringConventions(FIXTURE_COMMUNITIES, FIXTURE_DOCUMENTS, { today: "2026-12-12" });
     expect(alerts.map((a) => [a.communityId, a.daysLeft])).toEqual([
       ["com-fia", 19],
       ["com-univ-lome", 34],
@@ -18,11 +18,11 @@ describe("veille des conventions (< 60 jours)", () => {
   });
 
   it("respecte la fenêtre demandée", () => {
-    expect(getExpiringConventions(DEMO_COMMUNITIES, [], { today: "2026-12-12", withinDays: 30 }).length).toBe(1);
+    expect(getExpiringConventions(FIXTURE_COMMUNITIES, [], { today: "2026-12-12", withinDays: 30 }).length).toBe(1);
   });
 
   it("garde les conventions expirées depuis moins de 30 jours et ignore les plus anciennes", () => {
-    const base = DEMO_COMMUNITIES[0];
+    const base = FIXTURE_COMMUNITIES[0];
     const make = (id: string, end: string): Community => ({ ...base, id, conventionEndDate: end, conventionStatus: "expiree" });
     const alerts = getExpiringConventions([make("a", "2026-12-01"), make("b", "2026-10-01")], [], { today: "2026-12-12" });
     expect(alerts.map((a) => a.communityId)).toEqual(["a"]);
@@ -30,7 +30,7 @@ describe("veille des conventions (< 60 jours)", () => {
   });
 
   it("ignore les communautés sans convention", () => {
-    const c: Community = { ...DEMO_COMMUNITIES[0], conventionStatus: "aucune", conventionEndDate: "2026-12-20" };
+    const c: Community = { ...FIXTURE_COMMUNITIES[0], conventionStatus: "aucune", conventionEndDate: "2026-12-20" };
     expect(getExpiringConventions([c], [], { today: "2026-12-12" })).toEqual([]);
   });
 });

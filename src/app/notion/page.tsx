@@ -1,13 +1,14 @@
+import { IngestionForm } from "@/components/extraction";
 import { NotionConnectForm, NotionSyncButtons } from "@/components/notion-panel";
 import { Badge, Empty, Page, PageHeader, Panel } from "@/components/ui";
 import { formatDateTime } from "@/lib/dates";
 import { SYNC_STATUS } from "@/lib/labels";
-import { describeNotionError, NOTION_VERSION } from "@/lib/notion/client";
+import { describeNotionError } from "@/lib/notion/client";
 import { getActiveNotion } from "@/lib/notion/server";
 import { getRepository } from "@/lib/repository";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Connecteur Notion" };
+export const metadata = { title: "Espace équipe" };
 
 const FIELD_LABELS: Record<string, string> = {
   title: "Titre",
@@ -34,26 +35,27 @@ export default async function NotionPage() {
       error = describeNotionError(e);
     }
   }
-  const health = !active ? { tone: "info" as const, label: "Mode démonstration" } : error ? { tone: "err" as const, label: "Connexion interrompue" } : { tone: "ok" as const, label: "Connecté" };
+  const health = !active ? { tone: "info" as const, label: "Non connecté" } : error ? { tone: "err" as const, label: "Connexion interrompue" } : { tone: "ok" as const, label: "Connecté" };
 
   return (
     <Page>
       <PageHeader
-        eyebrow="Connecteur"
-        title={<>Notion, en <em className="not-italic text-blue">miroir</em></>}
-        description={`Import des fiches depuis la base Événements et export des bilans en blocs Notion. API Notion ${NOTION_VERSION}.`}
+        eyebrow="Espace équipe"
+        title={<>Synchronisation et <em className="not-italic text-blue">documents</em></>}
+        description="Réservé à l'équipe de l'Institut Français du Togo : synchronisation avec la base Notion des événements et dépôt de documents à archiver."
         actions={<Badge tone={health.tone}>{health.label}</Badge>}
       />
       {error ? <p className="mb-8 border-l-2 border-err pl-4 text-err">{error}</p> : null}
       <div className="grid gap-14 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-16">
         <div className="flex min-w-0 flex-col gap-12">
           <Panel title="Synchronisation">
-            {!active ? (
+            {active ? (
+              <NotionSyncButtons />
+            ) : (
               <p className="border-b border-line py-3 text-[13px] text-ink-2">
-                Aucune clé Notion configurée : les synchronisations sont simulées et journalisées, sans envoi de données.
+                Notion n&apos;est pas connecté. Renseignez la connexion pour importer les fiches de la base Événements.
               </p>
-            ) : null}
-            <NotionSyncButtons />
+            )}
           </Panel>
           {connection ? (
             <Panel title={`Correspondance des propriétés — ${connection.dataSourceTitle}`}>
@@ -77,6 +79,12 @@ export default async function NotionPage() {
               </table>
             </Panel>
           ) : null}
+          <Panel title="Dépôt d'un document">
+            <p className="mb-4 max-w-[62ch] text-[14.5px] leading-[23px] text-ink-2">
+              Programme, convention ou compte rendu : le texte est analysé et archivé, puis une fiche « À valider » peut être créée.
+            </p>
+            <IngestionForm />
+          </Panel>
           <Panel title="Journal des synchronisations">
             {logs.length ? (
               <div className="overflow-x-auto">

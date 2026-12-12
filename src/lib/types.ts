@@ -19,12 +19,14 @@ export type EventStatus = "a-valider" | "brouillon" | "planifie" | "confirme" | 
 
 /** Espaces de l'Institut Français du Togo (Lomé). */
 export type IftSpace =
-  | "auditorium"
+  | "ift"
   | "mediatheque"
   | "scene-jimi-hope"
   | "jardins"
   | "salle-conference"
-  | "salle-cours"
+  | "salle-bleue"
+  | "petite-salle"
+  | "magic-mirrors"
   | "hors-les-murs";
 
 /** Bilan institutionnel structuré d'un événement. */
@@ -50,14 +52,17 @@ export interface Event {
   endDate: string;
   /** Heure de début (HH:MM, heure de Lomé), si elle est connue. */
   startTime?: string | null;
+  /** Heure de fin (HH:MM), si elle est connue. */
+  endTime?: string | null;
   /** Espace IFT principal. */
   space: IftSpace;
-  /** Précision libre sur le lieu (salle, configuration, adresse hors les murs). */
+  /** Précision sur le lieu (salle, adresse hors les murs). Vide si elle n'est pas communiquée. */
   venue: string;
   status: EventStatus;
-  expectedAttendees: number;
-  actualAttendees: number | null;
-  budgetFcfa: number;
+  /** Effectifs et budget : renseignés uniquement lorsqu'ils sont connus. */
+  expectedAttendees?: number | null;
+  actualAttendees?: number | null;
+  budgetFcfa?: number | null;
   summary: string;
   notes: string;
   report: EventReport | null;
@@ -75,17 +80,18 @@ export interface Community {
   slug: string;
   name: string;
   domain: string;
-  contactName: string;
-  contactRole: string;
-  memberCount: number;
-  conventionStatus: ConventionStatus;
   description: string;
   eventsCount: number;
   notionPageId: string | null;
-  partnershipStatus: PartnershipStatus;
-  contactEmail: string;
+  /** Champs facultatifs : absents tant qu'ils ne sont pas documentés. */
+  contactName?: string | null;
+  contactRole?: string | null;
+  contactEmail?: string | null;
+  memberCount?: number | null;
+  conventionStatus?: ConventionStatus | null;
+  partnershipStatus?: PartnershipStatus | null;
   /** Échéance de la convention en cours (AAAA-MM-JJ), le cas échéant. */
-  conventionEndDate: string | null;
+  conventionEndDate?: string | null;
 }
 
 export type DocumentType = "convention" | "compte-rendu" | "bilan" | "fiche";
@@ -132,7 +138,7 @@ export interface SyncLog {
 
 /** Référence citée par une réponse de la recherche sourcée. */
 export interface Citation {
-  type: "evenement" | "communaute" | "document";
+  type: "evenement" | "communaute" | "document" | "espace";
   id: string;
   title: string;
   href: string;

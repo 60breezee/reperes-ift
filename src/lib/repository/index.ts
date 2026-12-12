@@ -7,7 +7,7 @@ export type * from "./types";
 /**
  * Point d'entrée unique vers les données.
  *
- * Aujourd'hui : mode démonstration (mémoire + fichier JSON dans le répertoire temporaire).
+ * Aujourd'hui : mémoire + fichier JSON dans le répertoire temporaire.
  * Pour brancher Postgres ou Supabase : créer `postgres.ts` qui implémente `Repository`,
  * puis le retourner ici lorsque `DATABASE_URL` est défini. Ni les pages ni les routes API
  * n'ont à changer.
@@ -16,7 +16,7 @@ const globalForRepo = globalThis as unknown as { __reperesRepo?: Promise<Reposit
 
 async function createRepository(): Promise<Repository> {
   const [{ tmpdir }, { join }] = await Promise.all([import("node:os"), import("node:path")]);
-  const filePath = process.env.REPERES_DATA_FILE || join(tmpdir(), "reperes-demo.json");
+  const filePath = process.env.REPERES_DATA_FILE || join(tmpdir(), "reperes-data.json");
   return new MemoryRepository({ filePath }).init();
 }
 

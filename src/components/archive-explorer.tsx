@@ -4,8 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
-import { VENUES } from "@/lib/brand";
-import { CATEGORY_LABELS, EVENT_STATUS } from "@/lib/labels";
+import { CATEGORY_LABELS, EVENT_STATUS, SPACES } from "@/lib/labels";
 import { EASE_OUT } from "@/lib/motion";
 import type { EventCategory, EventStatus, IftSpace } from "@/lib/types";
 import type { EventView } from "@/lib/views";
@@ -163,7 +162,7 @@ export function ArchiveExplorer({
   communities?: { id: string; name: string }[];
   initialFilters?: Partial<ArchiveFilters>;
 }) {
-  const [events, setEvents] = useState(initialEvents);
+  const events = initialEvents;
   const [local, setLocal] = useState<ArchiveFilters>({ ...EMPTY_FILTERS, ...initialFilters });
   const f = controlled ?? local;
   const [openId, setOpenId] = useState<string | null>(null);
@@ -181,6 +180,7 @@ export function ArchiveExplorer({
 
   const years = useMemo(() => [...new Set(initialEvents.map((e) => String(e.year)))].sort().reverse(), [initialEvents]);
   const categories = useMemo(() => [...new Set(initialEvents.map((e) => e.category))].sort((a, b) => CATEGORY_LABELS[a].localeCompare(CATEGORY_LABELS[b], "fr")), [initialEvents]);
+  const spaces = useMemo(() => (Object.keys(SPACES) as IftSpace[]).filter((s) => initialEvents.some((e) => e.space === s)), [initialEvents]);
   const filtered = useMemo(() => {
     const list = events.filter((e) => matches(e, f));
     return f.month ? list.sort((a, b) => a.startDate.localeCompare(b.startDate) || (a.startTime ?? "").localeCompare(b.startTime ?? "")) : list.sort((a, b) => b.startDate.localeCompare(a.startDate));
@@ -190,7 +190,6 @@ export function ArchiveExplorer({
   const open = events.find((e) => e.id === openId) ?? null;
   const onOpen = useCallback((e: EventView) => setOpenId(e.id), []);
   const onClose = useCallback(() => setOpenId(null), []);
-  const onUpdate = useCallback((u: EventView) => setEvents((list) => list.map((e) => (e.id === u.id ? u : e))), []);
   const currentMonth = today.slice(0, 7);
 
   const reset = () => setFilters({ ...EMPTY_FILTERS, month: variant === "home" ? currentMonth : "", view: f.view });
@@ -212,8 +211,7 @@ export function ArchiveExplorer({
       </Select>
       <Select label="Lieu" value={f.space} onChange={(v) => setFilters({ space: v as IftSpace | "" })}>
         <option value="">Tous les lieux</option>
-        {VENUES.map((v) => <option key={v.space} value={v.space}>{v.name}</option>)}
-        <option value="hors-les-murs">Hors les murs</option>
+        {spaces.map((s) => <option key={s} value={s}>{SPACES[s].label}</option>)}
       </Select>
       {variant === "full" ? (
         <>
@@ -267,16 +265,15 @@ export function ArchiveExplorer({
 
   const list = (
     <div role="list" className="border-t border-line bg-white">
-      <div aria-hidden className="hidden h-11 grid-cols-[132px_minmax(0,1fr)_160px_130px] items-center gap-5 border-b border-line px-4 font-mono text-[10.5px] uppercase tracking-[0.1em] text-stone md:grid xl:grid-cols-[150px_minmax(0,1fr)_170px_200px_150px_120px]">
-        <span>Date</span><span>Événement</span><span>Lieu</span><span className="hidden xl:block">Communauté</span><span className="hidden xl:block">Convention</span><span>Statut</span>
+      <div aria-hidden className="hidden h-11 grid-cols-[132px_minmax(0,1fr)_160px_130px] items-center gap-5 border-b border-line px-4 font-mono text-[10.5px] uppercase tracking-[0.1em] text-stone md:grid xl:grid-cols-[150px_minmax(0,1fr)_190px_220px_120px]">
+        <span>Date</span><span>Événement</span><span>Lieu</span><span className="hidden xl:block">Communauté</span><span>Statut</span>
       </div>
       {shown.map((e) => (
-        <button key={e.id} role="listitem" type="button" onClick={() => onOpen(e)} className="grid w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 border-b border-line px-4 py-3.5 text-left transition-colors hover:bg-surface md:h-[60px] md:grid-cols-[132px_minmax(0,1fr)_160px_130px] md:gap-5 md:py-0 xl:grid-cols-[150px_minmax(0,1fr)_170px_200px_150px_120px]">
+        <button key={e.id} role="listitem" type="button" onClick={() => onOpen(e)} className="grid w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 border-b border-line px-4 py-3.5 text-left transition-colors hover:bg-surface md:h-[60px] md:grid-cols-[132px_minmax(0,1fr)_160px_130px] md:gap-5 md:py-0 xl:grid-cols-[150px_minmax(0,1fr)_190px_220px_120px]">
           <span className="whitespace-nowrap font-mono text-[12px] font-medium uppercase tracking-[0.04em] text-blue">{e.dateTag.split(" · ")[0]} {e.year}</span>
           <span className="order-3 col-span-2 truncate text-[15px] font-semibold leading-[22px] md:order-none md:col-span-1">{e.title}</span>
-          <span className="order-4 truncate text-[13.5px] text-ink-2 md:order-none">{e.spaceLabel}</span>
-          <span className="hidden truncate text-[13.5px] text-ink-2 xl:block">{e.communities.map((c) => c.name).join(", ") || "—"}</span>
-          <span className="hidden xl:block"><Status tone={e.convention.tone}>{e.convention.label}</Status></span>
+          <span className="order-4 truncate text-[13.5px] text-ink-2 md:order-none">{e.place}</span>
+          <span className="hidden truncate text-[13.5px] text-ink-2 xl:block">{e.communities.map((c) => c.name).join(", ")}</span>
           <span className="order-2 text-right md:order-none md:text-left"><Status tone={e.archive.tone}>{e.archive.label}</Status></span>
         </button>
       ))}
@@ -297,7 +294,7 @@ export function ArchiveExplorer({
             label="Lieux de l'IFT"
             value={f.space}
             onChange={(v) => setFilters({ space: v })}
-            items={[{ value: "", label: "Tous" }, ...VENUES.map((v) => ({ value: v.space, label: v.name }))]}
+            items={[{ value: "", label: "Tous" }, ...spaces.map((s) => ({ value: s, label: SPACES[s].label }))]}
           />
           {filtersRow}
           {f.month ? (
@@ -337,7 +334,7 @@ export function ArchiveExplorer({
           </Link>
         ) : null}
       </div>
-      <EventDrawer event={open} onClose={onClose} onUpdate={onUpdate} />
+      <EventDrawer event={open} onClose={onClose} />
     </>
   );
 }

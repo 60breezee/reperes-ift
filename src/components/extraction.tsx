@@ -16,14 +16,6 @@ interface ExtractionResponse {
   warning?: string;
 }
 
-const SAMPLE = `Programme — Rencontre littéraire « Voix de femmes du Togo »
-Date : samedi 23 janvier 2027, de 16 h à 18 h 30, à la Médiathèque de l'Institut Français du Togo.
-Organisation : Institut Français du Togo, en partenariat avec le Collectif Plume.
-Lecture croisée de trois autrices togolaises, suivie d'un échange avec le public et d'une séance de dédicaces.
-Public attendu : 60 personnes. Entrée libre dans la limite des places disponibles.
-Budget prévisionnel : 350 000 FCFA (accueil des autrices, sonorisation, collation).
-Le Collectif Plume assure la sélection des textes et la communication auprès de ses membres.`;
-
 async function postExtract(body: Record<string, unknown>): Promise<ExtractionResponse> {
   const res = await fetch("/api/ai/extract", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const data = await res.json();
@@ -81,10 +73,6 @@ export function ExtractionResult({ data }: { data: ExtractionResponse }) {
           </Link>
         </p>
       ) : null}
-      <details>
-        <summary className="cursor-pointer text-stone">Données JSON</summary>
-        <pre className="mt-2 max-h-72 overflow-auto rounded-card bg-surface p-3 font-mono text-[11.5px]">{JSON.stringify(x, null, 2)}</pre>
-      </details>
     </div>
   );
 }
@@ -119,10 +107,7 @@ export function IngestionForm() {
         <input value={title} onChange={(e) => setTitle(e.target.value)} className="field" placeholder="Ex. Convention Notion Togo 2027" />
       </label>
       <div className="flex flex-col gap-1.5">
-        <div className="flex items-baseline justify-between gap-3">
-          <label htmlFor="depot-texte" className="mono-label">Texte du document</label>
-          <button type="button" onClick={() => { setText(SAMPLE); setTitle(""); }} className="text-[12.5px] text-blue underline-offset-[3px] hover:underline">Insérer un exemple</button>
-        </div>
+        <label htmlFor="depot-texte" className="mono-label">Texte du document</label>
         <textarea
           id="depot-texte"
           value={text}

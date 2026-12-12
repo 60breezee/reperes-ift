@@ -5,10 +5,11 @@
  */
 import type { ConventionAlert } from "../alerts";
 import { formatDate, parseFrenchDates, todayIso } from "../dates";
-import { CATEGORY_LABELS, SPACES } from "../labels";
+import { CATEGORY_LABELS, OFFICIAL_SPACES, SPACES } from "../labels";
 import { detectSpace } from "../notion/mapping";
 import { formatFcfa, formatNumber, normalize, parseFcfa, truncate } from "../text";
-import type { AskResult, Community, Event, EventCategory, EventReport, ExtractedData, IftSpace } from "../types";
+import type { AskResult, Citation, Community, Event, EventCategory, EventReport, ExtractedData, IftSpace } from "../types";
+import { timeLabelOf } from "../views";
 import { toCitation, type SearchHit } from "./retrieval";
 
 /* Recherche sourcée */
@@ -17,25 +18,68 @@ export interface AskContext {
   question: string;
   hits: SearchHit[];
   events: Event[];
+  communities?: Community[];
   alerts: ConventionAlert[];
   today: string;
 }
 
 const NO_RESULT = "Je n'ai trouvé aucune fiche correspondante. Reformulez ou élargissez la période.";
 
+const MONTH_NAMES = ["janvier", "fevrier", "mars", "avril", "mai", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre"];
+const MONTH_LABELS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+
+function spaceCitation(space: IftSpace): Citation {
+  const s = SPACES[space];
+  return { type: "espace", id: space, title: s.label, href: "/#lieux", extrait: s.detail || s.label };
+}
+
+/** « 12 décembre 2026, 16:00 – 18:00 ». */
+function whenOf(e: Event): string {
+  const time = timeLabelOf(e.startTime, e.endTime);
+  return time ? `${formatDate(e.startDate)}, ${time}` : formatDate(e.startDate);
+}
+
+/** Lieu lisible d'un événement : précision de lieu si elle existe, sinon l'espace. */
+function whereOf(e: Event): string {
+  return e.venue || SPACES[e.space].label;
+}
+
+const COLON = "\u00A0:";
+
+function eventLine(e: Event, n: number): string {
+  return `• ${e.title}${COLON} ${whenOf(e)}, ${whereOf(e)} [${n}]`;
+}
+
+function eventsAnswer(head: string, list: Event[], hits: SearchHit[]): AskResult {
+  return {
+    answer: `${head}${COLON}\n${list.map((e, i) => eventLine(e, i + 1)).join("\n")}`,
+    citations: list.map((e) => {
+      const hit = hits.find((h) => h.item.id === e.id);
+      return hit ? toCitation(hit) : eventCitation(e);
+    }),
+    source: "modele",
+  };
+}
+
+const byDate = (a: Event, b: Event) => a.startDate.localeCompare(b.startDate) || (a.startTime ?? "").localeCompare(b.startTime ?? "");
+
 export function answerFromArchives(ctx: AskContext): AskResult {
   const q = normalize(ctx.question);
   const year = q.match(/\b(20\d{2})\b/)?.[1];
+  const eventHits = ctx.hits.filter((h) => h.item.type === "evenement");
+  const byId = new Map(ctx.events.map((e) => [e.id, e]));
+  const venue = detectVenue(q);
 
-  if (/convention/.test(q) && /(echeance|expir|renouvel|fin|terme|bientot)/.test(q)) {
+  /* Conventions */
+  if (/convention|contrat/.test(q)) {
     if (!ctx.alerts.length) {
-      return { answer: "Aucune convention n'arrive à échéance dans les 60 prochains jours.", citations: [], source: "modele" };
+      return { answer: "Aucune convention n'est enregistrée pour le moment : il n'y a donc aucune échéance à signaler.", citations: [], source: "modele" };
     }
     const lines = ctx.alerts.map(
-      (a, i) => `• ${a.communityName} : échéance le ${formatDate(a.endDate)} (${a.daysLeft >= 0 ? `J-${a.daysLeft}` : "dépassée"}) [${i + 1}]`,
+      (a, i) => `• ${a.communityName}${COLON} échéance le ${formatDate(a.endDate)} (${a.daysLeft >= 0 ? `J-${a.daysLeft}` : "dépassée"}) [${i + 1}]`,
     );
     return {
-      answer: `${ctx.alerts.length} convention${ctx.alerts.length > 1 ? "s arrivent" : " arrive"} à échéance dans les 60 prochains jours :\n${lines.join("\n")}\nPensez à lancer les renouvellements dès maintenant.`,
+      answer: `${ctx.alerts.length} convention${ctx.alerts.length > 1 ? "s arrivent" : " arrive"} à échéance dans les 60 prochains jours${COLON}\n${lines.join("\n")}`,
       citations: ctx.alerts.map((a) => ({
         type: "communaute" as const,
         id: a.communityId,
@@ -47,31 +91,40 @@ export function answerFromArchives(ctx: AskContext): AskResult {
     };
   }
 
-  const eventHits = ctx.hits.filter((h) => h.item.type === "evenement");
-  const byId = new Map(ctx.events.map((e) => [e.id, e]));
+  /* Capacité et surface des espaces */
+  if (/capacite|surface|superficie|\bm2\b|combien de places|nombre de places|places assises|accueillir|contenir/.test(q) || (venue && /\bplaces?\b/.test(q))) {
+    if (venue && venue !== "hors-les-murs") {
+      const s = SPACES[venue];
+      const text = s.detail ? `${s.label}${COLON} ${s.detail}.` : `${s.label}${COLON} aucune capacité n'est publiée pour cet espace.`;
+      return { answer: text, citations: [spaceCitation(venue)], source: "modele" };
+    }
+    return {
+      answer: `Capacités des espaces de l'IFT${COLON}\n${OFFICIAL_SPACES.map((s) => `• ${SPACES[s].label}${COLON} ${SPACES[s].detail}`).join("\n")}`,
+      citations: OFFICIAL_SPACES.map(spaceCitation),
+      source: "modele",
+    };
+  }
 
-  if (/(combien|nombre|total).*(participant|personne|public|visiteur|entree)|(participant|frequentation).*(combien|total)/.test(q)) {
-    // Événement explicitement nommé dans la question : il prime sur les autres résultats.
+  /* Participants, fréquentation, budget */
+  if (/participant|frequentation|visiteur|entrees|budget|(combien|nombre|total).*(personne|public)/.test(q)) {
     const named = namedEvents(ctx.question, ctx.events);
-    if (named.length) {
-      const lines = named.map((e, i) => `• ${e.title} : ${attendanceOf(e, ctx.today)} [${i + 1}]`);
+    const discipline = detectDiscipline(q);
+    let matched = named.length ? named : discipline ? [...ctx.events] : eventHits.map((h) => byId.get(h.item.id)).filter((e): e is Event => Boolean(e));
+    if (discipline && !named.length) matched = matched.filter((e) => e.category === discipline);
+    if (year) matched = matched.filter((e) => e.startDate.startsWith(year));
+    matched.sort(byDate);
+    const counted = matched.filter((e) => typeof e.actualAttendees === "number" || (typeof e.expectedAttendees === "number" && e.endDate >= ctx.today));
+    if (!counted.length) {
+      const subject = named.length === 1 ? ` pour «\u00A0${named[0].title}\u00A0»` : "";
       return {
-        answer: named.length === 1 ? `${named[0].title} : ${attendanceOf(named[0], ctx.today)} [1]` : `Participants par événement :\n${lines.join("\n")}`,
-        citations: named.map((e) => eventCitation(e)),
+        answer: `Aucun chiffre de participants ni de budget n'est enregistré${subject} pour le moment. Ces données s'ajouteront aux fiches une fois communiquées par l'équipe.`,
+        citations: named.map(eventCitation),
         source: "modele",
       };
     }
-    const discipline = detectDiscipline(q);
-    // Discipline citée : on part de toutes les fiches événement, filtrées strictement sur cette discipline.
-    let matched = discipline ? [...ctx.events] : eventHits.map((h) => byId.get(h.item.id)).filter((e): e is Event => Boolean(e));
-    if (discipline) matched = matched.filter((e) => e.category === discipline);
-    if (year) matched = matched.filter((e) => e.startDate.startsWith(year));
-    matched.sort((a, b) => a.startDate.localeCompare(b.startDate));
-    const counted = matched.filter((e) => e.actualAttendees !== null || e.endDate >= ctx.today);
-    if (!counted.length) return { answer: NO_RESULT, citations: [], source: "modele" };
-    const past = counted.filter((e) => e.actualAttendees !== null);
+    const past = counted.filter((e) => typeof e.actualAttendees === "number");
     const total = past.reduce((s, e) => s + (e.actualAttendees ?? 0), 0);
-    const detail = counted.map((e, i) => `• ${e.title} : ${attendanceOf(e, ctx.today)} [${i + 1}]`);
+    const detail = counted.map((e, i) => `• ${e.title}${COLON} ${attendanceOf(e, ctx.today)} [${i + 1}]`);
     const n = counted.length;
     const scope = `${discipline ? ` (${CATEGORY_LABELS[discipline].toLowerCase()})` : ""}${year ? ` en ${year}` : ""}`;
     const upcomingCount = n - past.length;
@@ -79,7 +132,7 @@ export function answerFromArchives(ctx: AskContext): AskResult {
       ? `Au total, ${formatNumber(total)} participants sur ${n} événement${n > 1 ? "s" : ""}${scope}${upcomingCount ? `, dont ${upcomingCount} à venir (participants attendus)` : ""}`
       : `${n} événement${n > 1 ? "s" : ""}${scope}, participants attendus`;
     return {
-      answer: `${head} :\n${detail.join("\n")}`,
+      answer: `${head}${COLON}\n${detail.join("\n")}`,
       citations: counted.map((e) => {
         const hit = eventHits.find((h) => h.item.id === e.id);
         return hit ? toCitation(hit) : eventCitation(e);
@@ -88,40 +141,66 @@ export function answerFromArchives(ctx: AskContext): AskResult {
     };
   }
 
-  if (/(prochain|a venir|programme|agenda|bientot)/.test(q)) {
-    const upcoming = ctx.events
-      .filter((e) => e.endDate >= ctx.today && e.status !== "annule" && e.status !== "termine")
-      .sort((a, b) => a.startDate.localeCompare(b.startDate))
-      .slice(0, 6);
-    if (upcoming.length) {
+  /* Événement cité par son nom : où, quand, à quelle heure */
+  const named = namedEvents(ctx.question, ctx.events).sort(byDate);
+  if (named.length) {
+    if (named.length === 1) {
+      const e = named[0];
       return {
-        answer: `Prochains événements :\n${upcoming.map((e, i) => `• ${formatDate(e.startDate)} — ${e.title}, ${SPACES[e.space].label} [${i + 1}]`).join("\n")}`,
-        citations: upcoming.map((e) => ({
-          type: "evenement" as const,
-          id: e.id,
-          title: e.title,
-          href: `/evenements/${e.slug}`,
-          extrait: truncate(e.summary, 200),
-        })),
+        answer: `${e.title}${COLON} ${whenOf(e)}, ${whereOf(e)}. ${truncate(e.summary, 240)} [1]`,
+        citations: [eventHits.find((h) => h.item.id === e.id) ? toCitation(eventHits.find((h) => h.item.id === e.id) as SearchHit) : eventCitation(e)],
         source: "modele",
       };
     }
+    const first = named[0].title.split(/\s?:/)[0];
+    const sameDay = named.every((e) => e.startDate === named[0].startDate);
+    return eventsAnswer(`${first} compte ${named.length} séances${sameDay ? ` le ${formatDate(named[0].startDate)}` : ""}`, named, eventHits);
   }
 
-  // « Quels événements … à la Médiathèque ? » : uniquement les fiches événement de ce lieu.
-  const space = detectVenue(q);
-  if (space && /evenement|programmation|spectacle|activite|rendez-vous/.test(q) && !/convention|document|contrat/.test(q)) {
+  /* Programmation d'un mois ou à venir */
+  const monthIndex = MONTH_NAMES.findIndex((m) => new RegExp(`\\b${m}\\b`).test(q));
+  const thisMonth = /\bce mois\b/.test(q);
+  if (monthIndex >= 0 || thisMonth) {
+    const month = monthIndex >= 0 ? monthIndex + 1 : Number(ctx.today.slice(5, 7));
+    const y = year ?? ctx.today.slice(0, 4);
+    const prefix = `${y}-${String(month).padStart(2, "0")}`;
+    const list = ctx.events.filter((e) => (e.startDate.startsWith(prefix) || e.endDate.startsWith(prefix)) && e.status !== "annule").sort(byDate);
+    const label = `${MONTH_LABELS[month - 1]} ${y}`;
+    if (!list.length) return { answer: `Aucun événement n'est enregistré en ${label}.`, citations: [], source: "modele" };
+    const past = list.every((e) => e.endDate < ctx.today);
+    return eventsAnswer(`${list.length} événement${list.length > 1 ? "s" : ""} ${past ? (list.length > 1 ? "ont eu lieu" : "a eu lieu") : "à l'agenda"} en ${label}`, list, eventHits);
+  }
+
+  if (/(prochain|a venir|programme|agenda|bientot)/.test(q) && !venue) {
+    const upcoming = ctx.events.filter((e) => e.endDate >= ctx.today && e.status !== "annule" && e.status !== "termine").sort(byDate).slice(0, 6);
+    if (upcoming.length) return eventsAnswer("Prochains événements", upcoming, eventHits);
+  }
+
+  /* Espace de l'IFT : description et événements qui s'y tiennent */
+  if (venue && !/document/.test(q)) {
+    const s = SPACES[venue];
+    const eventFocus = /evenement|programmation|spectacle|activite|rendez-vous/.test(q);
     const past = /ont eu lieu|a eu lieu|ont eu|passe|passes|deroule/.test(q);
     const list = ctx.events
-      .filter((e) => e.space === space && (!year || e.startDate.startsWith(year)) && (!past || e.endDate < ctx.today || (e.endDate <= ctx.today && e.actualAttendees !== null)))
-      .sort((a, b) => b.startDate.localeCompare(a.startDate));
-    const label = SPACES[space].label;
-    if (!list.length) return { answer: `Aucun événement${past ? " passé" : ""} n'est archivé pour l'espace ${label}${year ? ` en ${year}` : ""}.`, citations: [], source: "modele" };
+      .filter((e) => e.space === venue && (!year || e.startDate.startsWith(year)) && (!past || e.endDate < ctx.today))
+      .sort(byDate);
+    const scope = `${past ? " passé" : ""}${year ? ` en ${year}` : ""}`;
+    if (eventFocus) {
+      if (!list.length) return { answer: `Aucun événement${scope} n'est archivé pour l'espace ${s.label}.`, citations: [], source: "modele" };
+      return eventsAnswer(`${list.length} événement${list.length > 1 ? "s" : ""}${past ? (list.length > 1 ? " ont eu lieu" : " a eu lieu") : ""} à l'espace ${s.label}${year ? ` en ${year}` : ""}`, list, eventHits);
+    }
+    const intro = s.detail ? `${s.label}${COLON} ${s.detail}.` : s.label;
+    if (!list.length) return { answer: `${intro}\nAucun événement n'est enregistré pour cet espace${year ? ` en ${year}` : ""}.`, citations: [spaceCitation(venue)], source: "modele" };
+    const res = eventsAnswer(`À l'espace ${s.label}`, list, eventHits);
+    return { ...res, answer: `${intro}\n${res.answer}`, citations: [spaceCitation(venue), ...res.citations] };
+  }
+
+  /* Organisations partenaires */
+  if (/organisation|partenaire|communaute|association/.test(q) && ctx.communities?.length) {
+    const list = ctx.communities;
     return {
-      answer: `${list.length} événement${list.length > 1 ? "s" : ""}${past ? (list.length > 1 ? " ont eu lieu" : " a eu lieu") : ""} à l'espace ${label}${year ? ` en ${year}` : ""} :\n${list
-        .map((e, i) => `• ${formatDate(e.startDate)} — ${e.title} (${CATEGORY_LABELS[e.category].toLowerCase()}) [${i + 1}]`)
-        .join("\n")}`,
-      citations: list.map(eventCitation),
+      answer: `${list.length} organisations partenaires sont répertoriées${COLON}\n${list.map((c, i) => `• ${c.name} (${c.domain})${COLON} ${truncate(c.description, 150)} [${i + 1}]`).join("\n")}`,
+      citations: list.map((c) => ({ type: "communaute" as const, id: c.id, title: c.name, href: `/communautes/${c.slug}`, extrait: truncate(c.description, 200) })),
       source: "modele",
     };
   }
@@ -130,7 +209,7 @@ export function answerFromArchives(ctx: AskContext): AskResult {
   const top = ctx.hits.slice(0, 4);
   const lines = top.map((h, i) => `• ${h.item.title} — ${truncate(h.snippet.replace(/^…/, ""), 160)} [${i + 1}]`);
   return {
-    answer: `Voici les fiches les plus pertinentes pour votre question :\n${lines.join("\n")}`,
+    answer: `Voici les fiches les plus pertinentes pour votre question${COLON}\n${lines.join("\n")}`,
     citations: top.map(toCitation),
     source: "modele",
   };
@@ -138,10 +217,13 @@ export function answerFromArchives(ctx: AskContext): AskResult {
 
 /** Fréquentation lisible : réelle pour un événement passé, attendue pour un événement à venir. */
 function attendanceOf(e: Event, today: string): string {
-  if (e.actualAttendees !== null) return `${formatNumber(e.actualAttendees)} participants (${formatNumber(e.expectedAttendees)} attendus)`;
-  if (e.status === "annule") return `événement annulé (${formatNumber(e.expectedAttendees)} attendus)`;
-  if (e.endDate >= today) return `${formatNumber(e.expectedAttendees)} participants attendus (événement à venir, le ${formatDate(e.startDate)})`;
-  return `fréquentation non renseignée (${formatNumber(e.expectedAttendees)} attendus)`;
+  const expected = typeof e.expectedAttendees === "number" ? e.expectedAttendees : null;
+  if (typeof e.actualAttendees === "number") {
+    return `${formatNumber(e.actualAttendees)} participants${expected !== null ? ` (${formatNumber(expected)} attendus)` : ""}`;
+  }
+  if (e.status === "annule") return "événement annulé";
+  if (expected !== null && e.endDate >= today) return `${formatNumber(expected)} participants attendus (événement à venir, le ${formatDate(e.startDate)})`;
+  return "fréquentation non renseignée";
 }
 
 function eventCitation(e: Event) {
@@ -163,7 +245,7 @@ export function namedEvents(question: string, events: Event[]): Event[] {
     const head = normalize(e.title.split(/\s[\u00A0:]?:/)[0]).replace(/[^a-z0-9]+/g, " ").trim();
     let score = 0;
     if (full.length > 3 && q.includes(` ${full} `)) score = 100 + full.length;
-    else if (head.length >= 4 && head !== full && q.includes(` ${head} `)) score = 80 + head.length;
+    else if (head.length >= 8 && head !== full && q.includes(` ${head} `)) score = 80 + head.length;
     else {
       const proper = e.title
         .split(/[^\p{L}\p{N}]+/u)
@@ -178,7 +260,7 @@ export function namedEvents(question: string, events: Event[]): Event[] {
   });
   const best = Math.max(0, ...scored.map((s) => s.score));
   if (!best) return [];
-  return scored.filter((s) => s.score === best).map((s) => s.e).slice(0, 3);
+  return scored.filter((s) => s.score === best).map((s) => s.e).slice(0, 6);
 }
 
 const DISCIPLINE_PATTERNS: [EventCategory, RegExp][] = [
@@ -203,10 +285,11 @@ export function detectDiscipline(q: string): EventCategory | null {
 const VENUE_PATTERNS: [IftSpace, RegExp][] = [
   ["mediatheque", /\bmediatheque\b/],
   ["scene-jimi-hope", /\b(scene )?jimi hope\b|\bscene\b/],
-  ["auditorium", /\bauditorium\b/],
+  ["magic-mirrors", /\bmagic mirrors\b/],
   ["jardins", /\bjardins?\b/],
   ["salle-conference", /\bsalle de conference\b/],
-  ["salle-cours", /\bsalles? de cours\b|\bsalle bleue\b/],
+  ["salle-bleue", /\bsalle bleue\b/],
+  ["petite-salle", /\bpetite salle\b|\bsalles? de cours\b/],
   ["hors-les-murs", /\bhors les murs\b/],
 ];
 
@@ -226,8 +309,10 @@ export function isUpcomingEvent(event: Event, today: string): boolean {
 export function buildReportFromEvent(event: Event, communities: Community[], now = new Date()): EventReport {
   if (isUpcomingEvent(event, todayIso(now))) return buildForecastReport(event, communities, now);
   const partners = communities.filter((c) => event.communityIds.includes(c.id));
-  const actual = event.actualAttendees;
-  const rate = actual !== null && event.expectedAttendees > 0 ? Math.round((actual / event.expectedAttendees) * 100) : null;
+  const actual = typeof event.actualAttendees === "number" ? event.actualAttendees : null;
+  const expected = typeof event.expectedAttendees === "number" ? event.expectedAttendees : null;
+  const budget = typeof event.budgetFcfa === "number" ? event.budgetFcfa : null;
+  const rate = actual !== null && expected ? Math.round((actual / expected) * 100) : null;
   const notes = event.notes
     .split(/(?<=[.!?])\s+/)
     .map((s) => s.trim())
@@ -237,11 +322,11 @@ export function buildReportFromEvent(event: Event, communities: Community[], now
   const weaknesses = notes.filter((s) => negative.test(s));
 
   const chiffres: EventReport["chiffresCles"] = [];
-  if (actual !== null) chiffres.push({ libelle: "Participants", valeur: `${formatNumber(actual)} (objectif : ${formatNumber(event.expectedAttendees)})` });
-  else chiffres.push({ libelle: "Public attendu", valeur: formatNumber(event.expectedAttendees) });
+  if (actual !== null) chiffres.push({ libelle: "Participants", valeur: expected !== null ? `${formatNumber(actual)} (objectif : ${formatNumber(expected)})` : formatNumber(actual) });
+  else if (expected !== null) chiffres.push({ libelle: "Public attendu", valeur: formatNumber(expected) });
   if (rate !== null) chiffres.push({ libelle: "Taux de réalisation", valeur: `${rate} %` });
-  chiffres.push({ libelle: "Budget engagé", valeur: formatFcfa(event.budgetFcfa) });
-  if (actual) chiffres.push({ libelle: "Coût par participant", valeur: formatFcfa(Math.round(event.budgetFcfa / actual)) });
+  if (budget !== null) chiffres.push({ libelle: "Budget engagé", valeur: formatFcfa(budget) });
+  if (actual && budget !== null) chiffres.push({ libelle: "Coût par participant", valeur: formatFcfa(Math.round(budget / actual)) });
   chiffres.push({ libelle: "Communautés partenaires", valeur: String(partners.length) });
 
   const tendance =
@@ -276,12 +361,12 @@ function buildForecastReport(event: Event, communities: Community[], now: Date):
     .map((s) => s.trim())
     .filter(Boolean);
   return {
-    syntheseExecutive: `Bilan prévisionnel — « ${event.title} » (${CATEGORY_LABELS[event.category].toLowerCase()}) est prévu ${when}${time} à l'IFT, espace ${SPACES[event.space].label}. ${formatNumber(event.expectedAttendees)} participants sont attendus.${partners.length ? ` La préparation se fait${withPartners}.` : " La préparation est assurée par l'équipe de l'IFT."} ${event.summary}`.trim(),
+    syntheseExecutive: `Bilan prévisionnel — « ${event.title} » (${CATEGORY_LABELS[event.category].toLowerCase()}) est prévu ${when}${time} à l'IFT, espace ${SPACES[event.space].label}.${typeof event.expectedAttendees === "number" ? ` ${formatNumber(event.expectedAttendees)} participants sont attendus.` : ""}${partners.length ? ` La préparation se fait${withPartners}.` : " La préparation est assurée par l'équipe de l'IFT."} ${event.summary}`.trim(),
     chiffresCles: [
-      { libelle: "Participants attendus", valeur: formatNumber(event.expectedAttendees) },
-      { libelle: "Budget prévisionnel", valeur: formatFcfa(event.budgetFcfa) },
+      ...(typeof event.expectedAttendees === "number" ? [{ libelle: "Participants attendus", valeur: formatNumber(event.expectedAttendees) }] : []),
+      ...(typeof event.budgetFcfa === "number" ? [{ libelle: "Budget prévisionnel", valeur: formatFcfa(event.budgetFcfa) }] : []),
       { libelle: "Communautés partenaires", valeur: String(partners.length) },
-      { libelle: "Date", valeur: `${formatDate(event.startDate)}${event.startTime ? ` · ${event.startTime}` : ""}` },
+      { libelle: "Date", valeur: `${formatDate(event.startDate)}${event.startTime ? ` · ${timeLabelOf(event.startTime, event.endTime)}` : ""}` },
     ],
     pointsForts: [
       `Programmation confirmée ${when}${withPartners}.`,

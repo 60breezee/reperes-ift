@@ -55,17 +55,29 @@ export const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = {
 
 export const SYNC_STATUS: Record<SyncStatus, { label: string; tone: Tone }> = {
   succes: { label: "Réussie", tone: "ok" },
-  simule: { label: "Démonstration", tone: "info" },
+  simule: { label: "Simulée", tone: "info" },
   echec: { label: "Échec", tone: "err" },
 };
 
-/** Espaces IFT : libellé et capacité publique (source : page « Espaces et matériels » de l'IFT). */
+/** Espaces de l'IFT : libellé et capacité publique (source : page « Espaces et matériels » de l'IFT). */
 export const SPACES: Record<IftSpace, { label: string; detail: string }> = {
-  auditorium: { label: "Auditorium", detail: "Salle de spectacle et de projection" },
-  mediatheque: { label: "Médiathèque", detail: "165 m², jusqu'à 60 personnes" },
-  "scene-jimi-hope": { label: "Scène Jimi Hope", detail: "126 m², 800 places assises" },
-  jardins: { label: "Jardins", detail: "1 200 m², jusqu'à 800 places assises" },
+  ift: { label: "Institut Français du Togo", detail: "" },
+  "scene-jimi-hope": { label: "Scène Jimi Hope", detail: "126 m², 800 places assises, 1 000 debout" },
+  jardins: { label: "Jardins", detail: "1 200 m², jusqu'à 800 places" },
   "salle-conference": { label: "Salle de conférence", detail: "69 m², 90 places" },
-  "salle-cours": { label: "Salles de cours", detail: "Salle bleue (30 places), petite salle (20 places)" },
-  "hors-les-murs": { label: "Hors les murs", detail: "Lomé et Grand Lomé" },
+  "salle-bleue": { label: "Salle bleue", detail: "30 places" },
+  "petite-salle": { label: "Petite salle", detail: "20 places" },
+  mediatheque: { label: "Médiathèque", detail: "165 m², jusqu'à 60 personnes" },
+  "magic-mirrors": { label: "Magic Mirrors", detail: "" },
+  "hors-les-murs": { label: "Hors les murs", detail: "" },
 };
+
+/** Les six espaces officiels de l'IFT, dans l'ordre d'affichage. */
+export const OFFICIAL_SPACES: IftSpace[] = [
+  "scene-jimi-hope",
+  "jardins",
+  "mediatheque",
+  "salle-conference",
+  "salle-bleue",
+  "petite-salle",
+];

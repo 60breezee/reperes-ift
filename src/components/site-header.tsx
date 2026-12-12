@@ -4,7 +4,7 @@ import { motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BRAND } from "@/lib/brand";
+import { BRAND, CONTACT } from "@/lib/brand";
 import { EASE_OUT } from "@/lib/motion";
 import { MemorySearch } from "./memory-search";
 
@@ -12,7 +12,6 @@ const NAV = [
   { href: "/", label: "Accueil" },
   { href: "/evenements", label: "Agenda & archives" },
   { href: "/communautes", label: "Communautés" },
-  { href: "/documents", label: "Conventions" },
   { href: "/recherche", label: "Recherche" },
 ];
 
@@ -32,9 +31,8 @@ function NavLinks({ pathname, id }: { pathname: string; id: string }) {
   });
 }
 
-export function SiteHeader({ notionLive }: { notionLive: boolean }) {
+export function SiteHeader() {
   const pathname = usePathname();
-  const notionLabel = `Notion · ${notionLive ? "Synchronisé" : "Mode démo"}`;
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-white">
       <div className="mx-auto flex h-[84px] max-w-[1440px] items-center gap-5 px-gutter lg:h-[96px] xl:gap-8">
@@ -50,15 +48,10 @@ export function SiteHeader({ notionLive }: { notionLive: boolean }) {
           <NavLinks pathname={pathname} id="nav-desktop" />
         </nav>
         <div className="ml-auto flex items-center gap-3 2xl:gap-4">
-          <Link href="/notion" className="flex h-10 items-center gap-2 whitespace-nowrap border border-line px-3 text-[12.5px] font-medium text-ink-2 transition-colors hover:border-blue hover:text-blue" aria-label={notionLabel}>
-            <span aria-hidden className={`size-1.5 rounded-full ${notionLive ? "bg-ok" : "bg-warn"}`} />
-            <span className="hidden sm:inline 2xl:hidden">Notion</span>
-            <span className="hidden 2xl:inline">{notionLabel}</span>
-          </Link>
           <MemorySearch />
-          <Link href="/recherche#depot" className="hidden h-10 items-center whitespace-nowrap rounded-card bg-blue px-4 text-[13.5px] font-semibold text-white transition-colors hover:bg-blue-hover lg:inline-flex">
-            Déposer un document
-          </Link>
+          <a href={`mailto:${CONTACT.email}`} className="hidden h-10 items-center whitespace-nowrap rounded-card bg-blue px-4 text-[13.5px] font-semibold text-white transition-colors hover:bg-blue-hover lg:inline-flex">
+            Nous écrire
+          </a>
         </div>
       </div>
       <nav aria-label="Navigation principale (mobile)" className="flex gap-6 overflow-x-auto border-t border-line px-gutter text-[14px] font-medium text-ink-2 xl:hidden">

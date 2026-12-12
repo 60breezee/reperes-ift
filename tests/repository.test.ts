@@ -1,8 +1,9 @@
+import { createFixtureSnapshot } from "./fixtures";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { DEMO_COMMUNITIES, DEMO_DOCUMENTS, DEMO_EVENTS } from "@/lib/demo-data";
+import { FIXTURE_COMMUNITIES, FIXTURE_DOCUMENTS, FIXTURE_EVENTS } from "./fixtures";
 import { MemoryRepository } from "@/lib/repository/memory";
 import { eventSchema } from "@/lib/schemas";
 
@@ -26,22 +27,22 @@ const baseInput = {
 };
 
 beforeEach(async () => {
-  repo = await new MemoryRepository({ now: NOW }).init();
+  repo = await new MemoryRepository({ seed: createFixtureSnapshot, now: NOW }).init();
 });
 
-describe("jeu de démonstration", () => {
+describe("jeu de test", () => {
   it("est valide au regard des schémas", () => {
-    for (const e of DEMO_EVENTS) expect(() => eventSchema.parse(e)).not.toThrow();
-    const communityIds = new Set(DEMO_COMMUNITIES.map((c) => c.id));
-    for (const e of DEMO_EVENTS) for (const id of e.communityIds) expect(communityIds.has(id)).toBe(true);
-    const eventIds = new Set(DEMO_EVENTS.map((e) => e.id));
-    for (const d of DEMO_DOCUMENTS) if (d.eventId) expect(eventIds.has(d.eventId)).toBe(true);
+    for (const e of FIXTURE_EVENTS) expect(() => eventSchema.parse(e)).not.toThrow();
+    const communityIds = new Set(FIXTURE_COMMUNITIES.map((c) => c.id));
+    for (const e of FIXTURE_EVENTS) for (const id of e.communityIds) expect(communityIds.has(id)).toBe(true);
+    const eventIds = new Set(FIXTURE_EVENTS.map((e) => e.id));
+    for (const d of FIXTURE_DOCUMENTS) if (d.eventId) expect(eventIds.has(d.eventId)).toBe(true);
   });
 
   it("couvre les vrais espaces et partenaires de l'IFT", () => {
-    const spaces = new Set(DEMO_EVENTS.map((e) => e.space));
-    for (const s of ["auditorium", "mediatheque", "scene-jimi-hope", "jardins", "salle-conference", "salle-cours"]) expect(spaces.has(s as never)).toBe(true);
-    const names = DEMO_COMMUNITIES.map((c) => c.name);
+    const spaces = new Set(FIXTURE_EVENTS.map((e) => e.space));
+    for (const s of ["mediatheque", "scene-jimi-hope", "jardins", "salle-conference", "salle-bleue"]) expect(spaces.has(s as never)).toBe(true);
+    const names = FIXTURE_COMMUNITIES.map((c) => c.name);
     for (const n of ["Notion Togo", "Les Pros de la Tech", "Association des Jeunes Nocodeurs", "Friends of Figma Lomé", "Forum Femmes et IA"]) expect(names).toContain(n);
   });
 });
@@ -122,7 +123,7 @@ describe("CRUD", () => {
 describe("indicateurs et persistance", () => {
   it("calcule les indicateurs du tableau de bord", async () => {
     const stats = await repo.getStats("2026-12-12");
-    expect(stats.eventsTotal).toBe(DEMO_EVENTS.length);
+    expect(stats.eventsTotal).toBe(FIXTURE_EVENTS.length);
     expect(stats.conventionAlerts).toBeGreaterThanOrEqual(2);
     expect(stats.reportsMissing).toBeGreaterThan(0);
     expect(stats.attendeesTotal).toBeGreaterThan(5000);
@@ -131,10 +132,10 @@ describe("indicateurs et persistance", () => {
   it("persiste les modifications dans le fichier JSON et les recharge", async () => {
     const dir = mkdtempSync(join(tmpdir(), "reperes-"));
     const filePath = join(dir, "data.json");
-    const first = await new MemoryRepository({ filePath, now: NOW }).init();
+    const first = await new MemoryRepository({ seed: createFixtureSnapshot, filePath, now: NOW }).init();
     await first.updateEvent("EVT-2026-0140", { actualAttendees: 61 });
-    expect(JSON.parse(readFileSync(filePath, "utf8")).events.length).toBe(DEMO_EVENTS.length);
-    const second = await new MemoryRepository({ filePath, now: NOW }).init();
+    expect(JSON.parse(readFileSync(filePath, "utf8")).events.length).toBe(FIXTURE_EVENTS.length);
+    const second = await new MemoryRepository({ seed: createFixtureSnapshot, filePath, now: NOW }).init();
     expect((await second.getEvent("EVT-2026-0140"))?.actualAttendees).toBe(61);
     await second.reset();
     expect((await second.getEvent("EVT-2026-0140"))?.actualAttendees).toBeNull();

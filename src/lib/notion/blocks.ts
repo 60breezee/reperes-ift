@@ -81,15 +81,21 @@ export function eventToNotionBlocks(event: Event, communities: Community[] = [])
       "🗓️",
     ),
     heading2("Fiche"),
-    bullet(`${SPACES[event.space].label} — ${event.venue}`, "Espace"),
-    bullet(
-      event.actualAttendees !== null
-        ? `${formatNumber(event.actualAttendees)} (objectif : ${formatNumber(event.expectedAttendees)})`
-        : `${formatNumber(event.expectedAttendees)} attendus`,
-      "Participants",
-    ),
-    bullet(formatFcfa(event.budgetFcfa), "Budget"),
-    bullet(partners.length ? partners.join(", ") : "Aucune", "Communautés partenaires"),
+    bullet(event.venue ? `${SPACES[event.space].label} — ${event.venue}` : SPACES[event.space].label, "Espace"),
+    ...(typeof event.actualAttendees === "number"
+      ? [
+          bullet(
+            typeof event.expectedAttendees === "number"
+              ? `${formatNumber(event.actualAttendees)} (objectif : ${formatNumber(event.expectedAttendees)})`
+              : formatNumber(event.actualAttendees),
+            "Participants",
+          ),
+        ]
+      : typeof event.expectedAttendees === "number"
+        ? [bullet(`${formatNumber(event.expectedAttendees)} attendus`, "Participants")]
+        : []),
+    ...(typeof event.budgetFcfa === "number" ? [bullet(formatFcfa(event.budgetFcfa), "Budget")] : []),
+    ...(partners.length ? [bullet(partners.join(", "), "Communautés partenaires")] : []),
     bullet(event.id, "Référence"),
   ];
   if (event.summary) blocks.push(heading2("Présentation"), paragraph(event.summary));

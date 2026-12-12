@@ -103,13 +103,13 @@ export function eventToNotionProperties(event: Event, schema: NotionSchema): Rec
           m.notionType === "select" ? { select: { name: SPACES[event.space].label } } : { rich_text: rt(SPACES[event.space].label) };
         break;
       case "expected":
-        props[name] = { number: event.expectedAttendees };
+        if (typeof event.expectedAttendees === "number") props[name] = { number: event.expectedAttendees };
         break;
       case "actual":
-        props[name] = { number: event.actualAttendees };
+        if (typeof event.actualAttendees === "number") props[name] = { number: event.actualAttendees };
         break;
       case "budget":
-        props[name] = { number: event.budgetFcfa };
+        if (typeof event.budgetFcfa === "number") props[name] = { number: event.budgetFcfa };
         break;
       case "reference":
         props[name] = { rich_text: rt(event.id) };
@@ -155,11 +155,12 @@ function matchLabel<K extends string>(value: string, labels: Record<K, string>):
 export function detectSpace(text: string): IftSpace | undefined {
   const n = normalize(text);
   if (/jimi\s*hope|grande scene/.test(n)) return "scene-jimi-hope";
-  if (/auditorium|magic mirrors/.test(n)) return "auditorium";
+  if (/magic mirrors/.test(n)) return "magic-mirrors";
   if (/mediatheque/.test(n)) return "mediatheque";
   if (/jardin/.test(n)) return "jardins";
   if (/salle de conference/.test(n)) return "salle-conference";
-  if (/salle bleue|salle de cours|petite salle/.test(n)) return "salle-cours";
+  if (/salle bleue/.test(n)) return "salle-bleue";
+  if (/petite salle|salle de cours/.test(n)) return "petite-salle";
   if (/hors les murs|grand lome/.test(n)) return "hors-les-murs";
   return undefined;
 }

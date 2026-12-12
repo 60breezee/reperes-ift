@@ -3,23 +3,13 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, FileText, RefreshCw, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, FileText, X } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { DUR, EASE_OUT } from "@/lib/motion";
-import type { BlockPreview } from "@/lib/notion/blocks";
 import { formatNumber } from "@/lib/text";
 import type { EventReport } from "@/lib/types";
 import type { EventView } from "@/lib/views";
-import { buttonClass, Meta, Status, Tag } from "./ui";
-
-type Notice = { id: string; tone: "ok" | "err" | "info"; text: string } | null;
-
-async function post<T>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error ?? "Opération impossible.");
-  return data as T;
-}
+import { Meta, Status, Tag } from "./ui";
 
 export function ReportSummary({ report }: { report: EventReport }) {
   return (
@@ -53,16 +43,10 @@ export function ReportSummary({ report }: { report: EventReport }) {
  * Fiche événement en surimpression. L'image partage son identifiant de mise en page
  * avec la carte cliquée : la fiche « s'ouvre depuis » la photographie.
  */
-export function EventDrawer({ event, onClose, onUpdate }: { event: EventView | null; onClose: () => void; onUpdate: (e: EventView) => void }) {
+export function EventDrawer({ event, onClose }: { event: EventView | null; onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
-  const [busy, setBusy] = useState<"bilan" | "notion" | null>(null);
-    const [previewState, setPreviewState] = useState<{ id: string; blocks: BlockPreview[] } | null>(null);
-  const [noticeState, setNoticeState] = useState<Notice>(null);
-  const notice = noticeState && noticeState.id === event?.id ? noticeState : null;
-  const preview = previewState && previewState.id === event?.id ? previewState.blocks : null;
-  const setNotice = (n: Omit<NonNullable<Notice>, "id"> | null) => setNoticeState(n && event ? { ...n, id: event.id } : null);
   const eventId = event?.id;
 
   useEffect(() => {
@@ -105,40 +89,6 @@ export function EventDrawer({ event, onClose, onUpdate }: { event: EventView | n
     };
   }, [eventId, onClose]);
 
-  async function generate() {
-    if (!event) return;
-    setBusy("bilan");
-    setNotice(null);
-    try {
-      const data = await post<{ report: EventReport; engine: "ia" | "modele"; warning?: string }>("/api/ai/bilan", { eventId: event.id, save: true });
-      onUpdate({ ...event, report: data.report, archive: event.archive.label === "Terminé" ? { label: "Archivé", tone: "ok" } : event.archive });
-      setNotice({ tone: "ok", text: data.warning ?? (data.engine === "ia" ? "Bilan généré et enregistré dans la fiche." : "Bilan rédigé à partir des données de la fiche et enregistré.") });
-    } catch (error) {
-      setNotice({ tone: "err", text: error instanceof Error ? error.message : "Opération impossible." });
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function exportNotion() {
-    if (!event) return;
-    setBusy("notion");
-    setNotice(null);
-    try {
-      const data = await post<{ mode: "live" | "demo"; blocksCount: number; preview: BlockPreview[]; url: string | null; event: { notionPageId: string | null; syncedAt: string | null } }>("/api/notion/export", { eventId: event.id });
-      onUpdate({ ...event, notionPageId: data.event.notionPageId, syncedAt: data.event.syncedAt });
-      setPreviewState({ id: event.id, blocks: data.preview });
-      setNotice({
-        tone: data.mode === "live" ? "ok" : "info",
-        text: data.mode === "live" ? `Page Notion à jour · ${data.blocksCount} blocs envoyés.` : `Mode démonstration · ${data.blocksCount} blocs Notion prêts, aucun envoi.`,
-      });
-    } catch (error) {
-      setNotice({ tone: "err", text: error instanceof Error ? error.message : "Opération impossible." });
-    } finally {
-      setBusy(null);
-    }
-  }
-
   return (
     <AnimatePresence>
       {event ? (
@@ -171,7 +121,7 @@ export function EventDrawer({ event, onClose, onUpdate }: { event: EventView | n
               </button>
               <motion.div layoutId={reduce ? undefined : `photo-${event.id}`} transition={{ duration: reduce ? 0 : DUR.fiche, ease: EASE_OUT }} className="relative overflow-hidden">
                 <Image src={event.image.src} alt={event.image.alt} fill sizes="(min-width: 768px) 420px, 100vw" className="object-cover photo" />
-                <p className="absolute bottom-3 left-3 bg-white px-2 py-0.5 font-mono text-[10px] tracking-[0.04em] text-ink-2">{event.image.illustration ? "Visuel d'illustration" : "© Institut français du Togo"}</p>
+                <p className="absolute bottom-3 left-3 bg-white px-2 py-0.5 font-mono text-[10px] tracking-[0.04em] text-ink-2">{event.image.credit}</p>
               </motion.div>
               <motion.div
                 initial={{ opacity: 0 }}
@@ -189,26 +139,25 @@ export function EventDrawer({ event, onClose, onUpdate }: { event: EventView | n
                   {event.title}
                 </h2>
                 <div className="grid grid-cols-2 border-t border-line sm:grid-cols-3">
-                  <Meta label="Cote">{event.cote}</Meta>
-                  <Meta label="Lieu">{event.venue}</Meta>
-                  <Meta label="Participants">{event.actual !== null ? formatNumber(event.actual) : `${formatNumber(event.expected)} attendus`}</Meta>
-                  <Meta label="Communauté">{event.communities.length ? event.communities.map((c) => c.name).join(", ") : "IFT seul"}</Meta>
-                  <Meta label="Convention">
-                    <Status tone={event.convention.tone}>{event.convention.label}</Status>
-                  </Meta>
-                  <Meta label="Médias">
-                    {event.documents.length ? `${event.documents.length} document${event.documents.length > 1 ? "s" : ""}` : "1 visuel"}
-                  </Meta>
+                  {event.timeLabel ? <Meta label="Horaire">{event.timeLabel}</Meta> : null}
+                  {event.place ? <Meta label="Lieu">{event.place}</Meta> : null}
+                  {event.actual !== null ? <Meta label="Participants">{formatNumber(event.actual)}</Meta> : event.expected !== null ? <Meta label="Participants">{formatNumber(event.expected)} attendus</Meta> : null}
+                  {event.communities.length ? <Meta label="Communauté">{event.communities.map((c) => c.name).join(", ")}</Meta> : null}
+                  {event.convention ? (
+                    <Meta label="Convention">
+                      <Status tone={event.convention.tone}>{event.convention.label}</Status>
+                    </Meta>
+                  ) : null}
+                  {event.documents.length ? <Meta label="Documents">{event.documents.length} document{event.documents.length > 1 ? "s" : ""}</Meta> : null}
                 </div>
 
-                <h3 className="mb-2 mt-7 text-[17px] font-bold leading-[26px]">Bilan</h3>
+                <p className="mt-6 text-[15px] leading-[25px] text-ink-2">{event.summary}</p>
                 {event.report ? (
-                  <ReportSummary report={event.report} />
-                ) : (
-                  <p className="text-[14.5px] leading-[23px] text-ink-2">
-                    {event.summary} <span className="text-stone">Aucun bilan n&apos;est encore rédigé pour cet événement.</span>
-                  </p>
-                )}
+                  <>
+                    <h3 className="mb-2 mt-7 text-[17px] font-bold leading-[26px]">Bilan</h3>
+                    <ReportSummary report={event.report} />
+                  </>
+                ) : null}
 
                 {event.documents.length ? (
                   <ul className="mt-5 border-t border-line">
@@ -223,35 +172,9 @@ export function EventDrawer({ event, onClose, onUpdate }: { event: EventView | n
 
               </div>
               <div className="shrink-0 border-t border-line bg-white px-5 pb-4 pt-4 md:px-11 md:pb-5">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <button type="button" onClick={exportNotion} disabled={busy !== null} className={buttonClass.primary}>
-                      {busy === "notion" ? <RefreshCw aria-hidden className="spin size-4" strokeWidth={1.5} /> : null}
-                      {busy === "notion" ? "Export en cours…" : "Exporter vers Notion"}
-                    </button>
-                    <button type="button" onClick={generate} disabled={busy !== null} className={buttonClass.secondary}>
-                      {busy === "bilan" ? <RefreshCw aria-hidden className="spin size-4" strokeWidth={1.5} /> : null}
-                      {busy === "bilan" ? "Rédaction du bilan…" : event.report ? "Régénérer le bilan IA" : "Générer le bilan IA"}
-                    </button>
-                    <Link href={`/evenements/${event.slug}`} className="inline-flex h-11 items-center gap-1.5 px-2 text-[14px] text-ink-2 underline-offset-4 hover:text-ink hover:underline">
-                      Fiche complète <ArrowUpRight aria-hidden className="size-4" strokeWidth={1.4} />
-                    </Link>
-                  </div>
-                  <p role="status" aria-live="polite" className={`mt-3 min-h-5 text-[13px] ${notice?.tone === "err" ? "text-err" : notice?.tone === "ok" ? "text-ok" : "text-blue"}`}>
-                    {notice?.text}
-                    {event.syncedAt && !notice ? <span className="text-stone">Dernière synchronisation Notion enregistrée.</span> : null}
-                  </p>
-                  {preview ? (
-                    <details className="mt-2 border-t border-line">
-                      <summary className="cursor-pointer py-2.5 text-[13px] text-ink-2">Aperçu des {preview.length} blocs Notion</summary>
-                      <ol className="max-h-56 overflow-y-auto pb-2 font-mono text-[11.5px] leading-5 text-ink-2">
-                        {preview.map((b, i) => (
-                          <li key={i} className={b.type.startsWith("heading") ? "mt-2 text-ink" : ""}>
-                            <span className="text-stone">{b.type}</span> {b.text}
-                          </li>
-                        ))}
-                      </ol>
-                    </details>
-                  ) : null}
+                <Link href={`/evenements/${event.slug}`} className="inline-flex h-11 items-center gap-1.5 text-[14.5px] font-semibold text-blue underline-offset-4 hover:underline">
+                  Fiche complète <ArrowUpRight aria-hidden className="size-4" strokeWidth={1.6} />
+                </Link>
               </div>
               </motion.div>
             </motion.div>

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import Image from "next/image";
+import Link from "next/link";
 import { MotionProvider } from "@/components/motion-provider";
 import { SiteHeader } from "@/components/site-header";
-import { BRAND } from "@/lib/brand";
-import { getNotionConfig } from "@/lib/notion/config";
+import { BRAND, CONTACT } from "@/lib/brand";
 import "./globals.css";
 
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
@@ -12,11 +12,10 @@ const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin
 
 export const metadata: Metadata = {
   title: { default: `${BRAND.name} — ${BRAND.subtitle}`, template: `%s · ${BRAND.name}` },
-  description: `${BRAND.tagline} Archives des événements, communautés partenaires et conventions, synchronisées avec Notion.`,
+  description: `${BRAND.tagline} Agenda, archives des événements et organisations partenaires de l'Institut Français du Togo.`,
 };
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const notion = await getNotionConfig();
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fr" className={`${jakarta.variable} ${geistMono.variable}`}>
       <body className="min-h-dvh overflow-x-clip bg-paper text-ink">
@@ -24,7 +23,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           Aller au contenu
         </a>
         <MotionProvider>
-          <SiteHeader notionLive={Boolean(notion)} />
+          <SiteHeader />
           <main id="contenu">{children}</main>
         </MotionProvider>
         <footer className="border-t border-line bg-paper px-gutter pb-14 pt-14">
@@ -36,12 +35,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <span className="text-[14px] text-ink-2">{BRAND.tagline}</span>
               </span>
             </a>
-            <div className="flex flex-col gap-1.5 text-[13px] leading-[20px] text-stone md:items-end md:text-right">
-              <span>{BRAND.photoCredit} · Auditorium : visuel d&apos;illustration</span>
-              <span>{BRAND.illustrationNote} · {BRAND.footerNote}</span>
-              <span>Projet étudiant, non affilié à l&apos;Institut français.</span>
-              <span className="mt-1.5 inline-block self-start border border-line px-2 py-0.5 font-mono text-[10.5px] tracking-[0.06em] text-stone md:self-end">Données de démonstration</span>
-            </div>
+            <address className="flex flex-col gap-1.5 text-[13.5px] not-italic leading-[21px] text-ink-2 md:items-end md:text-right">
+              <span className="font-semibold text-ink">{BRAND.institution}</span>
+              <span>{CONTACT.address}</span>
+              <span>
+                <a href={CONTACT.phoneHref} className="hover:text-blue">{CONTACT.phone}</a> · <a href={`mailto:${CONTACT.email}`} className="hover:text-blue">{CONTACT.email}</a>
+              </span>
+              <span className="mt-1.5 text-[12.5px] text-stone">{BRAND.photoCredit}</span>
+              <Link href="/notion" className="text-[12.5px] text-stone underline-offset-4 hover:text-ink hover:underline">Espace équipe</Link>
+            </address>
           </div>
         </footer>
       </body>

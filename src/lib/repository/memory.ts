@@ -1,9 +1,9 @@
 import { getExpiringConventions } from "../alerts";
 import { todayIso } from "../dates";
-import { createDemoSnapshot } from "../demo-data";
+import { createSeedSnapshot, type Snapshot } from "../seed";
 import { communitySchema, documentRecordSchema, eventSchema, syncLogSchema } from "../schemas";
 import { normalize, slugify } from "../text";
-import type { Community, DocumentRecord, Event, SyncLog } from "../types";
+import type { Community, Event } from "../types";
 import type {
   CommunityFilters,
   CommunityInput,
@@ -19,27 +19,26 @@ import type {
   SyncLogInput,
 } from "./types";
 
-interface Snapshot {
-  events: Event[];
-  communities: Community[];
-  documents: DocumentRecord[];
-  syncLogs: SyncLog[];
-}
+/** Version du jeu de données persisté : tout fichier d'une autre version est ignoré. */
+const DATA_VERSION = 2;
 
 export interface MemoryRepositoryOptions {
   /** Fichier JSON de persistance. Absent : données en mémoire uniquement. */
   filePath?: string;
+  /** Jeu de données initial (par défaut : la programmation publiée de l'IFT). */
+  seed?: () => Snapshot;
   now?: () => Date;
 }
 
 type FsModule = typeof import("node:fs");
 
 /**
- * Dépôt du mode démonstration : données en mémoire, persistées dans un fichier JSON
- * (répertoire temporaire du serveur) pour survivre aux rechargements.
+ * Dépôt en mémoire, persisté dans un fichier JSON (répertoire temporaire du serveur)
+ * pour survivre aux rechargements.
  */
 export class MemoryRepository implements Repository {
-  readonly kind = "demo" as const;
+  readonly kind = "memoire" as const;
+  private readonly seed: () => Snapshot;
   private data: Snapshot;
   private readonly filePath?: string;
   private readonly now: () => Date;
@@ -48,15 +47,17 @@ export class MemoryRepository implements Repository {
   constructor(options: MemoryRepositoryOptions = {}) {
     this.filePath = options.filePath;
     this.now = options.now ?? (() => new Date());
-    this.data = createDemoSnapshot();
+    this.seed = options.seed ?? createSeedSnapshot;
+    this.data = this.seed();
   }
 
-  /** Charge l'état persisté s'il existe et s'il est valide ; sinon conserve le jeu de démonstration. */
+  /** Charge l'état persisté s'il existe et s'il est valide ; sinon conserve le jeu initial. */
   async init(): Promise<this> {
     if (!this.filePath) return this;
     this.fs = await import("node:fs");
     try {
-      const raw = JSON.parse(this.fs.readFileSync(this.filePath, "utf8")) as Partial<Snapshot>;
+      const raw = JSON.parse(this.fs.readFileSync(this.filePath, "utf8")) as Partial<Snapshot> & { version?: number };
+      if (raw.version !== DATA_VERSION) throw new Error("version");
       this.data = {
         events: eventSchema.array().parse(raw.events),
         communities: communitySchema.array().parse(raw.communities),
@@ -73,10 +74,10 @@ export class MemoryRepository implements Repository {
     if (!this.filePath || !this.fs) return;
     try {
       const tmp = `${this.filePath}.tmp`;
-      this.fs.writeFileSync(tmp, JSON.stringify(this.data));
+      this.fs.writeFileSync(tmp, JSON.stringify({ version: DATA_VERSION, ...this.data }));
       this.fs.renameSync(tmp, this.filePath);
     } catch (error) {
-      console.error("Persistance du mode démonstration impossible :", error);
+      console.error("Persistance des données impossible :", error);
     }
   }
 
@@ -313,7 +314,7 @@ export class MemoryRepository implements Repository {
   }
 
   async reset() {
-    this.data = createDemoSnapshot();
+    this.data = this.seed();
     this.persist();
   }
 }

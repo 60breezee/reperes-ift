@@ -1,11 +1,11 @@
-import type { Community } from "../types";
+import type { Community } from "../../src/lib/types";
 
 /**
- * Communautés partenaires — Données de démonstration.
+ * Communautés partenaires — jeu de données de test.
  * Les structures citées existent et collaborent publiquement avec l'IFT ; les effectifs,
- * conventions et référents sont illustratifs. Certaines structures sont inventées pour la démonstration.
+ * conventions et référents sont fictifs.
  */
-export const DEMO_COMMUNITIES: Community[] = [
+export const FIXTURE_COMMUNITIES: Community[] = [
   {
     id: "com-lpt",
     slug: "les-pros-de-la-tech",

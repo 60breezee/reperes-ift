@@ -15,19 +15,23 @@ export const CONVENTION_SHORT: Record<ConventionStatus, { label: string; tone: T
 export interface EventView {
   id: string;
   slug: string;
-  cote: string;
   title: string;
   category: Event["category"];
   categoryLabel: string;
   space: Event["space"];
   spaceLabel: string;
   venue: string;
+  /** Lieu à afficher : précision de lieu, sinon espace de l IFT ; vide si aucun lieu n est communiqué. */
+  place: string;
   startDate: string;
   endDate: string;
   dateLabel: string;
-  /** Étiquette de date structurée : « 19 DÉC · 15:00 ». */
+  /** Étiquette de date structurée : « 19 DÉC · 08:00 – 17:00 ». */
   dateTag: string;
   startTime: string | null;
+  endTime: string | null;
+  /** Horaire lisible (« 15:00 – 18:00 »), vide si l'heure n'est pas connue. */
+  timeLabel: string;
   month: string;
   /** Statut d'archive affiché sur les cartes. */
   archive: { label: string; tone: Tone };
@@ -35,30 +39,33 @@ export interface EventView {
   status: Event["status"];
   statusLabel: string;
   statusTone: Tone;
-  expected: number;
+  expected: number | null;
   actual: number | null;
-  budgetFcfa: number;
+  budgetFcfa: number | null;
   summary: string;
   communities: { id: string; name: string; slug: string }[];
-  convention: { label: string; tone: Tone; documentId: string | null };
+  /** Convention du partenaire principal, uniquement si elle est enregistrée. */
+  convention: { label: string; tone: Tone; documentId: string | null } | null;
   documents: { id: string; title: string; type: DocumentRecord["type"] }[];
   report: EventReport | null;
   notionPageId: string | null;
   syncedAt: string | null;
-  image: { src: string; alt: string; credit: string; illustration: boolean };
-}
-
-/** Cote d'archive affichée : « N° 2026-0142 ». */
-export function coteOf(id: string): string {
-  return `N° ${id.replace(/^[A-Z]+-/, "")}`;
+  image: { src: string; alt: string; credit: string };
 }
 
 const MONTHS_SHORT = ["JANV", "FÉVR", "MARS", "AVR", "MAI", "JUIN", "JUIL", "AOÛT", "SEPT", "OCT", "NOV", "DÉC"];
 
-export function dateTagOf(startDate: string, startTime?: string | null): string {
+/** « 15:00 – 18:00 », « 20:00 » ou chaîne vide. */
+export function timeLabelOf(startTime?: string | null, endTime?: string | null): string {
+  if (!startTime) return "";
+  return endTime ? `${startTime} – ${endTime}` : startTime;
+}
+
+export function dateTagOf(startDate: string, startTime?: string | null, endTime?: string | null): string {
   const day = Number(startDate.slice(8, 10));
   const month = MONTHS_SHORT[Number(startDate.slice(5, 7)) - 1];
-  return `${day} ${month}${startTime ? ` · ${startTime}` : ""}`;
+  const time = timeLabelOf(startTime, endTime);
+  return `${day} ${month}${time ? ` · ${time}` : ""}`;
 }
 
 export function archiveStatusOf(event: Pick<Event, "status" | "startDate" | "endDate" | "report">, today: string): { label: string; tone: Tone } {
@@ -77,40 +84,42 @@ export function toEventView(event: Event, communities: Community[], documents: D
   const conventionDoc =
     docs.find((d) => d.type === "convention") ??
     (lead ? documents.find((d) => d.type === "convention" && d.communityId === lead.id) : undefined);
-  const convention = CONVENTION_SHORT[lead?.conventionStatus ?? "aucune"];
-  const image = eventImage(event.category, event.space);
+  const convention = lead?.conventionStatus && lead.conventionStatus !== "aucune" ? CONVENTION_SHORT[lead.conventionStatus] : null;
+  const image = eventImage(event.slug, event.category, event.space);
   return {
     id: event.id,
     slug: event.slug,
-    cote: coteOf(event.id),
     title: event.title,
     category: event.category,
     categoryLabel: CATEGORY_LABELS[event.category],
     space: event.space,
     spaceLabel: SPACES[event.space].label,
     venue: event.venue,
+    place: event.venue || (event.space === "ift" ? "" : SPACES[event.space].label),
     startDate: event.startDate,
     endDate: event.endDate,
     dateLabel: `${formatShortDate(event.startDate)} ${event.startDate.slice(0, 4)}`,
-    dateTag: dateTagOf(event.startDate, event.startTime),
+    dateTag: dateTagOf(event.startDate, event.startTime, event.endTime),
     startTime: event.startTime ?? null,
+    endTime: event.endTime ?? null,
+    timeLabel: timeLabelOf(event.startTime, event.endTime),
     month: event.startDate.slice(0, 7),
     archive: archiveStatusOf(event, today),
     year: Number(event.startDate.slice(0, 4)),
     status: event.status,
     statusLabel: EVENT_STATUS[event.status].label,
     statusTone: EVENT_STATUS[event.status].tone,
-    expected: event.expectedAttendees,
-    actual: event.actualAttendees,
-    budgetFcfa: event.budgetFcfa,
+    expected: event.expectedAttendees ?? null,
+    actual: event.actualAttendees ?? null,
+    budgetFcfa: event.budgetFcfa ?? null,
     summary: event.summary,
     communities: partners.map((c) => ({ id: c.id, name: c.name, slug: c.slug })),
-    convention: { label: convention.label, tone: convention.tone, documentId: conventionDoc?.id ?? null },
+    convention: convention ? { label: convention.label, tone: convention.tone, documentId: conventionDoc?.id ?? null } : null,
     documents: docs.map((d) => ({ id: d.id, title: d.title, type: d.type })),
     report: event.report,
     notionPageId: event.notionPageId,
     syncedAt: event.syncedAt,
-    image: { src: image.src, alt: image.alt, credit: image.credit, illustration: Boolean(image.illustration) },
+    image: { src: image.src, alt: image.alt, credit: image.credit },
   };
 }
 
@@ -118,11 +127,7 @@ export function toEventViews(events: Event[], communities: Community[], document
   return events.map((e) => toEventView(e, communities, documents, today));
 }
 
-/** Statistiques d'un lieu pour le cartel du carrousel. */
+/** Nombre d'événements d'un lieu, pour la présentation des espaces. */
 export function venueStats(events: Event[], space: Event["space"]) {
-  const list = events.filter((e) => e.space === space);
-  return {
-    events: list.length,
-    attendees: list.reduce((s, e) => s + (e.actualAttendees ?? 0), 0),
-  };
+  return { events: events.filter((e) => e.space === space).length };
 }
