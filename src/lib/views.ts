@@ -32,7 +32,6 @@ export interface EventView {
   statusTone: Tone;
   expected: number | null;
   actual: number | null;
-  budgetFcfa: number | null;
   summary: string;
   impactNote: string;
   communityIds: string[];
@@ -97,7 +96,6 @@ export function toEventView(event: Event, communities: Community[], documents: D
     statusTone: EVENT_STATUS[event.status].tone,
     expected: event.expectedAttendees ?? null,
     actual: event.actualAttendees ?? null,
-    budgetFcfa: event.budgetFcfa ?? null,
     summary: event.summary,
     impactNote: event.impactNote ?? "",
     communityIds: event.communityIds,

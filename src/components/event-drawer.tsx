@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowUpRight, FileText, Pencil, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { DUR, EASE_OUT } from "@/lib/motion";
+import { ExportNotionButton } from "./export-notion-button";
 import { formatNumber } from "@/lib/text";
 import type { EventReport } from "@/lib/types";
 import type { EventView } from "@/lib/views";
@@ -172,13 +173,14 @@ export function EventDrawer({ event, onClose, onEdit }: { event: EventView | nul
                 ) : null}
 
               </div>
-              <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line bg-white px-5 pb-4 pt-4 md:px-11 md:pb-5">
+              <div className="flex shrink-0 flex-wrap items-center gap-3 border-t border-line bg-white px-5 pb-4 pt-4 md:px-11 md:pb-5">
                 {onEdit ? (
                   <button type="button" onClick={() => onEdit(event)} className="inline-flex h-11 items-center gap-2 rounded-card border border-line-strong px-4 text-[14px] font-semibold text-ink transition-colors hover:border-blue hover:text-blue">
                     <Pencil aria-hidden className="size-4" strokeWidth={1.6} /> Modifier
                   </button>
                 ) : null}
-                <Link href={`/evenements/${event.slug}`} className="inline-flex h-11 items-center gap-1.5 text-[14.5px] font-semibold text-blue underline-offset-4 hover:underline">
+                <ExportNotionButton eventId={event.id} />
+                <Link href={`/evenements/${event.slug}`} className="ml-auto inline-flex h-11 items-center gap-1.5 text-[14.5px] font-semibold text-blue underline-offset-4 hover:underline">
                   Fiche complète <ArrowUpRight aria-hidden className="size-4" strokeWidth={1.6} />
                 </Link>
               </div>

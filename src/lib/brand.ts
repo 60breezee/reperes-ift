@@ -15,6 +15,8 @@ export const BRAND = {
   institution: "Institut Français du Togo",
   institutionUrl: "https://institutfrancais-togo.com/",
   /** Logo officiel IFT (charte 2022). À utiliser tel quel, sur fond clair, hauteur ≥ 60 px. */
+  /** Logo recadré (fond transparent) pour l'en-tête de 64 px. */
+  logoCompact: { src: "/images/brand/ift-logo.png", alt: "Institut français — Togo", width: 485, height: 286 },
   logo: { src: "/images/brand/ift-logo-togo.jpg", alt: "Institut français — Togo", width: 666, height: 446 },
   /** Bleu officiel du réseau Institut français (charte 2022), repris dans globals.css. */
   blue: "#3558A2",

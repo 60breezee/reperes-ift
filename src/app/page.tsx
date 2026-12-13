@@ -1,10 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, FilePlus2, FileSignature, CalendarPlus, RefreshCw } from "lucide-react";
-import { OpenMemoryButton } from "@/components/open-memory-button";
-import { Stat, StatGrid, Status, buttonClass } from "@/components/ui";
+import { ArrowRight, CalendarDays, FileCheck, FileText, FileUp, Plus, RefreshCw, UserCheck, Users } from "lucide-react";
+import { ProgressBar, UpcomingList } from "@/components/dashboard";
+import { Reveal } from "@/components/reveal";
 import { CONVENTION_ALERT_WINDOW_DAYS } from "@/lib/alerts";
-import { CONTACT, PHOTOS } from "@/lib/brand";
+import { PHOTOS } from "@/lib/brand";
 import { formatDate, todayIso } from "@/lib/dates";
 import { OFFICIAL_SPACES, SPACES } from "@/lib/labels";
 import { getRepository } from "@/lib/repository";
@@ -13,172 +13,178 @@ import { toEventViews } from "@/lib/views";
 
 export const dynamic = "force-dynamic";
 
-const quick = "inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-card border border-line-strong bg-white px-4 text-[14px] font-semibold text-ink transition-[border-color,color,transform] duration-150 hover:border-blue hover:text-blue active:scale-[0.98]";
+/** Capacités abrégées pour la carte « Référentiel », issues des mêmes données vérifiées que SPACES. */
+const SPACE_SHORT: Record<string, string> = {
+  "scene-jimi-hope": "800 assis / 1 000 debout",
+  jardins: "1 200 m² · jusqu'à 800 pl.",
+  mediatheque: "165 m² · jusqu'à 60 pers.",
+  "salle-conference": "69 m² · 90 pl.",
+  "salle-bleue": "30 pl.",
+  "petite-salle": "20 pl.",
+};
+
+const card = "overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_1px_2px_rgba(15,23,42,.03),0_10px_24px_-18px_rgba(15,23,42,.14)]";
+const icon = "size-[15px]";
+
+function Kpi({ label, value, icon: Icon, href, children }: { label: string; value: string; icon: typeof Users; href: string; children: React.ReactNode }) {
+  const empty = value === "0";
+  return (
+    <Link href={href} className={`${card} group flex min-h-[132px] min-w-0 flex-col px-4 pb-4 pt-[18px] transition-transform duration-200 hover:-translate-y-0.5 sm:px-5`}>
+      <span className="flex items-center justify-between gap-2">
+        <span className="text-[13px] font-semibold text-[#475569]">{label}</span>
+        <span className="grid size-[30px] shrink-0 place-items-center rounded-[9px] bg-[#EEF2FA] text-blue"><Icon aria-hidden className={icon} strokeWidth={1.75} /></span>
+      </span>
+      <span className="mt-auto flex flex-col items-start gap-1.5">
+        <span className={`text-[34px] font-bold leading-[40px] tracking-[-0.035em] tabular-nums sm:text-[38px] ${empty ? "text-[#64748B]" : "text-ink"}`}>{value}</span>
+        <span className="flex flex-wrap gap-1.5 text-[12px] leading-[16px] text-[#64748B]">{children}</span>
+      </span>
+    </Link>
+  );
+}
+
+const pill = "whitespace-nowrap rounded-md bg-[#EEF2FA] px-1.5 py-0.5 text-[10.5px] font-semibold text-blue";
 
 export default async function DashboardPage() {
   const repo = await getRepository();
   const today = todayIso();
-  const [stats, events, communities, documents, alerts] = await Promise.all([
+  const [stats, events, communities, documents] = await Promise.all([
     repo.getStats(today),
     repo.listEvents({ sort: "date-asc", from: today }),
     repo.listCommunities(),
     repo.listDocuments(),
-    repo.getConventionAlerts({ today }),
   ]);
-  const upcoming = toEventViews(events.filter((e) => e.status !== "annule" && e.status !== "a-valider"), communities, documents, today).slice(0, 6);
-  const allEvents = await repo.listEvents();
-  const spaceCounts = Object.fromEntries(OFFICIAL_SPACES.map((s) => [s, allEvents.filter((e) => e.space === s && e.status !== "a-valider").length]));
-  const todayLabel = formatDate(today);
+  const upcoming = toEventViews(events.filter((e) => e.status !== "annule" && e.status !== "a-valider"), communities, documents, today).slice(0, 5);
+  const plural = (n: number, one: string, many: string) => (n > 1 ? many : one);
 
   return (
-    <div className="px-gutter pb-24">
-      <div className="mx-auto w-full max-w-[1280px]">
-        <header className="grid items-center gap-6 border-b border-line py-7 md:grid-cols-[minmax(0,1fr)_auto] md:py-8">
-          <div className="min-w-0">
-            <p className="mono-label">Institut français du Togo · Espace administrateur</p>
-            <h1 className="mt-2.5 text-balance text-[28px] font-bold leading-[36px] tracking-[-0.02em] md:text-[34px] md:leading-[42px]">Portail des communautés</h1>
-            <p className="mt-2 max-w-[640px] text-[15px] leading-[24px] text-ink-2">
-              Communautés tech de Lomé, événements, conventions et impact auprès de la jeunesse. Situation au {todayLabel}.
-            </p>
-          </div>
-          <div className="relative hidden h-[104px] w-[280px] overflow-hidden rounded-card border border-line md:block">
-            <Image src={PHOTOS.sceneLarge.src} alt={PHOTOS.sceneLarge.alt} fill priority sizes="280px" className="photo object-cover" />
-          </div>
-        </header>
+    <div className="bg-[#F8F9FC] px-5 pb-14 pt-6 md:px-10">
+      <div className="mx-auto grid w-full max-w-[1360px] gap-[18px]">
+        {/* Rangée haute : héro (7) + indicateurs (5) */}
+        <section aria-label="Présentation et indicateurs" className="grid gap-[18px] xl:grid-cols-12 xl:grid-rows-[318px]">
+          <Reveal className="xl:col-span-7">
+            <div className="relative grid h-full overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#3D62B0_0%,#3558A2_42%,#243F7A_100%)] text-white shadow-[0_14px_30px_-18px_rgba(36,63,122,.55)] md:grid-cols-[minmax(0,1fr)_292px]">
+              <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(255,255,255,.06)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.06)_1px,transparent_1px)] bg-[size:36px_36px] [mask-image:linear-gradient(110deg,#000_0%,transparent_70%)]" />
+              <div className="relative flex flex-col p-6 md:py-[30px] md:pl-8 md:pr-2.5">
+                <p className="font-mono text-[10.5px] font-medium uppercase leading-[16px] tracking-[0.12em] text-white/80 sm:text-[11px]">Institut français du Togo · Espace administrateur</p>
+                <h1 className="mt-3.5 text-balance text-[30px] font-bold leading-[36px] tracking-[-0.03em] md:text-[38px] md:leading-[44px]">Portail des communautés</h1>
+                <p className="mt-2.5 max-w-[380px] text-[15px] leading-[23px] text-white/85">Communautés tech de Lomé, événements, conventions et impact jeunesse.</p>
+                <p className="mt-3 text-[12px] leading-[16px] text-white/75 tabular-nums">Situation au {formatDate(today)}</p>
+                <div className="mt-6 flex flex-wrap gap-2.5 md:mt-auto">
+                  <Link href="/evenements?nouveau=1" className="inline-flex h-10 items-center gap-[7px] whitespace-nowrap rounded-[10px] bg-white px-4 text-[13.5px] font-semibold text-[#243F7A] transition-transform duration-150 hover:-translate-y-px active:scale-[0.98]">
+                    <Plus aria-hidden className="size-4" strokeWidth={1.9} /> Nouvel événement
+                  </Link>
+                  <Link href="/impact?depot=1" className="inline-flex h-10 items-center gap-[7px] whitespace-nowrap rounded-[10px] border border-white/30 bg-white/10 px-4 text-[13.5px] font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-white/20 active:scale-[0.98]">
+                    <FileUp aria-hidden className="size-4" strokeWidth={1.75} /> Déposer un compte rendu
+                  </Link>
+                </div>
+              </div>
+              <div className="relative m-4 mt-0 h-[200px] overflow-hidden rounded-[14px] border border-white/30 shadow-[0_10px_24px_-10px_rgba(0,0,0,.35)] md:m-4 md:ml-0 md:h-auto">
+                <Image src={PHOTOS.scene.src} alt={PHOTOS.scene.alt} fill priority sizes="(min-width: 768px) 292px, 100vw" className="photo object-cover [object-position:center_58%]" />
+                <span className="absolute bottom-2.5 left-2.5 inline-flex h-[26px] items-center rounded-full bg-[rgba(15,23,42,.55)] px-2.5 text-[11.5px] font-semibold text-white backdrop-blur-[6px]">Scène Jimi Hope</span>
+              </div>
+            </div>
+          </Reveal>
 
-        <StatGrid label="Indicateurs de suivi" className="mt-8 grid-cols-2 lg:grid-cols-5 [&>*:last-child]:col-span-2 lg:[&>*:last-child]:col-span-1">
-          <Stat label="Communautés recensées" value={stats.communitiesTotal} detail="organisations partenaires" href="/communautes" />
-          <Stat
-            label="Événements historisés"
-            value={stats.eventsTotal}
-            detail={`${stats.eventsUpcoming} à venir${stats.eventsToValidate ? ` · ${stats.eventsToValidate} à valider` : ""}`}
-            href="/evenements"
-          />
-          <Stat
-            label="Conventions suivies"
-            value={stats.conventionsTotal}
-            detail={stats.conventionAlerts ? `${stats.conventionAlerts} échéance${stats.conventionAlerts > 1 ? "s" : ""} sous ${CONVENTION_ALERT_WINDOW_DAYS} j` : stats.conventionsTotal ? "aucune échéance proche" : "Aucune convention saisie"}
-            tone={stats.conventionAlerts ? "warn" : "neutral"}
-            href="/conventions"
-          />
-          <Stat
-            label="Comptes rendus archivés"
-            value={stats.reportsTotal}
-            detail={`${stats.eventsDocumented} / ${stats.eventsTotal} événements documentés`}
-            href="/impact"
-          />
-          <Stat
-            label="Participants cumulés"
-            value={formatNumber(stats.attendeesTotal)}
-            detail={stats.eventsWithAttendance ? `sur ${stats.eventsWithAttendance} événement${stats.eventsWithAttendance > 1 ? "s" : ""} relevé${stats.eventsWithAttendance > 1 ? "s" : ""}` : "Aucun relevé saisi"}
-            href="/impact"
-          />
-        </StatGrid>
-
-        <section aria-label="Actions rapides" className="mt-6 flex flex-wrap gap-3">
-          <Link href="/evenements?nouveau=1" className={buttonClass.primary}><CalendarPlus aria-hidden className="size-4" strokeWidth={1.8} /> Ajouter un événement</Link>
-          <Link href="/conventions?nouvelle=1" className={quick}><FileSignature aria-hidden className="size-4" strokeWidth={1.6} /> Enregistrer une convention</Link>
-          <Link href="/impact?depot=1" className={quick}><FilePlus2 aria-hidden className="size-4" strokeWidth={1.6} /> Déposer un compte rendu</Link>
-          <OpenMemoryButton className={quick} />
-          <Link href="/notion" className={quick}><RefreshCw aria-hidden className="size-4" strokeWidth={1.6} /> Synchroniser Notion</Link>
+          <div className="grid grid-cols-2 gap-[18px] xl:col-span-5 xl:grid-rows-2">
+            <Kpi label="Communautés tech" value={formatNumber(stats.communitiesTotal)} icon={Users} href="/communautes">organisations partenaires</Kpi>
+            <Kpi label="Événements" value={formatNumber(stats.eventsTotal)} icon={CalendarDays} href="/evenements">
+              <span className={pill}>{stats.eventsUpcoming} à venir</span>
+              {stats.eventsToValidate ? <span className={pill}>{stats.eventsToValidate} à valider</span> : null}
+            </Kpi>
+            <Kpi label="Conventions suivies" value={formatNumber(stats.conventionsTotal)} icon={FileCheck} href="/conventions">
+              {stats.conventionAlerts ? (
+                <span className="font-semibold text-warn">{stats.conventionAlerts} échéance{stats.conventionAlerts > 1 ? "s" : ""} sous {CONVENTION_ALERT_WINDOW_DAYS} j</span>
+              ) : stats.conventionsTotal ? (
+                "Aucune échéance proche"
+              ) : (
+                "Aucune convention saisie"
+              )}
+            </Kpi>
+            <Kpi label="Participants relevés" value={formatNumber(stats.attendeesTotal)} icon={UserCheck} href="/impact">
+              {stats.eventsWithAttendance ? `sur ${stats.eventsWithAttendance} ${plural(stats.eventsWithAttendance, "événement", "événements")}` : "Aucun relevé saisi"}
+            </Kpi>
+          </div>
         </section>
 
-        <div className="mt-14 grid gap-14 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-16">
-          <section aria-labelledby="rdv" className="min-w-0">
-            <div className="flex items-baseline justify-between gap-4 pb-4">
-              <h2 id="rdv" className="text-[20px] font-bold leading-[28px] tracking-[-0.01em]">Prochains rendez-vous</h2>
-              <Link href="/evenements" className="text-[13.5px] font-semibold text-blue hover:text-blue-hover">Tous les événements</Link>
+        {/* Rangée basse : rendez-vous (5) + suivi (4) + espaces (3) */}
+        <section aria-label="Suivi et référentiel" className="grid gap-[18px] md:grid-cols-2 xl:grid-cols-12">
+          <Reveal className="md:col-span-2 xl:col-span-5">
+            <div className={`${card} flex h-full flex-col`}>
+              <div className="flex items-center justify-between px-5 pb-3 pt-[18px]">
+                <h2 className="text-[16px] font-bold tracking-[-0.01em]">Prochains rendez-vous</h2>
+                <Link href="/evenements" className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-blue hover:text-blue-hover">
+                  Voir tout <ArrowRight aria-hidden className="size-3.5" strokeWidth={1.75} />
+                </Link>
+              </div>
+              {upcoming.length ? (
+                <UpcomingList events={upcoming} today={today} />
+              ) : (
+                <p className="mx-5 mb-5 rounded-xl border border-dashed border-[#DCE2EC] px-5 py-8 text-center text-[14px] text-[#64748B]">Aucun rendez-vous à venir n&apos;est enregistré.</p>
+              )}
             </div>
-            {upcoming.length ? (
-              <ul className="border-t border-line">
-                {upcoming.map((e) => (
-                  <li key={e.id}>
-                    <Link href={`/evenements/${e.slug}`} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-b border-line py-3.5 transition-colors hover:bg-surface md:grid-cols-[176px_minmax(0,1fr)_auto] md:px-2">
-                      <span className="whitespace-nowrap font-mono text-[12px] font-medium uppercase tracking-[0.02em] text-blue">{e.dateTag}</span>
-                      <span className="order-3 col-span-2 min-w-0 md:order-none md:col-span-1">
-                        <span className="block truncate text-[15px] font-semibold leading-[22px] group-hover:text-blue">{e.title}</span>
-                        {e.place || e.communities.length ? <span className="block truncate text-[13px] text-stone">{[e.place, e.communities.map((c) => c.name).join(", ")].filter(Boolean).join(" · ")}</span> : null}
-                      </span>
-                      <Status tone={e.archive.tone}>{e.archive.label}</Status>
+          </Reveal>
+
+          <Reveal className="xl:col-span-4" delay={0.06}>
+            <div className={`${card} flex h-full flex-col`}>
+              <div className="px-5 pb-3 pt-[18px]"><h2 className="text-[16px] font-bold tracking-[-0.01em]">Suivi &amp; impact jeunesse</h2></div>
+              <div className="flex flex-1 flex-col gap-[18px] px-5 pt-1.5">
+                <div>
+                  <div className="flex items-baseline justify-between gap-3 text-[13px]">
+                    <span className="font-medium text-[#475569]">Documentation</span>
+                    <b className="text-[12px] font-semibold tabular-nums">{stats.eventsDocumented} / {stats.eventsTotal} événements · {stats.documentedRate} %</b>
+                  </div>
+                  <ProgressBar percent={stats.documentedRate} label="Part des événements documentés par un compte rendu" />
+                </div>
+                <ul className="flex flex-1 flex-col justify-between border-t border-[#F1F4F8] pt-1">
+                  {[
+                    { icon: FileText, label: "Comptes rendus archivés", detail: `${stats.eventsDocumented} ${plural(stats.eventsDocumented, "événement documenté", "événements documentés")} sur ${stats.eventsTotal}`, value: stats.reportsTotal, href: "/impact" },
+                    { icon: UserCheck, label: "Participants cumulés", detail: stats.eventsWithAttendance ? `sur ${stats.eventsWithAttendance} ${plural(stats.eventsWithAttendance, "événement relevé", "événements relevés")}` : "Aucun relevé saisi", value: stats.attendeesTotal, href: "/impact" },
+                    { icon: FileCheck, label: "Conventions suivies", detail: stats.conventionAlerts ? `${stats.conventionAlerts} échéance${stats.conventionAlerts > 1 ? "s" : ""} sous ${CONVENTION_ALERT_WINDOW_DAYS} j` : stats.conventionsTotal ? "Aucune échéance proche" : "Aucune convention saisie", value: stats.conventionsTotal, href: "/conventions" },
+                  ].map((r) => (
+                    <li key={r.label} className="border-t border-[#F1F4F8] first:border-t-0">
+                      <Link href={r.href} className="flex items-center gap-3 py-2.5">
+                        <span className="grid size-[34px] shrink-0 place-items-center rounded-[10px] bg-[#EEF2FA] text-blue"><r.icon aria-hidden className="size-4" strokeWidth={1.75} /></span>
+                        <span className="min-w-0 flex-1">
+                          <b className="block text-[13.5px] font-semibold leading-[19px]">{r.label}</b>
+                          <span className="mt-px block text-[12px] leading-[16px] text-[#64748B]">{r.detail}</span>
+                        </span>
+                        <em className={`text-[20px] font-bold not-italic tabular-nums ${r.value ? "text-ink" : "text-[#64748B]"}`}>{formatNumber(r.value)}</em>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="grid grid-cols-1 gap-2.5 px-5 pb-5 pt-4 sm:grid-cols-2">
+                <Link href="/conventions?nouvelle=1" className="inline-flex h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] bg-blue px-2 text-[12.5px] font-semibold text-white transition-[background-color,transform] hover:bg-blue-hover active:scale-[0.98]">
+                  <FileCheck aria-hidden className="size-3.5" strokeWidth={1.75} /> Enregistrer une convention
+                </Link>
+                <Link href="/notion" className="inline-flex h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-[#DCE2EC] bg-white px-2 text-[12.5px] font-semibold text-ink transition-[border-color,color,transform] hover:border-blue hover:text-blue active:scale-[0.98]">
+                  <RefreshCw aria-hidden className="size-3.5" strokeWidth={1.75} /> Synchroniser Notion
+                </Link>
+              </div>
+            </div>
+          </Reveal>
+
+          <Reveal className="xl:col-span-3" delay={0.12}>
+            <div className={`${card} flex h-full flex-col`}>
+              <div className="relative h-[92px] shrink-0 bg-[#EEF2FA]">
+                <Image src={PHOTOS.jardins.src} alt={PHOTOS.jardins.alt} fill sizes="(min-width: 1280px) 340px, 100vw" className="photo object-cover [object-position:center_55%]" />
+                <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[rgba(15,23,42,.55)] to-transparent to-60%" />
+                <span className="absolute bottom-2.5 left-3 text-[12px] font-semibold text-white [text-shadow:0_1px_3px_rgba(0,0,0,.5)]">Jardins de l&apos;IFT</span>
+              </div>
+              <div className="px-[18px] pb-1.5 pt-3.5"><h2 className="text-[15px] font-bold tracking-[-0.01em]">Référentiel des 6 espaces IFT</h2></div>
+              <ul className="flex flex-1 flex-col justify-between px-[18px] pb-3">
+                {OFFICIAL_SPACES.map((s) => (
+                  <li key={s} className="border-t border-[#F1F4F8] first:border-t-0">
+                    <Link href={`/evenements?espace=${s}`} className="flex items-baseline justify-between gap-3 py-[7px] hover:text-blue">
+                      <b className="whitespace-nowrap text-[13px] font-semibold">{SPACES[s].label}</b>
+                      <span className="text-right text-[11.5px] leading-[16px] text-ink-2 tabular-nums">{SPACE_SHORT[s]}</span>
                     </Link>
                   </li>
                 ))}
               </ul>
-            ) : (
-              <p className="border border-dashed border-line-strong px-6 py-10 text-center text-[15px] text-stone">Aucun rendez-vous à venir n’est enregistré.</p>
-            )}
-          </section>
-
-          <section aria-labelledby="veille" className="min-w-0">
-            <h2 id="veille" className="pb-4 text-[20px] font-bold leading-[28px] tracking-[-0.01em]">Veille</h2>
-            <ul className="border-t border-line text-[14px] leading-[21px]">
-              {alerts.length ? (
-                alerts.map((a) => (
-                  <li key={a.conventionId} className="border-b border-line py-3">
-                    <Link href={`/conventions#${a.conventionId}`} className="font-semibold hover:text-blue">{a.conventionTitle}</Link>
-                    <p className={a.severity === "critique" ? "text-err" : "text-warn"}>{a.communityName} · {a.message}</p>
-                  </li>
-                ))
-              ) : (
-                <li className="border-b border-line py-3 text-ink-2">
-                  {stats.conventionsTotal ? `Aucune convention n’arrive à échéance sous ${CONVENTION_ALERT_WINDOW_DAYS} jours.` : "Aucune convention n’est encore enregistrée."}{" "}
-                  <Link href="/conventions" className="font-semibold text-blue hover:text-blue-hover">Conventions</Link>
-                </li>
-              )}
-              <li className="border-b border-line py-3 text-ink-2">
-                {stats.eventsToValidate ? (
-                  <>
-                    <Link href="/evenements?statut=a-valider" className="font-semibold text-warn hover:underline">{stats.eventsToValidate} fiche{stats.eventsToValidate > 1 ? "s" : ""} à valider</Link>, créée{stats.eventsToValidate > 1 ? "s" : ""} depuis un document déposé.
-                  </>
-                ) : (
-                  "Aucune fiche en attente de validation."
-                )}
-              </li>
-              <li className="border-b border-line py-3 text-ink-2">
-                {stats.eventsTotal - stats.eventsDocumented > 0 && stats.eventsPast > 0
-                  ? `${stats.eventsDocumented} événement${stats.eventsDocumented > 1 ? "s" : ""} documenté${stats.eventsDocumented > 1 ? "s" : ""} sur ${stats.eventsTotal} (${stats.documentedRate} %).`
-                  : `Taux de documentation : ${stats.documentedRate} %.`}{" "}
-                <Link href="/impact?depot=1" className="font-semibold text-blue hover:text-blue-hover">Déposer un compte rendu</Link>
-              </li>
-            </ul>
-          </section>
-        </div>
-
-        <section aria-labelledby="espaces" className="mt-16">
-          <div className="flex flex-col gap-2 pb-4 md:flex-row md:items-baseline md:justify-between">
-            <h2 id="espaces" className="text-[20px] font-bold leading-[28px] tracking-[-0.01em]">Référentiel des espaces de l’IFT</h2>
-            <p className="text-[13.5px] text-ink-2">
-              Réservation : <a href={`mailto:${CONTACT.bookingEmail}`} className="font-semibold text-blue hover:underline">{CONTACT.bookingEmail}</a>
-            </p>
-          </div>
-          <div className="overflow-x-auto border-t border-line">
-            <table className="w-full min-w-[560px] text-left text-[14px]">
-              <thead className="border-b border-line font-mono text-[10.5px] uppercase tracking-[0.08em] text-stone">
-                <tr>
-                  <th className="py-2.5 pr-4 font-normal">Espace</th>
-                  <th className="py-2.5 pr-4 font-normal">Surface et capacité</th>
-                  <th className="py-2.5 text-right font-normal">Événements</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {OFFICIAL_SPACES.map((s) => (
-                  <tr key={s}>
-                    <td className="py-3 pr-4 font-semibold">{SPACES[s].label}</td>
-                    <td className="py-3 pr-4 text-ink-2">{SPACES[s].detail}</td>
-                    <td className="py-3 text-right tabular-nums">
-                      {spaceCounts[s] ? (
-                        <Link href={`/evenements?espace=${s}`} className="inline-flex items-center gap-1.5 font-semibold text-blue hover:text-blue-hover">
-                          {spaceCounts[s]} <ArrowRight aria-hidden className="size-3.5" strokeWidth={1.8} />
-                        </Link>
-                      ) : (
-                        <span className="text-stone">0</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+            </div>
+          </Reveal>
         </section>
       </div>
     </div>

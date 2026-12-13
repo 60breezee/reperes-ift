@@ -4,8 +4,10 @@ import { motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Plus } from "lucide-react";
 import { BRAND } from "@/lib/brand";
 import { EASE_OUT } from "@/lib/motion";
+import { NEW_EVENT_EVENT } from "./forms/event-form";
 import { MemorySearch } from "./memory-search";
 
 const NAV = [
@@ -22,40 +24,66 @@ function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname.startsWith(href);
 }
 
-function NavLinks({ pathname, id }: { pathname: string; id: string }) {
+function NavLinks({ pathname, id, compact }: { pathname: string; id: string; compact?: boolean }) {
   return NAV.map((item) => {
     const active = isActive(pathname, item.href);
     return (
-      <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className="relative shrink-0 py-2 transition-colors hover:text-blue aria-[current=page]:text-ink">
+      <Link
+        key={item.href}
+        href={item.href}
+        aria-current={active ? "page" : undefined}
+        className={`relative flex shrink-0 items-center whitespace-nowrap text-[14px] font-medium text-[#475569] transition-colors hover:text-blue aria-[current=page]:font-semibold aria-[current=page]:text-blue ${compact ? "h-11 px-1" : "h-16 px-3"}`}
+      >
         {item.label}
-        {active ? <motion.span layoutId={id} transition={{ duration: 0.35, ease: EASE_OUT }} className="absolute inset-x-0 -bottom-px h-[2px] bg-blue" /> : null}
+        {active ? (
+          <motion.span layoutId={id} transition={{ duration: 0.35, ease: EASE_OUT }} className={`absolute bottom-0 h-[2.5px] rounded-t-[3px] bg-blue ${compact ? "inset-x-1" : "inset-x-3"}`} />
+        ) : null}
       </Link>
     );
   });
 }
 
+/** CTA principal : ouvre le formulaire de création d'un événement. */
+function NewEventCta() {
+  const pathname = usePathname();
+  return (
+    <Link
+      href="/evenements?nouveau=1"
+      aria-label="Nouvel événement"
+      onClick={(e) => {
+        if (pathname === "/evenements") {
+          e.preventDefault();
+          window.dispatchEvent(new Event(NEW_EVENT_EVENT));
+        }
+      }}
+      className="inline-flex h-[38px] items-center justify-center gap-[7px] whitespace-nowrap rounded-[10px] bg-blue px-3 text-[13.5px] font-semibold text-white shadow-[0_1px_2px_rgba(36,63,122,.25)] transition-[background-color,transform] duration-150 hover:bg-blue-hover active:scale-[0.98] sm:px-[15px]"
+    >
+      <Plus aria-hidden className="size-4" strokeWidth={1.9} />
+      <span className="hidden sm:inline">Nouvel événement</span>
+    </Link>
+  );
+}
+
 export function SiteHeader() {
   const pathname = usePathname();
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-white">
-      <div className="mx-auto flex h-[84px] max-w-[1440px] items-center gap-5 px-gutter lg:h-[96px] xl:gap-8">
-        <Link href="/" className="flex shrink-0 items-center gap-5" aria-label={`${BRAND.name} — ${BRAND.institution}, tableau de bord`}>
-          <Image src={BRAND.logo.src} alt={BRAND.logo.alt} width={90} height={60} priority className="h-[60px] w-auto" />
-          <span aria-hidden className="hidden h-10 w-px bg-line sm:block xl:hidden 2xl:block" />
-          <span className="hidden flex-col leading-none sm:flex xl:hidden 2xl:flex">
-            <span className="text-[19px] font-bold tracking-[-0.01em]">{BRAND.name}</span>
-            <span className="mt-1.5 font-mono text-[9.5px] uppercase tracking-[0.1em] text-stone">{BRAND.subtitle}</span>
-          </span>
+    <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white">
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-4 px-5 md:px-10 min-[1360px]:gap-7">
+        <Link href="/" className="flex shrink-0 items-center gap-3" aria-label={`${BRAND.name} — ${BRAND.institution}, tableau de bord`}>
+          <Image src={BRAND.logoCompact.src} alt={BRAND.logoCompact.alt} width={BRAND.logoCompact.width} height={BRAND.logoCompact.height} priority className="h-10 w-auto" />
+          <span aria-hidden className="h-7 w-px bg-[#E2E8F0]" />
+          <span className="text-[15px] font-bold tracking-[-0.01em]">{BRAND.name}</span>
         </Link>
-        <nav aria-label="Navigation principale" className="hidden items-center gap-6 text-[14px] font-medium text-ink-2 xl:flex 2xl:gap-8">
+        <nav aria-label="Navigation principale" className="ml-1.5 hidden h-16 items-center gap-0.5 min-[1360px]:flex">
           <NavLinks pathname={pathname} id="nav-desktop" />
         </nav>
-        <div className="ml-auto flex items-center gap-3 2xl:gap-4">
+        <div className="ml-auto flex items-center gap-2.5">
           <MemorySearch />
+          <NewEventCta />
         </div>
       </div>
-      <nav aria-label="Navigation principale (mobile)" className="flex gap-6 overflow-x-auto border-t border-line px-gutter text-[14px] font-medium text-ink-2 xl:hidden">
-        <NavLinks pathname={pathname} id="nav-mobile" />
+      <nav aria-label="Navigation principale (mobile)" className="flex gap-5 overflow-x-auto border-t border-[#E2E8F0] px-5 md:px-10 min-[1360px]:hidden">
+        <NavLinks pathname={pathname} id="nav-mobile" compact />
       </nav>
     </header>
   );

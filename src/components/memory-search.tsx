@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { ArrowRight, Search } from "lucide-react";
+import { ArrowRight, Search, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { BRAND } from "@/lib/brand";
 import { DUR, EASE_OUT, OPEN_MEMORY_EVENT } from "@/lib/motion";
@@ -87,11 +87,11 @@ export function MemorySearch() {
         }}
         aria-label={`Ouvrir la ${BRAND.memoryName}`}
         aria-haspopup="dialog"
-        className="flex h-10 items-center gap-2.5 whitespace-nowrap border border-line px-3 text-[13px] font-medium text-ink-2 transition-colors hover:border-blue hover:text-blue"
+        className="flex h-[38px] items-center gap-2 whitespace-nowrap rounded-full border border-[#E2E8F0] bg-[#F4F5F9] px-3 text-[13.5px] font-medium text-[#334155] transition-colors hover:border-blue hover:text-blue md:pl-3 md:pr-1.5"
       >
-        <Search aria-hidden className="size-4 shrink-0" strokeWidth={1.6} />
+        <Sparkles aria-hidden className="size-[15px] shrink-0 text-blue" strokeWidth={1.75} />
         <span className="hidden md:inline">{BRAND.memoryName}</span>
-        <kbd className="hidden border border-line px-1.5 font-mono text-[10.5px] leading-[18px] text-stone md:inline">{mac ? "⌘K" : "Ctrl K"}</kbd>
+        <kbd className="hidden rounded-full border border-[#E2E8F0] bg-white px-[7px] font-mono text-[10.5px] leading-[20px] text-[#64748B] md:inline">{mac ? "⌘K" : "Ctrl K"}</kbd>
       </button>
 
       <AnimatePresence>
@@ -105,7 +105,7 @@ export function MemorySearch() {
             exit={{ opacity: 0, scale: 0.98, y: -4, transition: { duration: 0.14 } }}
             transition={{ duration: DUR.pop, ease: EASE_OUT }}
             style={{ transformOrigin: "top right" }}
-            className="fixed inset-x-4 top-[92px] z-40 max-h-[calc(100dvh-110px)] overflow-y-auto rounded-card border border-line bg-white px-6 py-5 shadow-pop md:absolute md:inset-x-auto md:right-0 md:top-[52px] md:w-[540px]"
+            className="fixed inset-x-4 top-[120px] z-40 max-h-[calc(100dvh-136px)] overflow-y-auto rounded-card border border-line bg-white px-6 py-5 shadow-pop md:absolute md:inset-x-auto md:right-0 md:top-[48px] md:w-[540px]"
           >
             <form
               onSubmit={(e) => {

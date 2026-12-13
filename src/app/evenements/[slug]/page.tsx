@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { ExportNotionButton } from "@/components/export-notion-button";
 import { EditEventButton } from "@/components/forms/event-form";
 import { ReportView } from "@/components/report-view";
 import { Eyebrow, Meta, Page, Panel, Status } from "@/components/ui";
@@ -42,8 +43,9 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
               Fiche à valider : créée depuis un document déposé, elle attend la relecture de l&apos;équipe.
             </p>
           ) : null}
-          <div className="mt-6">
+          <div className="mt-6 flex flex-wrap items-center gap-3">
             <EditEventButton event={v} communities={communities.map((c) => ({ id: c.id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name, "fr"))} today={todayIso()} />
+            <ExportNotionButton eventId={event.id} />
           </div>
         </div>
         <div className="relative aspect-[3/2] overflow-hidden rounded-card border border-line">
