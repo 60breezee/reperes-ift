@@ -41,9 +41,9 @@ type FsModule = typeof import("node:fs");
  * pour survivre aux rechargements.
  */
 export class MemoryRepository implements Repository {
-  readonly kind = "memoire" as const;
+  readonly kind: "memoire" | "postgres" = "memoire";
   private readonly seed: () => Snapshot;
-  private data: Snapshot;
+  protected data: Snapshot;
   private readonly filePath?: string;
   private readonly now: () => Date;
   private fs: FsModule | null = null;
@@ -372,6 +372,17 @@ export class MemoryRepository implements Repository {
 
   async reset() {
     this.data = this.seed();
+    this.persist();
+  }
+
+  /** Copie de l'état courant (utilisée par le dépôt Postgres pour calculer les écritures). */
+  exportSnapshot(): Snapshot {
+    return structuredClone(this.data);
+  }
+
+  /** Remplace tout l'état courant. */
+  replaceSnapshot(snapshot: Snapshot) {
+    this.data = structuredClone(snapshot);
     this.persist();
   }
 }

@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.134",
+    "@neondatabase/serverless": "^1.2.2",
     "@notionhq/client": "^5.35.0",
     "ai": "^7.1.5",
     "lucide-react": "^1.91.0",
