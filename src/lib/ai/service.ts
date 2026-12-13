@@ -9,18 +9,10 @@ import type { AskResult, Community, DocumentRecord, DocumentType, Event, EventRe
 import { answerFromArchives, buildReportFromEvent, isUpcomingEvent, detectIngestionLinks, extractFromText, type IngestionDetection } from "./fallback";
 import { liveText, renumberCitations } from "./citations";
 import { getLanguageModel } from "./model";
-import { monthEventHits } from "./month";
-import { buildCorpus, searchCorpus, toCitation, type SearchHit } from "./retrieval";
+import { askInstructions, buildOverview, formatAlerts, formatSources, SEARCH_LIMIT, selectSources } from "./context";
+import { buildCorpus, searchCorpus, toCitation } from "./retrieval";
 
 const TIMEOUT_MS = 25_000;
-/** Nombre de fiches issues de la recherche lexicale transmises au modèle. */
-const SEARCH_LIMIT = 8;
-/** Fiches de recherche ajoutées aux fiches d'un mois demandé. */
-const EXTRA_SOURCES_FOR_MONTH = 0;
-/** Plafond de fiches transmises au modèle. */
-const MAX_SOURCES = 24;
-/** Longueur maximale du texte de chaque fiche dans le contexte. */
-const CONTEXT_CHARS = 900;
 /** Longueur maximale d'un bilan ou d'une extraction structurés (en jetons). */
 const STRUCTURED_MAX_TOKENS = 1600;
 /** Longueur maximale d'une réponse (en jetons). */
@@ -67,22 +59,18 @@ export async function* askArchivesStream(repo: Repository, question: string): As
     return;
   }
 
-  // Question sur un mois : toutes les fiches du mois d'abord (ordre chronologique), puis quelques résultats de la recherche.
-  const monthHits = monthEventHits(question, events, corpus, todayIso());
-  const seen = new Set(monthHits.map((h) => h.item.id));
-  const base = hits.length ? hits : searchCorpus("événement", corpus, 6);
-  const others = base.filter((h) => !seen.has(h.item.id)).slice(0, monthHits.length ? EXTRA_SOURCES_FOR_MONTH : SEARCH_LIMIT);
-  const sources: SearchHit[] = [...monthHits, ...others].slice(0, Math.max(MAX_SOURCES, monthHits.length));
-
-  const context = sources.map((h, i) => "[" + (i + 1) + "] (" + h.item.type + ") " + h.item.title + "\n" + h.item.text.slice(0, CONTEXT_CHARS)).join("\n\n");
-  const alertText = alerts.map((a) => "- " + a.conventionTitle + " (" + a.communityName + ") : échéance " + a.endDate + " (" + a.daysLeft + " jours)").join("\n");
+  const today = todayIso();
+  const sources = selectSources(question, corpus, hits, events, today);
+  const context = formatSources(sources);
+  const overview = buildOverview({ events, communities, documents, conventions, alerts }, today);
+  const alertText = formatAlerts(alerts);
   try {
     const run = streamText({
       model: resolved.model,
       timeout: TIMEOUT_MS,
       maxOutputTokens: ASK_MAX_TOKENS,
-      system: SYSTEM_BASE + " Réponds à la question à partir des fiches numérotées, en texte brut (ni Markdown, ni gras), de façon concise. Cite chaque fiche utilisée par son numéro entre crochets, par exemple [2], un seul numéro par crochet, placé à la fin de la phrase ou de l'élément qu'il appuie (jamais en début de ligne). Pour une question de liste (événements d'un mois, partenaires, conventions…), énumère TOUTES les fiches correspondantes du contexte, par ordre chronologique, sans en omettre, une ligne par élément (titre et date en toutes lettres, par exemple « 12 décembre 2026 », jamais au format AAAA-MM-JJ, sans détail superflu), sans bloc de renvois dans l'introduction, et ne dis jamais qu'il n'y en a pas d'autres alors que d'autres fiches correspondent. N'évoque que les fiches qui répondent à la question. Si les fiches ne permettent pas de répondre, dis-le simplement. Nous sommes le " + todayIso() + ".",
-      prompt: "Fiches :\n" + (context || "(aucune)") + "\n\nConventions arrivant à échéance sous 60 jours :\n" + (alertText || "(aucune)") + "\n\nQuestion : " + question,
+      system: SYSTEM_BASE + " " + askInstructions(today),
+      prompt: "Vue d'ensemble :\n" + overview + "\n\nFiches numérotées :\n" + (context || "(aucune)") + "\n\nConventions arrivant à échéance sous 60 jours :\n" + (alertText || "(aucune)") + "\n\nQuestion : " + question,
     });
     let raw = "";
     let shown = "";
@@ -100,8 +88,8 @@ export async function* askArchivesStream(repo: Repository, question: string): As
     // Les renvois [n] du modèle suivent l'ordre du contexte ; la liste affichée est numérotée dans l'ordre de leur mention.
     const { answer: rawAnswer, order } = renumberCitations(full, sources.length);
     const answer = neutralCurrency(rawAnswer);
-    const list = order.length ? order : sources.slice(0, 3).map((_, i) => i + 1);
-    yield { type: "result", result: { answer, citations: list.map((n) => toCitation(sources[n - 1])), source: "ia", engine: "ia" } };
+    // Seules les fiches effectivement citées sont listées (aucune source de remplissage).
+    yield { type: "result", result: { answer, citations: order.map((n) => toCitation(sources[n - 1])), source: "ia", engine: "ia" } };
   } catch (error) {
     yield { type: "result", result: { ...fallback(), engine: "modele", warning: warn(error) } };
   }

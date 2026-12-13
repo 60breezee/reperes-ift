@@ -30,6 +30,7 @@ export function MemorySearch() {
   const [state, setState] = useState<State>({ status: "idle" });
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
   const mac = useSyncExternalStore(noop, isApple, () => true);
 
   const ask = useCallback(async (q: string) => {
@@ -39,7 +40,10 @@ export function MemorySearch() {
     setQuery(question);
     setState({ status: "loading", question, partial: "" });
     try {
-      const result = await askMemory(question, (partial) => setState({ status: "loading", question, partial }));
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+      const result = await askMemory(question, (partial) => setState({ status: "loading", question, partial }), controller.signal);
       setState({ status: "done", question, result });
     } catch (error) {
       setState({ status: "error", question, message: error instanceof Error ? error.message : "Réponse indisponible. Réessayez." });
@@ -146,6 +150,11 @@ export function MemorySearch() {
                   ) : (
                     <p className="text-[14.5px] text-stone">Recherche dans les archives…</p>
                   )
+                ) : null}
+                {state.status === "loading" ? (
+                  <button type="button" onClick={() => abortRef.current?.abort()} className="mt-2 text-[12.5px] font-medium text-ink-2 underline underline-offset-[3px] hover:text-blue">
+                    Annuler
+                  </button>
                 ) : null}
                 {state.status === "error" ? <p role="alert" className="text-[14.5px] text-err">{state.message}</p> : null}
                 {state.status === "done" ? <AnswerBody result={state.result} idPrefix="pop-src" onNavigate={close} compact /> : null}

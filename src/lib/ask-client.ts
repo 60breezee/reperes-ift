@@ -6,9 +6,35 @@ export type AskAnswer = AskResult & { warning?: string };
  * Pose une question à la Mémoire et reçoit la réponse au fil de l'eau :
  * onText reçoit le texte déjà rédigé, la valeur retournée est la réponse finale (renvois et sources alignés).
  */
-export async function askMemory(question: string, onText: (text: string) => void): Promise<AskAnswer> {
+/** Délai maximal d'une réponse côté navigateur. */
+export const ASK_TIMEOUT_MS = 20_000;
+export const ASK_TIMEOUT_MESSAGE = "La réponse tarde. Réessayez dans un instant.";
+export const ASK_CANCELLED_MESSAGE = "Question annulée.";
+
+export async function askMemory(question: string, onText: (text: string) => void, signal?: AbortSignal): Promise<AskAnswer> {
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, ASK_TIMEOUT_MS);
+  const onAbort = () => controller.abort();
+  signal?.addEventListener("abort", onAbort);
+  try {
+    return await askMemoryInner(question, onText, controller.signal);
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error(timedOut ? ASK_TIMEOUT_MESSAGE : ASK_CANCELLED_MESSAGE);
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", onAbort);
+  }
+}
+
+async function askMemoryInner(question: string, onText: (text: string) => void, signal: AbortSignal): Promise<AskAnswer> {
   const res = await fetch("/api/ai/ask", {
     method: "POST",
+    signal,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ question, stream: true }),
   });

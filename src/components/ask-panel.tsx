@@ -16,6 +16,7 @@ export function AskPanel({ initialQuestion }: { initialQuestion?: string }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [busy, setBusy] = useState(false);
   const asked = useRef(false);
+  const abortRef = useRef<AbortController | null>(null);
 
   async function ask(q: string) {
     const value = q.trim();
@@ -24,7 +25,8 @@ export function AskPanel({ initialQuestion }: { initialQuestion?: string }) {
     setQuestion("");
     setTurns((t) => [...t, { question: value }]);
     try {
-      const data = await askMemory(value, (partial) => setTurns((t) => t.map((turn, i) => (i === t.length - 1 ? { ...turn, partial } : turn))));
+      abortRef.current = new AbortController();
+      const data = await askMemory(value, (partial) => setTurns((t) => t.map((turn, i) => (i === t.length - 1 ? { ...turn, partial } : turn))), abortRef.current.signal);
       setTurns((t) => t.map((turn, i) => (i === t.length - 1 ? { ...turn, result: data, partial: undefined } : turn)));
     } catch (error) {
       const message = error instanceof Error ? error.message : "Réponse indisponible. Réessayez.";
@@ -91,14 +93,21 @@ export function AskPanel({ initialQuestion }: { initialQuestion?: string }) {
               ) : turn.result ? (
                 <>
                   <AnswerBody result={turn.result} idPrefix={`src-${ti}`} />
-                  <p className="mt-3 text-[12.5px] text-stone">
-                    {turn.result.citations.length} source{turn.result.citations.length > 1 ? "s" : ""} citée{turn.result.citations.length > 1 ? "s" : ""}
-                  </p>
+                  {turn.result.citations.length ? (
+                    <p className="mt-3 text-[12.5px] text-stone">
+                      {turn.result.citations.length} source{turn.result.citations.length > 1 ? "s" : ""} citée{turn.result.citations.length > 1 ? "s" : ""}
+                    </p>
+                  ) : null}
                 </>
-              ) : turn.partial ? (
-                <p className="whitespace-pre-line text-[16px] leading-[27px] text-ink-2">{turn.partial}</p>
               ) : (
-                <p className="text-stone">Recherche dans les archives…</p>
+                <>
+                  {turn.partial ? <p className="whitespace-pre-line text-[16px] leading-[27px] text-ink-2">{turn.partial}</p> : <p className="text-stone">Recherche dans les archives…</p>}
+                  {ri === 0 && busy ? (
+                    <button type="button" onClick={() => abortRef.current?.abort()} className="mt-3 text-[13px] font-medium text-ink-2 underline underline-offset-4 hover:text-blue">
+                      Annuler
+                    </button>
+                  ) : null}
+                </>
               )}
             </li>
           );
