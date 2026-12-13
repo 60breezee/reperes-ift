@@ -12,12 +12,14 @@ export function AnswerBody({ result, idPrefix, onNavigate, compact = false }: { 
       <p className={`whitespace-pre-line text-ink-2 ${compact ? "text-[14.5px] leading-[23px]" : "text-[16px] leading-[27px]"}`}>
         {parts.map((p, i) => {
           const n = Number(p.match(/^\[(\d+)\]$/)?.[1]);
-          return n >= 1 && n <= count ? (
+          if (!(n >= 1 && n <= count)) return <span key={i}>{p}</span>;
+          // Renvois contigus : une virgule les sépare pour qu'ils ne se lisent pas comme un seul nombre (2,3 et non 23).
+          const afterMarker = i >= 2 && parts[i - 1] === "" && /^\[\d+\]$/.test(parts[i - 2]);
+          return (
             <a key={i} href={`#${idPrefix}-${n}`} className="mx-px align-super font-mono text-[10.5px] font-medium text-blue">
+              {afterMarker ? "," : ""}
               {n}
             </a>
-          ) : (
-            <span key={i}>{p}</span>
           );
         })}
       </p>
