@@ -178,6 +178,21 @@ export class NotionService {
     for (const id of ids) await this.call(() => this.api.blocks.delete({ block_id: id }));
   }
 
+  /** Page de la base dont la propriété « ID Repères » vaut l'identifiant de la fiche (null si absente ou sans cette propriété). */
+  async findPageByReference(dataSourceId: string, schema: NotionSchema, reference: string): Promise<string | null> {
+    const ref = resolvePropertyMapping(schema).find((m) => m.field === "reference");
+    if (!ref?.notionName || ref.notionType !== "rich_text") return null;
+    const res = (await this.call(() =>
+      this.api.dataSources.query({
+        data_source_id: dataSourceId,
+        page_size: 5,
+        filter: { property: ref.notionName as string, rich_text: { equals: reference } },
+      }),
+    )) as { results: { object: string; id: string; archived?: boolean; in_trash?: boolean }[] };
+    const page = res.results.find((r) => r.object === "page" && !r.archived && !r.in_trash);
+    return page?.id ?? null;
+  }
+
   /** Crée ou met à jour la page Notion d'un événement, avec son bilan en blocs. */
   async exportEvent(event: Event, communities: Community[], databaseId: string): Promise<ExportResult> {
     const dataSourceId = await this.resolveDataSourceId(databaseId);
@@ -185,17 +200,20 @@ export class NotionService {
     const properties = eventToNotionProperties(event, schema) as Parameters<NotionApi["pages"]["create"]>[0]["properties"];
     const blocks = eventToNotionBlocks(event, communities);
 
-    if (event.notionPageId) {
+    // Page existante : d'abord l'identifiant mémorisé, sinon la propriété « ID Repères » de la base
+    // (la page reste retrouvée même si l'identifiant mémorisé a été perdu) : jamais de doublon.
+    const candidates = [event.notionPageId, await this.findPageByReference(dataSourceId, schema, event.id)].filter(
+      (id, i, all): id is string => Boolean(id) && all.indexOf(id) === i,
+    );
+    for (const pageId of candidates) {
       try {
-        const page = (await this.call(() =>
-          this.api.pages.update({ page_id: event.notionPageId as string, properties }),
-        )) as { id: string; url?: string };
+        const page = (await this.call(() => this.api.pages.update({ page_id: pageId, properties }))) as { id: string; url?: string };
         await this.clearChildren(page.id);
         await this.appendChildren(page.id, blocks);
         return { pageId: page.id, url: page.url ?? null, blocksCount: blocks.length, created: false };
       } catch (error) {
         if (!(isNotionClientError(error) && error.code === APIErrorCode.ObjectNotFound)) throw error;
-        // Page supprimée côté Notion : on recrée la fiche.
+        // Page supprimée côté Notion : on essaie la suivante, puis on recrée la fiche.
       }
     }
 

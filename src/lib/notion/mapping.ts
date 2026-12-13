@@ -21,7 +21,7 @@ export const PROPERTY_ALIASES = {
   space: ["Espace", "Espace IFT", "Lieu"],
   expected: ["Public attendu", "Participants attendus", "Jauge"],
   actual: ["Participants", "Participants réels"],
-  budget: ["Budget", "Budget (FCFA)"],
+  budget: ["Budget"],
   reference: ["ID Repères", "Référence", "ID"],
   summary: ["Résumé", "Description"],
 } as const;
