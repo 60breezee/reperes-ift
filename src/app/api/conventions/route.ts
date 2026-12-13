@@ -6,11 +6,15 @@ import { conventionFiltersSchema, conventionInputSchema } from "@/lib/schemas";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const query = readQuery(request.url, conventionFiltersSchema);
-  if (query.error) return query.error;
-  const repo = await getRepository();
-  const conventions = await repo.listConventions(query.data);
-  return ok({ conventions, total: conventions.length });
+  try {
+    const query = readQuery(request.url, conventionFiltersSchema);
+    if (query.error) return query.error;
+    const repo = await getRepository();
+    const conventions = await repo.listConventions(query.data);
+    return ok({ conventions, total: conventions.length });
+  } catch (error) {
+    return handleError(error);
+  }
 }
 
 export async function POST(request: Request) {

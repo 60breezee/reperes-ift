@@ -6,11 +6,15 @@ import { documentFiltersSchema, documentInputSchema } from "@/lib/schemas";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const query = readQuery(request.url, documentFiltersSchema);
-  if (query.error) return query.error;
-  const repo = await getRepository();
-  const documents = await repo.listDocuments(query.data);
-  return ok({ documents, total: documents.length, mode: repo.kind });
+  try {
+    const query = readQuery(request.url, documentFiltersSchema);
+    if (query.error) return query.error;
+    const repo = await getRepository();
+    const documents = await repo.listDocuments(query.data);
+    return ok({ documents, total: documents.length, mode: repo.kind });
+  } catch (error) {
+    return handleError(error);
+  }
 }
 
 export async function POST(request: Request) {

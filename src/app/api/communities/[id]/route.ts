@@ -8,10 +8,14 @@ export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ id: string }> };
 
 export async function GET(_request: Request, { params }: Context) {
-  const { id } = await params;
-  const repo = await getRepository();
-  const community = await repo.getCommunity(decodeURIComponent(id));
-  return community ? ok({ community }) : notFound("Communauté");
+  try {
+    const { id } = await params;
+    const repo = await getRepository();
+    const community = await repo.getCommunity(decodeURIComponent(id));
+    return community ? ok({ community }) : notFound("Communauté");
+  } catch (error) {
+    return handleError(error);
+  }
 }
 
 export async function PATCH(request: Request, { params }: Context) {

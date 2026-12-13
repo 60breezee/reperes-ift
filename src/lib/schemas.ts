@@ -78,6 +78,11 @@ export const eventSchema = z.object({
   status: eventStatusSchema,
   expectedAttendees: z.number().int().nonnegative().nullable().optional(),
   actualAttendees: z.number().int().nonnegative().nullable().optional(),
+  participants: z
+    .array(z.object({ name: z.string().trim().min(1).max(160), organisation: z.string().trim().max(160).nullable().optional(), community: z.string().trim().max(160).nullable().optional() }))
+    .max(3000)
+    .nullable()
+    .optional(),
   budget: z.number().int().nonnegative().nullable().optional(),
   impactNote: z.string().max(2000).nullable().optional(),
   summary: z.string().max(2000),

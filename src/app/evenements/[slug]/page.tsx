@@ -2,7 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { AttendanceImport } from "@/components/attendance";
 import { ConfirmDeleteButton } from "@/components/confirm-delete";
+import { isAdmin } from "@/lib/auth";
+import { attendanceBreakdown } from "@/lib/participants";
 import { ExportNotionButton } from "@/components/export-notion-button";
 import { EditEventButton } from "@/components/forms/event-form";
 import { GenerateReportButton } from "@/components/report-generator";
@@ -30,6 +33,9 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
   const [communities, documents] = await Promise.all([repo.listCommunities(), repo.listDocuments()]);
   const v = toEventView(event, communities, documents);
   const partners = communities.filter((c) => event.communityIds.includes(c.id));
+  const admin = await isAdmin();
+  const list = event.participants ?? [];
+  const breakdown = attendanceBreakdown(list);
   const participants =
     v.actual !== null ? (v.expected !== null ? `${formatNumber(v.actual)} sur ${formatNumber(v.expected)}` : formatNumber(v.actual)) : v.expected !== null ? `${formatNumber(v.expected)} attendus` : null;
 
@@ -82,6 +88,40 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
               <p className="max-w-[68ch] border-l-2 border-blue pl-4 text-[15px] leading-[25px] text-ink-2">{event.impactNote}</p>
             </Panel>
           ) : null}
+          <Panel title="Participants">
+            {list.length ? (
+              <div className="flex flex-col gap-4">
+                <p className="text-[15px] leading-[25px] text-ink-2">
+                  Feuille de présence : <strong className="text-ink">{formatNumber(list.length)} participants</strong>.
+                </p>
+                <ul className="max-w-[520px] border-t border-line">
+                  {breakdown.slice(0, 12).map((b) => (
+                    <li key={b.label} className="flex items-baseline justify-between gap-4 border-b border-line py-2 text-[14px]">
+                      <span className="min-w-0 truncate">{b.label}</span>
+                      <span className="shrink-0 font-mono text-[12px] tabular-nums text-ink-2">{b.count}</span>
+                    </li>
+                  ))}
+                </ul>
+                {admin ? (
+                  <details>
+                    <summary className="cursor-pointer text-[13.5px] text-ink-2">Liste nominative (visible par l&apos;administrateur seulement)</summary>
+                    <ol className="mt-2 max-h-72 list-decimal overflow-auto pl-6 text-[13.5px] leading-[22px] text-ink-2">
+                      {list.map((p, i) => (
+                        <li key={i}>{p.name}{p.organisation ? ` · ${p.organisation}` : ""}{p.community ? ` · ${p.community}` : ""}</li>
+                      ))}
+                    </ol>
+                  </details>
+                ) : null}
+              </div>
+            ) : (
+              <p className="max-w-[68ch] text-[15px] leading-[25px] text-ink-2">
+                {typeof event.actualAttendees === "number" ? `${formatNumber(event.actualAttendees)} participants relevés, sans feuille de présence importée.` : "Aucune feuille de présence n'est importée pour cet événement."}
+              </p>
+            )}
+            <div className="mt-6">
+              <AttendanceImport eventId={event.id} hasList={list.length > 0} />
+            </div>
+          </Panel>
           <Panel title="Bilan">
             {event.report ? (
               <ReportView report={event.report} />

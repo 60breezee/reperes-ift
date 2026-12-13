@@ -8,10 +8,14 @@ export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ id: string }> };
 
 export async function GET(_request: Request, { params }: Context) {
-  const { id } = await params;
-  const repo = await getRepository();
-  const convention = await repo.getConvention(decodeURIComponent(id));
-  return convention ? ok({ convention }) : notFound("Convention");
+  try {
+    const { id } = await params;
+    const repo = await getRepository();
+    const convention = await repo.getConvention(decodeURIComponent(id));
+    return convention ? ok({ convention }) : notFound("Convention");
+  } catch (error) {
+    return handleError(error);
+  }
 }
 
 export async function PATCH(request: Request, { params }: Context) {

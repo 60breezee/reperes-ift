@@ -62,6 +62,8 @@ export interface Event {
   /** Effectifs et budget : renseignés uniquement lorsqu'ils sont connus. */
   expectedAttendees?: number | null;
   actualAttendees?: number | null;
+  /** Feuille de présence importée (CSV) : noms visibles par l'administrateur seulement. */
+  participants?: Participant[] | null;
   budget?: number | null;
   /** Note d'impact auprès de la jeunesse, saisie par l'équipe. */
   impactNote?: string | null;
@@ -165,4 +167,11 @@ export interface AskResult {
   answer: string;
   citations: Citation[];
   source: "ia" | "modele";
+}
+
+/** Personne inscrite sur une feuille de présence. */
+export interface Participant {
+  name: string;
+  organisation?: string | null;
+  community?: string | null;
 }

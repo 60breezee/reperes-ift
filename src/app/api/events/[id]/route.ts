@@ -1,4 +1,5 @@
-import { requireAdmin } from "@/lib/auth";
+import { isAdmin, requireAdmin } from "@/lib/auth";
+import { publicEvent } from "@/lib/participants";
 import { handleError, notFound, ok, readBody } from "@/lib/api";
 import { getRepository } from "@/lib/repository";
 import { eventPatchSchema } from "@/lib/schemas";
@@ -9,9 +10,13 @@ type Context = { params: Promise<{ id: string }> };
 
 export async function GET(_request: Request, { params }: Context) {
   const { id } = await params;
-  const repo = await getRepository();
-  const event = await repo.getEvent(decodeURIComponent(id));
-  return event ? ok({ event }) : notFound("Événement");
+  try {
+    const repo = await getRepository();
+    const event = await repo.getEvent(decodeURIComponent(id));
+    return event ? ok({ event: publicEvent(event, await isAdmin()) }) : notFound("Événement");
+  } catch (error) {
+    return handleError(error);
+  }
 }
 
 export async function PATCH(request: Request, { params }: Context) {
