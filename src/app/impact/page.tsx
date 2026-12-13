@@ -1,3 +1,4 @@
+import { neutralCurrency } from "@/lib/text";
 import Link from "next/link";
 import { ExtractButton, IngestionForm } from "@/components/extraction";
 import { Empty, Page, PageIntro, Panel, Stat, StatGrid, Status } from "@/components/ui";
@@ -147,7 +148,7 @@ export default async function ImpactPage({ searchParams }: { searchParams: Promi
                     ) : null}
                     <details className="mt-3">
                       <summary className="cursor-pointer text-[13.5px] text-ink-2">Lire le texte</summary>
-                      <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded-card bg-surface p-4 font-sans text-[13.5px] leading-[21px] text-ink-2">{d.rawText}</pre>
+                      <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded-card bg-surface p-4 font-sans text-[13.5px] leading-[21px] text-ink-2">{neutralCurrency(d.rawText)}</pre>
                     </details>
                     {d.extractedData ? null : <div className="mt-3"><ExtractButton documentId={d.id} /></div>}
                   </li>

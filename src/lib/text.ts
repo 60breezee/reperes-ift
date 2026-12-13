@@ -29,11 +29,26 @@ export function tokenize(text: string): string[] {
 }
 
 const fcfa = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
-export function formatFcfa(amount: number): string {
-  return `${fcfa.format(amount)} FCFA`;
+/** Montant neutre : « 1 200 000 francs » (aucune devise abrégée affichée). */
+export function formatAmount(amount: number): string {
+  return `${fcfa.format(amount)} francs`;
 }
 export function formatNumber(n: number): string {
   return fcfa.format(n);
+}
+
+/** Devise abrégée remplacée par « francs » dans tout texte affiché (documents déposés, réponses générées). */
+const CURRENCY_ABBR = /\bF\.?\s?CFA\b|\bfrancs\s+CFA\b|\bXOF\b/gi;
+export function neutralCurrency(text: string): string {
+  return text.replace(CURRENCY_ABBR, "francs");
+}
+
+/** Applique neutralCurrency à toutes les chaînes d'une structure (bilan, extraction). */
+export function neutralizeDeep<T>(value: T): T {
+  if (typeof value === "string") return neutralCurrency(value) as T;
+  if (Array.isArray(value)) return value.map((v) => neutralizeDeep(v)) as T;
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, neutralizeDeep(v)])) as T;
+  return value;
 }
 
 /** Montants « 1 200 000 FCFA » ou « 450 000 F CFA » → nombre. */

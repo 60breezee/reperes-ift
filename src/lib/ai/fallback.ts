@@ -8,7 +8,7 @@ import { formatDate, parseFrenchDates, todayIso } from "../dates";
 import { computeImpact, REPORT_TYPES } from "../impact";
 import { CATEGORY_LABELS, CONVENTION_STATUS, OFFICIAL_SPACES, SPACES } from "../labels";
 import { detectSpace } from "../notion/mapping";
-import { formatFcfa, formatNumber, normalize, parseFcfa, truncate } from "../text";
+import { formatNumber, normalize, parseFcfa, truncate } from "../text";
 import type { AskResult, Citation, Community, Convention, DocumentRecord, Event, EventCategory, EventReport, ExtractedData, IftSpace } from "../types";
 import { timeLabelOf } from "../views";
 import { toCitation, type SearchHit } from "./retrieval";
@@ -367,7 +367,6 @@ export function buildReportFromEvent(event: Event, communities: Community[], now
   const partners = communities.filter((c) => event.communityIds.includes(c.id));
   const actual = typeof event.actualAttendees === "number" ? event.actualAttendees : null;
   const expected = typeof event.expectedAttendees === "number" ? event.expectedAttendees : null;
-  const budget = typeof event.budgetFcfa === "number" ? event.budgetFcfa : null;
   const rate = actual !== null && expected ? Math.round((actual / expected) * 100) : null;
   const notes = event.notes
     .split(/(?<=[.!?])\s+/)
@@ -381,8 +380,6 @@ export function buildReportFromEvent(event: Event, communities: Community[], now
   if (actual !== null) chiffres.push({ libelle: "Participants", valeur: expected !== null ? `${formatNumber(actual)} (objectif : ${formatNumber(expected)})` : formatNumber(actual) });
   else if (expected !== null) chiffres.push({ libelle: "Public attendu", valeur: formatNumber(expected) });
   if (rate !== null) chiffres.push({ libelle: "Taux de réalisation", valeur: `${rate} %` });
-  if (budget !== null) chiffres.push({ libelle: "Budget engagé", valeur: formatFcfa(budget) });
-  if (actual && budget !== null) chiffres.push({ libelle: "Coût par participant", valeur: formatFcfa(Math.round(budget / actual)) });
   chiffres.push({ libelle: "Communautés partenaires", valeur: String(partners.length) });
 
   const tendance =
@@ -420,7 +417,6 @@ function buildForecastReport(event: Event, communities: Community[], now: Date):
     syntheseExecutive: `Bilan prévisionnel — « ${event.title} » (${CATEGORY_LABELS[event.category].toLowerCase()}) est prévu ${when}${time} à l'IFT, espace ${SPACES[event.space].label}.${typeof event.expectedAttendees === "number" ? ` ${formatNumber(event.expectedAttendees)} participants sont attendus.` : ""}${partners.length ? ` La préparation se fait${withPartners}.` : " La préparation est assurée par l'équipe de l'IFT."} ${event.summary}`.trim(),
     chiffresCles: [
       ...(typeof event.expectedAttendees === "number" ? [{ libelle: "Participants attendus", valeur: formatNumber(event.expectedAttendees) }] : []),
-      ...(typeof event.budgetFcfa === "number" ? [{ libelle: "Budget prévisionnel", valeur: formatFcfa(event.budgetFcfa) }] : []),
       { libelle: "Communautés partenaires", valeur: String(partners.length) },
       { libelle: "Date", valeur: `${formatDate(event.startDate)}${event.startTime ? ` · ${timeLabelOf(event.startTime, event.endTime)}` : ""}` },
     ],
@@ -498,10 +494,10 @@ export function extractFromText(text: string): ExtractedData {
   const engagementsIft = [...section(text, /engagements de l.?ift|actions de l.?ift/), ...section(text, /^decisions/)];
   const engagementsPartenaire = section(text, /engagements (du|des) partenaire|actions des partenaires/);
   const moyensLines = section(text, /moyens|budget/);
-  const moyens = moyensLines.map((l) => ({ description: l, montantFcfa: parseFcfa(l)[0] ?? null }));
+  const moyens = moyensLines.map((l) => ({ description: l, montant: parseFcfa(l)[0] ?? null }));
   if (!moyens.length) {
     for (const m of text.matchAll(/[^\n.]*\d[\d\s\u00a0\u202f.]*\s*(?:FCFA|F CFA)[^\n.]*/gi)) {
-      moyens.push({ description: m[0].trim().replace(/^[-•]\s*/, ""), montantFcfa: parseFcfa(m[0])[0] ?? null });
+      moyens.push({ description: m[0].trim().replace(/^[-•]\s*/, ""), montant: parseFcfa(m[0])[0] ?? null });
     }
   }
   const echeances = section(text, /^(article \d+\s*.\s*)?echeances/).map((l) => ({

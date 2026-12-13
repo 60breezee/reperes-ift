@@ -62,7 +62,7 @@ export interface Event {
   /** Effectifs et budget : renseignés uniquement lorsqu'ils sont connus. */
   expectedAttendees?: number | null;
   actualAttendees?: number | null;
-  budgetFcfa?: number | null;
+  budget?: number | null;
   /** Note d'impact auprès de la jeunesse, saisie par l'équipe. */
   impactNote?: string | null;
   summary: string;
@@ -120,7 +120,7 @@ export interface ExtractedData {
   periode: { debut: string | null; fin: string | null };
   engagementsIft: string[];
   engagementsPartenaire: string[];
-  moyens: { description: string; montantFcfa: number | null }[];
+  moyens: { description: string; montant: number | null }[];
   echeances: { date: string | null; libelle: string }[];
   pointsVigilance: string[];
   source: "ia" | "modele";

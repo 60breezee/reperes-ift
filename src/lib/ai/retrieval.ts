@@ -33,7 +33,6 @@ export function buildCorpus(events: Event[], communities: Community[], documents
           : typeof e.expectedAttendees === "number"
             ? `Participants attendus : ${e.expectedAttendees}.`
             : "",
-        typeof e.budgetFcfa === "number" ? `Budget : ${e.budgetFcfa} FCFA.` : "",
         e.communityIds.length ? `Partenaires : ${e.communityIds.map((id) => communityName.get(id) ?? id).join(", ")}.` : "",
         e.impactNote ? `Impact jeunesse : ${e.impactNote}` : "",
         e.summary,

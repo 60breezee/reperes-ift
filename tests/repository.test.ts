@@ -20,7 +20,7 @@ const baseInput = {
   status: "planifie" as const,
   expectedAttendees: 50,
   actualAttendees: null,
-  budgetFcfa: 400000,
+  budget: 400000,
   summary: "Rencontre avec de jeunes autrices.",
   notes: "",
   communityIds: ["com-plume"],

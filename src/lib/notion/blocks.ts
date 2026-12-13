@@ -1,7 +1,7 @@
 import type { BlockObjectRequest } from "@notionhq/client";
 import { formatDateRange } from "../dates";
 import { CATEGORY_LABELS, EVENT_STATUS, SPACES } from "../labels";
-import { formatFcfa, formatNumber } from "../text";
+import { formatNumber } from "../text";
 import type { Community, Event, EventReport } from "../types";
 
 /** Limite de l'API Notion pour un objet rich_text. */
@@ -94,7 +94,6 @@ export function eventToNotionBlocks(event: Event, communities: Community[] = [])
       : typeof event.expectedAttendees === "number"
         ? [bullet(`${formatNumber(event.expectedAttendees)} attendus`, "Participants")]
         : []),
-    ...(typeof event.budgetFcfa === "number" ? [bullet(formatFcfa(event.budgetFcfa), "Budget")] : []),
     ...(partners.length ? [bullet(partners.join(", "), "Communautés partenaires")] : []),
     bullet(event.id, "Référence"),
   ];

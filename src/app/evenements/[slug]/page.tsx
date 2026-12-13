@@ -4,15 +4,22 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { ExportNotionButton } from "@/components/export-notion-button";
 import { EditEventButton } from "@/components/forms/event-form";
+import { GenerateReportButton } from "@/components/report-generator";
 import { ReportView } from "@/components/report-view";
 import { Eyebrow, Meta, Page, Panel, Status } from "@/components/ui";
 import { formatDateRange, todayIso } from "@/lib/dates";
 import { DOCUMENT_TYPE_LABELS } from "@/lib/labels";
 import { getRepository } from "@/lib/repository";
-import { formatFcfa, formatNumber } from "@/lib/text";
+import { formatNumber } from "@/lib/text";
 import { toEventView } from "@/lib/views";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const event = await (await getRepository()).getEvent(decodeURIComponent(slug));
+  return event ? { title: event.title, description: event.summary || undefined } : { title: "Événement introuvable" };
+}
 
 export default async function EventPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -58,22 +65,26 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         {v.timeLabel ? <Meta label="Horaire">{v.timeLabel}</Meta> : null}
         {v.place ? <Meta label="Lieu">{v.place}</Meta> : null}
         {participants ? <Meta label="Participants">{participants}</Meta> : null}
-        {typeof event.budgetFcfa === "number" ? <Meta label="Budget">{formatFcfa(event.budgetFcfa)}</Meta> : null}
         {partners.length ? <Meta label="Organisations">{partners.map((c) => c.name).join(", ")}</Meta> : null}
       </div>
 
-      {event.report || event.notes || event.impactNote || v.documents.length || partners.length ? (
+      {(
         <div className="mt-14 flex flex-col gap-12">
           {event.impactNote ? (
             <Panel title="Impact jeunesse">
               <p className="max-w-[68ch] border-l-2 border-blue pl-4 text-[15px] leading-[25px] text-ink-2">{event.impactNote}</p>
             </Panel>
           ) : null}
-          {event.report ? (
-            <Panel title="Bilan">
+          <Panel title="Bilan">
+            {event.report ? (
               <ReportView report={event.report} />
-            </Panel>
-          ) : null}
+            ) : (
+              <p className="max-w-[68ch] text-[15px] leading-[25px] text-ink-2">Aucun bilan n&apos;a encore été rédigé pour cet événement. Il est établi à partir de la fiche, des participants et des documents liés.</p>
+            )}
+            <div className="mt-6">
+              <GenerateReportButton eventId={event.id} hasReport={Boolean(event.report)} />
+            </div>
+          </Panel>
           {event.notes ? (
             <Panel title="Notes de l'équipe">
               <p className="max-w-[68ch] text-[15px] leading-[25px] text-ink-2">{event.notes}</p>
@@ -104,7 +115,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
             </Panel>
           ) : null}
         </div>
-      ) : null}
+      )}
     </Page>
   );
 }

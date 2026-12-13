@@ -78,7 +78,7 @@ export const eventSchema = z.object({
   status: eventStatusSchema,
   expectedAttendees: z.number().int().nonnegative().nullable().optional(),
   actualAttendees: z.number().int().nonnegative().nullable().optional(),
-  budgetFcfa: z.number().int().nonnegative().nullable().optional(),
+  budget: z.number().int().nonnegative().nullable().optional(),
   impactNote: z.string().max(2000).nullable().optional(),
   summary: z.string().max(2000),
   notes: z.string().max(8000),
@@ -162,8 +162,8 @@ export const extractedDataSchema = z.object({
   engagementsIft: z.array(z.string()).describe("Engagements de l'Institut Français du Togo."),
   engagementsPartenaire: z.array(z.string()).describe("Engagements du ou des partenaires."),
   moyens: z
-    .array(z.object({ description: z.string(), montantFcfa: z.number().nullable() }))
-    .describe("Moyens matériels, humains et budgétaires ; montants en francs CFA."),
+    .array(z.object({ description: z.string(), montant: z.number().nullable() }))
+    .describe("Moyens matériels, humains et budgétaires ; montants sous forme de nombres, sans devise."),
   echeances: z
     .array(z.object({ date: isoDate.nullable(), libelle: z.string() }))
     .describe("Échéances et jalons datés."),

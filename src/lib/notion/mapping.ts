@@ -109,7 +109,7 @@ export function eventToNotionProperties(event: Event, schema: NotionSchema): Rec
         if (typeof event.actualAttendees === "number") props[name] = { number: event.actualAttendees };
         break;
       case "budget":
-        if (typeof event.budgetFcfa === "number") props[name] = { number: event.budgetFcfa };
+        if (typeof event.budget === "number") props[name] = { number: event.budget };
         break;
       case "reference":
         props[name] = { rich_text: rt(event.id) };
@@ -176,7 +176,7 @@ export interface ImportedEventFields {
   venue: string;
   expectedAttendees?: number;
   actualAttendees?: number | null;
-  budgetFcfa?: number;
+  budget?: number;
   reference?: string;
   summary: string;
 }
@@ -210,7 +210,7 @@ export function notionPageToEventFields(
     venue: spaceText,
     expectedAttendees: num("expected"),
     actualAttendees: get("actual") ? (num("actual") ?? null) : undefined,
-    budgetFcfa: num("budget"),
+    budget: num("budget"),
     reference: textOf(get("reference")) || undefined,
     summary: textOf(get("summary")),
   };

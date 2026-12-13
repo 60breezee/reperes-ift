@@ -103,7 +103,7 @@ export function importChanges(event: Event, item: ImportedEventFields): Partial<
   if (item.venue && !event.venue) next.venue = item.venue;
   if (typeof item.expectedAttendees === "number" && item.expectedAttendees !== event.expectedAttendees) next.expectedAttendees = item.expectedAttendees;
   if (typeof item.actualAttendees === "number" && item.actualAttendees !== event.actualAttendees) next.actualAttendees = item.actualAttendees;
-  if (typeof item.budgetFcfa === "number" && item.budgetFcfa !== event.budgetFcfa) next.budgetFcfa = item.budgetFcfa;
+  if (typeof item.budget === "number" && item.budget !== event.budget) next.budget = item.budget;
   if (item.summary && item.summary !== event.summary) next.summary = item.summary;
   if (item.notionPageId !== event.notionPageId) next.notionPageId = item.notionPageId;
   return next;
@@ -165,7 +165,7 @@ export async function mergeImportedEvents(repo: Repository, items: ImportedEvent
         status: item.status ?? "a-valider",
         expectedAttendees: item.expectedAttendees ?? null,
         actualAttendees: item.actualAttendees ?? null,
-        budgetFcfa: item.budgetFcfa ?? null,
+        budget: item.budget ?? null,
         summary: item.summary,
         notes: "Fiche importée depuis Notion.",
         communityIds: [],

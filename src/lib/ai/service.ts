@@ -4,7 +4,7 @@ import { todayIso } from "../dates";
 import { CATEGORY_LABELS, SPACES } from "../labels";
 import type { Repository } from "../repository/types";
 import { eventReportContentSchema, extractedContentSchema } from "../schemas";
-import { formatFcfa } from "../text";
+import { neutralCurrency, neutralizeDeep } from "../text";
 import type { AskResult, Community, DocumentRecord, DocumentType, Event, EventReport, ExtractedData } from "../types";
 import { answerFromArchives, buildReportFromEvent, isUpcomingEvent, detectIngestionLinks, extractFromText, type IngestionDetection } from "./fallback";
 import { liveText, renumberCitations } from "./citations";
@@ -27,7 +27,7 @@ const STRUCTURED_MAX_TOKENS = 1600;
 const ASK_MAX_TOKENS = 700;
 
 const SYSTEM_BASE =
-  "Tu travailles pour l'Institut Français du Togo (Lomé). Tu rédiges en français institutionnel, clair et sobre, avec la typographie française (« », espaces insécables). Tu n'inventes jamais de chiffres, de noms ou de dates : tu t'appuies uniquement sur les données fournies.";
+  "Tu travailles pour l'Institut Français du Togo (Lomé). Tu rédiges en français institutionnel, clair et sobre, avec la typographie française (« », espaces insécables). Tu n'inventes jamais de chiffres, de noms ou de dates : tu t'appuies uniquement sur les données fournies. Pour un montant, écris « francs », sans abréviation de devise.";
 
 export interface WithEngine {
   engine: "ia" | "modele";
@@ -59,7 +59,7 @@ export async function* askArchivesStream(repo: Repository, question: string): As
   const events = allEvents.filter((e) => e.status !== "a-valider");
   const corpus = buildCorpus(events, communities, documents, conventions);
   const hits = searchCorpus(question, corpus, SEARCH_LIMIT);
-  const fallback = () => answerFromArchives({ question, hits, events, communities, conventions, documents, alerts, today: todayIso() });
+  const fallback = () => neutralizeDeep(answerFromArchives({ question, hits, events, communities, conventions, documents, alerts, today: todayIso() }));
 
   const resolved = getLanguageModel();
   if (!resolved) {
@@ -88,7 +88,7 @@ export async function* askArchivesStream(repo: Repository, question: string): As
     let shown = "";
     for await (const chunk of run.textStream) {
       raw += chunk;
-      const visible = liveText(raw);
+      const visible = neutralCurrency(liveText(raw));
       if (visible !== shown) {
         shown = visible;
         yield { type: "delta", text: visible };
@@ -98,7 +98,8 @@ export async function* askArchivesStream(repo: Repository, question: string): As
     const full = await run.text;
     if (!full.trim()) throw new Error("Réponse vide.");
     // Les renvois [n] du modèle suivent l'ordre du contexte ; la liste affichée est numérotée dans l'ordre de leur mention.
-    const { answer, order } = renumberCitations(full, sources.length);
+    const { answer: rawAnswer, order } = renumberCitations(full, sources.length);
+    const answer = neutralCurrency(rawAnswer);
     const list = order.length ? order : sources.slice(0, 3).map((_, i) => i + 1);
     yield { type: "result", result: { answer, citations: list.map((n) => toCitation(sources[n - 1])), source: "ia", engine: "ia" } };
   } catch (error) {
@@ -122,7 +123,6 @@ function describeEvent(event: Event, communities: Community[], documents: Docume
     `Espace : ${SPACES[event.space].label}${event.venue ? ` (${event.venue})` : ""}`,
     `Public attendu : ${event.expectedAttendees ?? "non renseigné"}`,
     `Participants réels : ${event.actualAttendees ?? "non renseigné"}`,
-    `Budget : ${typeof event.budgetFcfa === "number" ? formatFcfa(event.budgetFcfa) : "non renseigné"}`,
     `Partenaires : ${partners.join(", ") || "aucun"}`,
     `Présentation : ${event.summary}`,
     `Notes de l'équipe : ${event.notes || "aucune"}`,
@@ -164,6 +164,7 @@ export async function generateEventReport(
     report = buildReportFromEvent(event, communities);
   }
 
+  report = neutralizeDeep(report);
   const saved = save ? ((await repo.updateEvent(event.id, { report })) ?? event) : { ...event, report };
   return { event: saved, report, engine, warning };
 }
@@ -202,7 +203,7 @@ export async function extractDocument(repo: Repository, req: ExtractionRequest):
         model: resolved.model,
         timeout: TIMEOUT_MS,
         maxOutputTokens: STRUCTURED_MAX_TOKENS,
-        system: `${SYSTEM_BASE} Tu extrais les informations d'une convention, d'un compte rendu ou d'un programme. Dates au format AAAA-MM-JJ, montants en francs CFA. Laisse null ou une liste vide ce qui n'apparaît pas dans le texte.`,
+        system: `${SYSTEM_BASE} Tu extrais les informations d'une convention, d'un compte rendu ou d'un programme. Dates au format AAAA-MM-JJ, montants sous forme de nombres, sans devise. Laisse null ou une liste vide ce qui n'apparaît pas dans le texte.`,
         prompt: text,
         output: Output.object({ schema: extractedContentSchema }),
       });
@@ -216,6 +217,7 @@ export async function extractDocument(repo: Repository, req: ExtractionRequest):
     extracted = extractFromText(text);
   }
 
+  extracted = neutralizeDeep(extracted);
   const communities = await repo.listCommunities();
   const detection = detectIngestionLinks(text, extracted, communities);
   let createdEvent: Event | null = null;
@@ -234,7 +236,7 @@ export async function extractDocument(repo: Repository, req: ExtractionRequest):
       status: "a-valider",
       expectedAttendees: null,
       actualAttendees: null,
-      budgetFcfa: extracted.moyens.reduce((s, m) => s + (m.montantFcfa ?? 0), 0) || null,
+      budget: extracted.moyens.reduce((s, m) => s + (m.montant ?? 0), 0) || null,
       summary: extracted.objet,
       notes: "Fiche créée automatiquement à partir d'un document déposé. À relire avant publication.",
       communityIds: detection.communities.map((c) => c.id),

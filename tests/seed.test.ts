@@ -37,7 +37,7 @@ describe("données publiées de l'IFT", () => {
     for (const e of seed.events) {
       expect(e.expectedAttendees ?? null).toBeNull();
       expect(e.actualAttendees ?? null).toBeNull();
-      expect(e.budgetFcfa ?? null).toBeNull();
+      expect(e.budget ?? null).toBeNull();
       expect(e.report).toBeNull();
     }
     for (const c of seed.communities) {

@@ -173,7 +173,7 @@ describe("extraction structurée et ingestion", () => {
     expect(data.periode).toEqual({ debut: "2026-02-01", fin: "2027-06-30" });
     expect(data.engagementsIft.length).toBe(3);
     expect(data.engagementsPartenaire.length).toBe(3);
-    expect(data.moyens.map((m) => m.montantFcfa)).toEqual([450000, 300000]);
+    expect(data.moyens.map((m) => m.montant)).toEqual([450000, 300000]);
     expect(data.echeances[0]).toEqual({ date: "2026-03-15", libelle: "calendrier annuel des rencontres." });
     expect(data.pointsVigilance.join(" ")).toMatch(/résiliée/);
   });
@@ -201,7 +201,7 @@ describe("extraction structurée et ingestion", () => {
     const text =
       "Compte rendu — préparation du concert de la Scène Jimi Hope du 6 mars 2027 avec l'Orchestre des jeunes de Lomé. Budget : 1 500 000 FCFA.";
     const out = await extractDocument(repo, { text, createRecord: true, save: true });
-    expect(out.createdEvent).toMatchObject({ status: "a-valider", space: "scene-jimi-hope", communityIds: ["com-orchestre"], startDate: "2027-03-06", category: "musique", budgetFcfa: 1500000 });
+    expect(out.createdEvent).toMatchObject({ status: "a-valider", space: "scene-jimi-hope", communityIds: ["com-orchestre"], startDate: "2027-03-06", category: "musique", budget: 1500000 });
     expect(out.document?.eventId).toBe(out.createdEvent?.id);
     expect(out.document?.extractedData?.source).toBe("modele");
     expect((await repo.getStats()).eventsToValidate).toBe(1);
