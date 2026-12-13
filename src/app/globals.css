@@ -98,8 +98,8 @@ body {
 }
 
 /*
- * Champs de saisie : pas de rectangle de focus par-dessus la bordure.
- * Le focus clavier se lit sur la bordure bleue et un halo discret qui suit les angles du champ.
+ * Champs de saisie : aucun rectangle de focus.
+ * Le focus se lit uniquement sur un soulignement bleu en bas du champ, comme la ligne de recherche de la Mémoire IA.
  * Les cases à cocher et boutons radio gardent le contour clavier global.
  */
 input:not([type="checkbox"]):not([type="radio"]),
@@ -107,17 +107,18 @@ textarea,
 select {
   -webkit-tap-highlight-color: transparent;
 }
+input:not([type="checkbox"]):not([type="radio"]):focus,
 input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+textarea:focus,
 textarea:focus-visible,
+select:focus,
 select:focus-visible {
   outline: none;
+  box-shadow: inset 0 -2px 0 0 var(--blue);
 }
-.field:focus-visible {
-  box-shadow: 0 0 0 3px rgb(53 88 162 / 0.14);
-}
-textarea.field:focus,
-textarea.field:focus-visible {
-  border-color: var(--blue);
+/* Bouton associé à un champ de fichier masqué : même soulignement quand le champ a le focus. */
+:has(> input[type="file"].sr-only:focus-visible) label {
+  box-shadow: inset 0 -2px 0 0 var(--blue);
 }
 
 input[type="search"]::-webkit-search-decoration,
@@ -194,9 +195,11 @@ input[type="search"]::-webkit-search-cancel-button {
 .field:hover {
   border-color: var(--line-strong);
 }
-.field:focus {
+.field:focus,
+.field:focus-visible {
   outline: none;
-  border-color: var(--blue);
+  border-color: var(--line);
+  box-shadow: inset 0 -2px 0 0 var(--blue);
 }
 .field::placeholder {
   color: var(--stone);
@@ -212,7 +215,7 @@ textarea.field {
   resize: vertical;
 }
 textarea.field:focus {
-  border-color: var(--ink);
+  border-color: var(--line);
 }
 select.field {
   appearance: none;

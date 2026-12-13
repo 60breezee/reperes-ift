@@ -98,7 +98,7 @@ function Select({ label, value, onChange, children }: { label: string; value: st
     <label className="flex min-w-0 flex-col gap-1.5">
       <span className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-stone">{label}</span>
       <span className="relative">
-        <select value={value} onChange={(e) => onChange(e.target.value)} className="h-11 w-full cursor-pointer appearance-none rounded-card border border-line bg-white pl-3 pr-9 text-[14px] font-medium text-ink outline-none transition-[border-color,box-shadow] hover:border-ink/40 focus:border-blue focus-visible:shadow-[0_0_0_3px_rgb(53_88_162/0.14)]">
+        <select value={value} onChange={(e) => onChange(e.target.value)} className="h-11 w-full cursor-pointer appearance-none rounded-card border border-line bg-white pl-3 pr-9 text-[14px] font-medium text-ink outline-none transition-[border-color,box-shadow] hover:border-ink/40 focus:border-line focus-visible:shadow-[inset_0_-2px_0_0_var(--blue)]">
           {children}
         </select>
         <ChevronRight aria-hidden className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 rotate-90 text-stone" strokeWidth={1.8} />
@@ -290,7 +290,7 @@ export function ArchiveExplorer({
         <span className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-stone">Recherche</span>
         <span className="relative">
           <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-stone" strokeWidth={1.8} />
-          <input value={f.q} onChange={(e) => setFilters({ q: e.target.value })} placeholder="Titre, artiste, lieu, communauté…" aria-label="Rechercher un événement" className="h-11 w-full rounded-card border border-line bg-white pl-9 pr-3 text-[14px] text-ink outline-none transition-[border-color,box-shadow] placeholder:text-stone hover:border-ink/40 focus:border-blue focus-visible:shadow-[0_0_0_3px_rgb(53_88_162/0.14)]" type="search" />
+          <input value={f.q} onChange={(e) => setFilters({ q: e.target.value })} placeholder="Titre, artiste, lieu, communauté…" aria-label="Rechercher un événement" className="h-11 w-full rounded-card border border-line bg-white pl-9 pr-3 text-[14px] text-ink outline-none transition-[border-color,box-shadow] placeholder:text-stone hover:border-ink/40 focus:border-line focus-visible:shadow-[inset_0_-2px_0_0_var(--blue)]" type="search" />
         </span>
       </label>
     </div>
