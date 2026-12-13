@@ -16,7 +16,7 @@ const TIMEOUT_MS = 25_000;
 /** Nombre de fiches issues de la recherche lexicale transmises au modèle. */
 const SEARCH_LIMIT = 8;
 /** Fiches de recherche ajoutées aux fiches d'un mois demandé. */
-const EXTRA_SOURCES_FOR_MONTH = 3;
+const EXTRA_SOURCES_FOR_MONTH = 0;
 /** Plafond de fiches transmises au modèle. */
 const MAX_SOURCES = 24;
 /** Longueur maximale du texte de chaque fiche dans le contexte. */
@@ -81,7 +81,7 @@ export async function* askArchivesStream(repo: Repository, question: string): As
       model: resolved.model,
       timeout: TIMEOUT_MS,
       maxOutputTokens: ASK_MAX_TOKENS,
-      system: SYSTEM_BASE + " Réponds à la question à partir des fiches numérotées, en texte brut (ni Markdown, ni gras), de façon concise. Cite chaque fiche utilisée par son numéro entre crochets, par exemple [2], un seul numéro par crochet, placé à la fin de la phrase ou de l'élément qu'il appuie (jamais en début de ligne). Pour une question de liste (événements d'un mois, partenaires, conventions…), énumère TOUTES les fiches correspondantes du contexte, par ordre chronologique, sans en omettre, et ne dis jamais qu'il n'y en a pas d'autres alors que d'autres fiches correspondent. Si les fiches ne permettent pas de répondre, dis-le simplement. Nous sommes le " + todayIso() + ".",
+      system: SYSTEM_BASE + " Réponds à la question à partir des fiches numérotées, en texte brut (ni Markdown, ni gras), de façon concise. Cite chaque fiche utilisée par son numéro entre crochets, par exemple [2], un seul numéro par crochet, placé à la fin de la phrase ou de l'élément qu'il appuie (jamais en début de ligne). Pour une question de liste (événements d'un mois, partenaires, conventions…), énumère TOUTES les fiches correspondantes du contexte, par ordre chronologique, sans en omettre, et ne dis jamais qu'il n'y en a pas d'autres alors que d'autres fiches correspondent. N'évoque que les fiches qui répondent à la question. Si les fiches ne permettent pas de répondre, dis-le simplement. Nous sommes le " + todayIso() + ".",
       prompt: "Fiches :\n" + (context || "(aucune)") + "\n\nConventions arrivant à échéance sous 60 jours :\n" + (alertText || "(aucune)") + "\n\nQuestion : " + question,
     });
     let raw = "";

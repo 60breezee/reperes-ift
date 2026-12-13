@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { liveText, renumberCitations } from "@/lib/ai/citations";
+import { liveText, renumberCitations, tidyAnswer } from "@/lib/ai/citations";
 import { monthEventHits, monthOfQuestion } from "@/lib/ai/month";
 import { buildCorpus } from "@/lib/ai/retrieval";
 import { MemoryRepository } from "@/lib/repository/memory";
@@ -132,5 +132,20 @@ describe("texte affiché pendant la rédaction", () => {
     expect(liveText("Deux séances [4, 2] puis [1")).toBe("Deux séances puis");
     expect(liveText("Texte sans renvoi.")).toBe("Texte sans renvoi.");
     expect(liveText("Crochet [fiche] conservé")).toBe("Crochet [fiche] conservé");
+  });
+});
+
+describe("mise en forme des listes", () => {
+  it("place les renvois en fin de ligne et resserre la liste", () => {
+    const raw = "Les événements :\n\n[1] Rencontre littéraire, le 12.\n\n- [2][3] Festival, le 12.\n\nFin.";
+    expect(tidyAnswer(raw)).toBe("Les événements :\n• Rencontre littéraire, le 12. [1]\n• Festival, le 12. [2][3]\n\nFin.");
+    const r = renumberCitations(raw, 3);
+    expect(r.answer).toBe("Les événements :\n• Rencontre littéraire, le 12. [1]\n• Festival, le 12. [2][3]\n\nFin.");
+    expect(r.order).toEqual([1, 2, 3]);
+  });
+
+  it("ne touche pas aux phrases dont le renvoi est déjà en fin de ligne", () => {
+    const ok = "- Rencontre, le 12 [1].\n- Festival, le 12 [2].";
+    expect(tidyAnswer(ok)).toBe(ok);
   });
 });

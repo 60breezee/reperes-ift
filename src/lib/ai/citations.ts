@@ -16,7 +16,20 @@ export interface RenumberedAnswer {
 
 const MARKER = /(\s*)\[\s*(\d+(?:\s*[,;]\s*\d+)*)\s*\]/g;
 
+/**
+ * Met en forme une liste produite par le modèle : un renvoi placé en début de ligne passe en fin de ligne
+ * (« [2] Titre… » devient « • Titre… [2] »), et les lignes vides entre deux éléments de liste disparaissent.
+ */
+export function tidyAnswer(answer: string): string {
+  const lines = answer.split("\n").map((line) => {
+    const m = line.match(/^\s*(?:[-•*]\s*)?((?:\[\d+(?:\s*[,;]\s*\d+)*\]\s*)+)(\S.*)$/);
+    return m ? "• " + m[2].trim() + " " + m[1].trim() : line;
+  });
+  return lines.join("\n").replace(/\n\s*\n+(?=\s*[-•*] )/g, "\n").replace(/\n{3,}/g, "\n\n");
+}
+
 export function renumberCitations(answer: string, total: number, alsoCited: number[] = []): RenumberedAnswer {
+  answer = tidyAnswer(answer);
   const order: number[] = [];
   const valid = (n: number) => Number.isInteger(n) && n >= 1 && n <= total;
   const slot = (n: number) => {
