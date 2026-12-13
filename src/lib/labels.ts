@@ -28,7 +28,7 @@ export const EVENT_STATUS: Record<EventStatus, { label: string; tone: Tone }> = 
   brouillon: { label: "Brouillon", tone: "neutral" },
   planifie: { label: "Planifié", tone: "info" },
   confirme: { label: "Confirmé", tone: "ok" },
-  termine: { label: "Archivé", tone: "neutral" },
+  termine: { label: "Terminé", tone: "neutral" },
   annule: { label: "Annulé", tone: "err" },
 };
 

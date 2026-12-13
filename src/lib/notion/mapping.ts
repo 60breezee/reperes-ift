@@ -91,8 +91,10 @@ export function eventToNotionProperties(event: Event, schema: NotionSchema): Rec
         const label = EVENT_STATUS[event.status].label;
         if (m.notionType === "status") {
           // Les options d'une propriété « status » ne peuvent pas être créées par l'API.
-          const exists = schema[name].status?.options.some((o) => normalize(o.name) === normalize(label));
-          if (exists) props[name] = { status: { name: label } };
+          // « Terminé » s'appelait « Archivé » : les deux libellés sont acceptés.
+          const accepted = event.status === "termine" ? [label, "Archivé", "Done", "Terminé"] : [label];
+          const option = schema[name].status?.options.find((o) => accepted.some((a) => normalize(o.name) === normalize(a)));
+          if (option) props[name] = { status: { name: option.name } };
         } else {
           props[name] = { select: { name: label } };
         }
@@ -205,7 +207,7 @@ export function notionPageToEventFields(
     startDate: date?.start?.slice(0, 10) ?? null,
     endDate: (date?.end ?? date?.start)?.slice(0, 10) ?? null,
     category: matchLabel(textOf(get("category")), CATEGORY_LABELS),
-    status: matchLabel(textOf(get("status")), statusLabels),
+    status: /^archive/.test(normalize(textOf(get("status")))) ? "termine" : matchLabel(textOf(get("status")), statusLabels),
     space: matchLabel(spaceText, spaceLabels) ?? detectSpace(spaceText),
     venue: spaceText,
     expectedAttendees: num("expected"),

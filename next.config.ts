@@ -6,6 +6,10 @@ const nextConfig: NextConfig = {
     agentUpgrade: false,
   },
   poweredByHeader: false,
+  // Ancienne adresse des documents : regroupés dans « Impact & comptes rendus ».
+  async redirects() {
+    return [{ source: "/documents", destination: "/impact", permanent: true }];
+  },
   turbopack: {
     rules: {
       "*.css": {

@@ -38,11 +38,55 @@ export function readQuery<S extends z.ZodType>(
   return { data: parsed.data };
 }
 
+const FIELD_LABELS: Record<string, string> = {
+  title: "Titre",
+  name: "Nom",
+  domain: "Type ou secteur",
+  startDate: "Date de début",
+  endDate: "Date de fin",
+  startTime: "Heure de début",
+  endTime: "Heure de fin",
+  space: "Espace",
+  venue: "Précision de lieu",
+  category: "Discipline",
+  status: "Statut",
+  expectedAttendees: "Public attendu",
+  actualAttendees: "Participants réels",
+  summary: "Résumé",
+  impactNote: "Note d'impact jeunesse",
+  notes: "Notes",
+  description: "Description",
+  website: "Site",
+  contactEmail: "Adresse e-mail",
+  communityId: "Communauté",
+  communityIds: "Communautés partenaires",
+  signedAt: "Date de signature",
+  text: "Texte du document",
+  type: "Type de document",
+  date: "Date",
+  eventId: "Événement",
+  question: "Question",
+  code: "Code d'accès",
+};
+
+/** Message d'erreur lisible : remplace les formulations génériques de validation. */
+function humanize(issue: z.core.$ZodIssue): string {
+  const i = issue as { code: string; minimum?: number | bigint; maximum?: number | bigint; origin?: string; message: string };
+  if (i.code === "too_small" && i.origin === "string") return Number(i.minimum) <= 1 ? "champ obligatoire." : `${i.minimum} caractères minimum.`;
+  if (i.code === "too_big" && i.origin === "string") return `${i.maximum} caractères maximum.`;
+  if (i.code === "too_small" && i.origin === "number") return `valeur minimale ${i.minimum}.`;
+  if (i.code === "invalid_type") return "valeur manquante ou invalide.";
+  return i.message.charAt(0).toLowerCase() + i.message.slice(1);
+}
+
 export function firstIssue(error: z.ZodError): string {
   const issue = error.issues[0];
   if (!issue) return "Données invalides.";
-  const path = issue.path.join(".");
-  return path ? `${path} : ${issue.message}` : issue.message;
+  const field = String(issue.path[0] ?? "");
+  const label = FIELD_LABELS[field];
+  if (!field) return issue.message;
+  // Libellé du champ tel qu'affiché dans les formulaires, jamais le nom technique.
+  return `${label ?? "Champ"} : ${humanize(issue)}`;
 }
 
 /** Convertit une erreur de validation levée par le dépôt en réponse 400. */

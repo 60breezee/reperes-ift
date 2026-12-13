@@ -19,7 +19,7 @@ const STATUS_OPTIONS: EventStatus[] = ["planifie", "confirme", "termine", "annul
 export type CommunityOption = { id: string; name: string };
 
 function emptyState(today: string) {
-  return { title: "", category: "numerique" as EventCategory, startDate: today, endDate: "", startTime: "", endTime: "", space: "salle-conference" as IftSpace, venue: "", status: "planifie" as EventStatus, actual: "", impactNote: "", summary: "", communityIds: [] as string[] };
+  return { title: "", category: "numerique" as EventCategory, startDate: today, endDate: "", startTime: "", endTime: "", space: "salle-conference" as IftSpace, venue: "", status: "planifie" as EventStatus, expected: "", actual: "", impactNote: "", summary: "", communityIds: [] as string[] };
 }
 
 function fromView(e: EventView) {
@@ -33,6 +33,7 @@ function fromView(e: EventView) {
     space: e.space,
     venue: e.venue,
     status: e.status,
+    expected: e.expected === null ? "" : String(e.expected),
     actual: e.actual === null ? "" : String(e.actual),
     impactNote: e.impactNote,
     summary: e.summary,
@@ -54,8 +55,19 @@ export function EventForm({ event, communities, today, onSaved, onDeleted }: { e
     setBusy(true);
     setError(null);
     const actual = v.actual.trim() === "" ? null : Number(v.actual);
-    if (actual !== null && (!Number.isInteger(actual) || actual < 0)) {
-      setError("Le nombre de participants doit être un entier positif.");
+    const expected = v.expected.trim() === "" ? null : Number(v.expected);
+    const problem =
+      v.title.trim().length < 3
+        ? "Titre : 3 caractères minimum."
+        : v.endDate && v.endDate < v.startDate
+          ? "Date de fin : elle doit être postérieure ou égale à la date de début."
+          : actual !== null && (!Number.isInteger(actual) || actual < 0)
+            ? "Participants réels : un nombre entier positif."
+            : expected !== null && (!Number.isInteger(expected) || expected < 0)
+              ? "Public attendu : un nombre entier positif."
+              : null;
+    if (problem) {
+      setError(problem);
       setBusy(false);
       return;
     }
@@ -70,6 +82,7 @@ export function EventForm({ event, communities, today, onSaved, onDeleted }: { e
       venue: v.venue.trim(),
       status: v.status,
       actualAttendees: actual,
+      expectedAttendees: expected,
       impactNote: v.impactNote.trim() || null,
       summary: v.summary.trim(),
       communityIds: v.communityIds,
@@ -97,7 +110,8 @@ export function EventForm({ event, communities, today, onSaved, onDeleted }: { e
           <input id={`${id}-debut`} name="startDate" type="date" required value={v.startDate} onChange={(e) => set("startDate", e.target.value)} className="field" />
         </Field>
         <Field label="Date de fin (facultatif)" htmlFor={`${id}-fin`}>
-          <input id={`${id}-fin`} name="endDate" type="date" min={v.startDate} value={v.endDate} onChange={(e) => set("endDate", e.target.value)} className="field" />
+          <input id={`${id}-fin`} name="endDate" type="date" min={v.startDate} value={v.endDate} onChange={(e) => set("endDate", e.target.value)} aria-invalid={Boolean(v.endDate && v.endDate < v.startDate)} className="field" />
+          {v.endDate && v.endDate < v.startDate ? <p role="alert" className="text-[12.5px] text-err">La date de fin précède la date de début.</p> : null}
         </Field>
         <Field label="Heure de début" htmlFor={`${id}-hd`}>
           <input id={`${id}-hd`} name="startTime" type="time" value={v.startTime} onChange={(e) => set("startTime", e.target.value)} className="field" />
@@ -108,7 +122,7 @@ export function EventForm({ event, communities, today, onSaved, onDeleted }: { e
         <Field label="Espace" htmlFor={`${id}-espace`}>
           <select id={`${id}-espace`} name="space" value={v.space} onChange={(e) => set("space", e.target.value as IftSpace)} className="field">
             {SPACE_OPTIONS.map((s) => (
-              <option key={s} value={s}>{s === "ift" ? "IFT (espace à préciser)" : SPACES[s].label}</option>
+              <option key={s} value={s}>{s === "ift" ? "Institut Français du Togo (salle non précisée)" : SPACES[s].label}</option>
             ))}
           </select>
         </Field>
@@ -142,6 +156,9 @@ export function EventForm({ event, communities, today, onSaved, onDeleted }: { e
           ))}
         </div>
       </fieldset>
+      <Field label="Public attendu" hint="Jauge ou nombre d'inscrits prévus (facultatif)." htmlFor={`${id}-attendus`}>
+        <input id={`${id}-attendus`} name="expectedAttendees" type="number" min={0} step={1} inputMode="numeric" value={v.expected} onChange={(e) => set("expected", e.target.value)} className="field" />
+      </Field>
       <Field label="Participants réels" hint="Nombre relevé à l'issue de l'événement. Laissez vide tant qu'il n'est pas connu." htmlFor={`${id}-participants`}>
         <input id={`${id}-participants`} name="actualAttendees" type="number" min={0} step={1} inputMode="numeric" value={v.actual} onChange={(e) => set("actual", e.target.value)} className="field" />
       </Field>
@@ -153,7 +170,7 @@ export function EventForm({ event, communities, today, onSaved, onDeleted }: { e
       </Field>
       <FormError message={error} />
       <div className="flex flex-wrap gap-3 border-t border-line pt-5">
-        <button type="submit" disabled={busy || v.title.trim().length < 3} className={buttonClass.primary}>
+        <button type="submit" disabled={busy || v.title.trim().length < 3 || Boolean(v.endDate && v.endDate < v.startDate)} className={buttonClass.primary}>
           {busy ? "Enregistrement…" : event ? "Enregistrer les modifications" : "Créer l'événement"}
         </button>
         {event ? (

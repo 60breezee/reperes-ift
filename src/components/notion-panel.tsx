@@ -8,7 +8,7 @@ import { formatDateRange } from "@/lib/dates";
 import type { Tone } from "@/lib/labels";
 import type { ImportPreview, ImportState } from "@/lib/notion/sync";
 import { plural, summarizeImport } from "@/lib/notion/summary";
-import { notifyLoginRequired } from "./admin";
+import { AdminGate, notifyLoginRequired } from "./admin";
 import { buttonClass, Status } from "./ui";
 
 export function NotionConnectForm({ connected, source }: { connected: boolean; source: "env" | "session" | null }) {
@@ -59,18 +59,18 @@ export function NotionConnectForm({ connected, source }: { connected: boolean; s
     );
   }
   if (connected) {
-    return <p className="py-4 text-ink-2">Connexion configurée sur le serveur (variables d&apos;environnement).</p>;
+    return <p className="py-4 text-ink-2">Notion est connecté pour toute l&apos;équipe : aucune action n&apos;est nécessaire.</p>;
   }
 
   return (
     <form action={connect} className="flex flex-col gap-3 py-4">
       <ol className="list-decimal pl-5 text-[13px] text-ink-2">
-        <li>Créez une intégration interne sur notion.so/profile/integrations et copiez sa clé.</li>
-        <li>Partagez la base Événements avec l&apos;intégration (menu « Connexions »).</li>
+        <li>Sur notion.so/profile/integrations, créez une connexion « interne » et copiez sa clé secrète.</li>
+        <li>Ouvrez la base Événements, menu « … » puis « Connexions », et ajoutez cette connexion.</li>
         <li>Collez la clé et le lien de la base ci-dessous.</li>
       </ol>
       <label className="flex flex-col gap-1 text-[13px] text-ink-2">
-        Clé d&apos;intégration
+        Clé secrète de la connexion
         <input name="apiKey" type="password" required autoComplete="off" className={buttonClass.field} placeholder="ntn_…" />
       </label>
       <label className="flex flex-col gap-1 text-[13px] text-ink-2">
@@ -83,9 +83,11 @@ export function NotionConnectForm({ connected, source }: { connected: boolean; s
       </label>
       <p className="text-xs text-stone">La clé est chiffrée dans un cookie sécurisé, inaccessible au navigateur, et expire après 8 heures.</p>
       <div>
-        <button type="submit" disabled={busy} className={buttonClass.primary}>
-          {busy ? "Vérification…" : "Connecter Notion"}
-        </button>
+        <AdminGate>
+          <button type="submit" disabled={busy} className={buttonClass.primary}>
+            {busy ? "Vérification…" : "Connecter Notion"}
+          </button>
+        </AdminGate>
       </div>
       {message ? <p role="status" className={message.tone === "ok" ? "text-ok" : "text-err"}>{message.text}</p> : null}
     </form>
@@ -164,9 +166,11 @@ export function NotionImportPanel({ preview }: { preview: ImportPreview }) {
           <button type="button" onClick={() => router.refresh()} disabled={busy} className={buttonClass.secondary}>
             <RefreshCw aria-hidden className="size-4" strokeWidth={1.6} /> Actualiser
           </button>
-          <button type="button" onClick={run} disabled={busy || pending === 0} className={buttonClass.primary}>
-            {busy ? "Import en cours…" : pending === 0 ? "Tout est à jour" : pending === 1 ? "Importer la fiche" : "Importer les " + pending + " fiches"}
-          </button>
+          <AdminGate reason="L'import depuis Notion est réservé à l'équipe de l'Institut Français du Togo.">
+            <button type="button" onClick={run} disabled={busy || pending === 0} className={buttonClass.primary}>
+              {busy ? "Import en cours…" : pending === 0 ? "Tout est à jour" : pending === 1 ? "Importer la fiche" : "Importer les " + pending + " fiches"}
+            </button>
+          </AdminGate>
         </div>
       </div>
       {message ? (

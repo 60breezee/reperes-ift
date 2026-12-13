@@ -22,3 +22,17 @@ export async function getActiveNotion(): Promise<{ config: NotionConfig; service
   if (!config) return null;
   return { config, service: serviceFor(config.apiKey), databaseId: config.eventsDatabaseId };
 }
+
+const connectionCache = new Map<string, { at: number; value: Awaited<ReturnType<NotionService["testConnection"]>> }>();
+/** Durée de mise en cache de l'état de connexion. */
+const CONNECTION_TTL_MS = 60_000;
+
+/** État de la connexion, mis en cache 60 s : la page Notion s'affiche sans refaire tous les appels. */
+export async function testConnectionCached(active: { service: NotionService; databaseId: string }) {
+  const key = active.databaseId;
+  const hit = connectionCache.get(key);
+  if (hit && Date.now() - hit.at < CONNECTION_TTL_MS) return hit.value;
+  const value = await active.service.testConnection(active.databaseId);
+  connectionCache.set(key, { at: Date.now(), value });
+  return value;
+}
