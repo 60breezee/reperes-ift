@@ -1,10 +1,10 @@
 "use client";
 
+import { AdminSheet } from "../admin";
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import type { Community } from "@/lib/types";
-import { Sheet } from "../sheet";
 import { buttonClass } from "../ui";
 import { Field, FormError, sendJson } from "./fields";
 
@@ -68,9 +68,9 @@ export function NewCommunityButton({ initiallyOpen = false }: { initiallyOpen?: 
       <button type="button" onClick={() => setOpen(true)} className={buttonClass.primary}>
         <Plus aria-hidden className="size-4" strokeWidth={2} /> Ajouter une communauté
       </button>
-      <Sheet open={open} onClose={() => setOpen(false)} eyebrow="Communautés" title="Ajouter une communauté">
+      <AdminSheet open={open} onClose={() => setOpen(false)} eyebrow="Communautés" title="Ajouter une communauté">
         <CommunityForm onSaved={() => setOpen(false)} />
-      </Sheet>
+      </AdminSheet>
     </>
   );
 }

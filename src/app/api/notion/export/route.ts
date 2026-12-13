@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import { fail, handleError, ok, readBody } from "@/lib/api";
 import { getActiveNotion } from "@/lib/notion/server";
 import { exportEventToNotion, NotFoundError, NotionSyncError } from "@/lib/notion/sync";
@@ -8,6 +9,8 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export async function POST(request: Request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
   const body = await readBody(request, notionExportSchema);
   if (body.error) return body.error;
   try {

@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminSheet } from "./admin";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { Plus, Trash2 } from "lucide-react";
@@ -11,7 +12,6 @@ import { CONVENTION_STATUS, CONVENTION_STATUSES } from "@/lib/labels";
 import { EASE_OUT } from "@/lib/motion";
 import type { Convention, ConventionStatus } from "@/lib/types";
 import { Field, FormError, sendJson } from "./forms/fields";
-import { Sheet } from "./sheet";
 import { Status, buttonClass } from "./ui";
 
 type CommunityRef = { id: string; name: string; slug: string };
@@ -221,9 +221,9 @@ export function ConventionsBoard({ conventions, communities, today, openNew = fa
         </ul>
       )}
 
-      <Sheet open={creating} onClose={close} eyebrow="Conventions" title="Enregistrer une convention">
+      <AdminSheet open={creating} onClose={close} eyebrow="Conventions" title="Enregistrer une convention">
         <ConventionForm communities={communities} onSaved={close} />
-      </Sheet>
+      </AdminSheet>
     </>
   );
 }

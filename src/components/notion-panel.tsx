@@ -8,6 +8,7 @@ import { formatDateRange } from "@/lib/dates";
 import type { Tone } from "@/lib/labels";
 import type { ImportPreview, ImportState } from "@/lib/notion/sync";
 import { plural, summarizeImport } from "@/lib/notion/summary";
+import { notifyLoginRequired } from "./admin";
 import { buttonClass, Status } from "./ui";
 
 export function NotionConnectForm({ connected, source }: { connected: boolean; source: "env" | "session" | null }) {
@@ -28,8 +29,9 @@ export function NotionConnectForm({ connected, source }: { connected: boolean; s
           communitiesDatabaseId: form.get("communitiesDatabaseId") || undefined,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) notifyLoginRequired();
+      if (!res.ok) throw new Error(data.error ?? "Action réservée à l'administrateur.");
       setMessage({ tone: "ok", text: `Connecté à « ${data.connection.dataSourceTitle} ».` });
       router.refresh();
     } catch (error) {
@@ -41,7 +43,8 @@ export function NotionConnectForm({ connected, source }: { connected: boolean; s
 
   async function disconnect() {
     setBusy(true);
-    await fetch("/api/notion/connect", { method: "DELETE" });
+    const res = await fetch("/api/notion/connect", { method: "DELETE" });
+    if (res.status === 401) notifyLoginRequired();
     setBusy(false);
     router.refresh();
   }
@@ -110,8 +113,9 @@ export function NotionImportPanel({ preview }: { preview: ImportPreview }) {
     setMessage(null);
     try {
       const res = await fetch("/api/notion/import", { method: "POST" });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) notifyLoginRequired();
+      if (!res.ok) throw new Error(data.error ?? "Action réservée à l'administrateur.");
       setMessage({ tone: "ok", text: summarizeImport(data) });
       router.refresh();
     } catch (error) {

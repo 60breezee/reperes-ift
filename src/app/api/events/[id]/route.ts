@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import { handleError, notFound, ok, readBody } from "@/lib/api";
 import { getRepository } from "@/lib/repository";
 import { eventPatchSchema } from "@/lib/schemas";
@@ -14,6 +15,8 @@ export async function GET(_request: Request, { params }: Context) {
 }
 
 export async function PATCH(request: Request, { params }: Context) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
   const { id } = await params;
   const body = await readBody(request, eventPatchSchema);
   if (body.error) return body.error;
@@ -27,6 +30,8 @@ export async function PATCH(request: Request, { params }: Context) {
 }
 
 export async function DELETE(_request: Request, { params }: Context) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
   const { id } = await params;
   const repo = await getRepository();
   const deleted = await repo.deleteEvent(decodeURIComponent(id));

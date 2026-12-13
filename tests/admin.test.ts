@@ -1,7 +1,10 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// Ces tests exercent les routes avec une session administrateur valide (la protection est testée dans auth.test.ts).
+vi.mock("@/lib/auth", async (orig) => ({ ...(await orig<typeof import("@/lib/auth")>()), requireAdmin: async () => null, isAdmin: async () => true }));
 import { askArchives, extractDocument } from "@/lib/ai/service";
 import { computeImpact } from "@/lib/impact";
 import { MemoryRepository } from "@/lib/repository/memory";

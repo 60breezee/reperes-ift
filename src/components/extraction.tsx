@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { DOCUMENT_TYPE_LABELS, SPACES } from "@/lib/labels";
 import type { DocumentType, Event, ExtractedData, IftSpace } from "@/lib/types";
+import { notifyLoginRequired } from "./admin";
 import { buttonClass } from "./ui";
 
 interface ExtractionResponse {
@@ -18,7 +19,8 @@ interface ExtractionResponse {
 
 async function postExtract(body: Record<string, unknown>): Promise<ExtractionResponse> {
   const res = await fetch("/api/ai/extract", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  const data = await res.json();
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401) notifyLoginRequired();
   if (!res.ok) throw new Error(data.error ?? "Extraction impossible.");
   return data;
 }

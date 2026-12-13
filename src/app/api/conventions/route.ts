@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth";
 import { handleError, ok, readBody, readQuery } from "@/lib/api";
 import { getRepository } from "@/lib/repository";
 import { conventionFiltersSchema, conventionInputSchema } from "@/lib/schemas";
@@ -13,6 +14,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
   const body = await readBody(request, conventionInputSchema);
   if (body.error) return body.error;
   try {

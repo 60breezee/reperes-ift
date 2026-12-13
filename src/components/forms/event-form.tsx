@@ -1,12 +1,12 @@
 "use client";
 
+import { AdminGate, AdminSheet } from "../admin";
 import { Pencil, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { CATEGORY_LABELS, EVENT_STATUS, OFFICIAL_SPACES, SPACES } from "@/lib/labels";
 import type { Event, EventCategory, EventStatus, IftSpace } from "@/lib/types";
 import type { EventView } from "@/lib/views";
-import { Sheet } from "../sheet";
 import { buttonClass } from "../ui";
 import { Field, FormError, sendJson } from "./fields";
 
@@ -163,18 +163,20 @@ export function EventForm({ event, communities, today, onSaved }: { event?: Even
 /** Feuille de saisie d'un événement, ouverte par le bouton « Nouvel événement » ou par « Modifier ». */
 export function EventFormSheet({ open, onClose, event, communities, today }: { open: boolean; onClose: () => void; event?: EventView | null; communities: CommunityOption[]; today: string }) {
   return (
-    <Sheet open={open} onClose={onClose} eyebrow={event ? "Événements · mise à jour" : "Événements"} title={event ? "Modifier l'événement" : "Nouvel événement"}>
+    <AdminSheet open={open} onClose={onClose} eyebrow={event ? "Événements · mise à jour" : "Événements"} title={event ? "Modifier l'événement" : "Nouvel événement"}>
       <EventForm key={event?.id ?? "nouveau"} event={event} communities={communities} today={today} onSaved={onClose} />
-    </Sheet>
+    </AdminSheet>
   );
 }
 
 /** Bouton d'en-tête : demande à l'explorateur d'ouvrir le formulaire de création. */
 export function NewEventButton() {
   return (
-    <button type="button" onClick={() => window.dispatchEvent(new Event(NEW_EVENT_EVENT))} className={buttonClass.primary}>
-      <Plus aria-hidden className="size-4" strokeWidth={2} /> Nouvel événement
-    </button>
+    <AdminGate>
+      <button type="button" onClick={() => window.dispatchEvent(new Event(NEW_EVENT_EVENT))} className={buttonClass.primary}>
+        <Plus aria-hidden className="size-4" strokeWidth={2} /> Nouvel événement
+      </button>
+    </AdminGate>
   );
 }
 
@@ -183,9 +185,11 @@ export function EditEventButton({ event, communities, today }: { event: EventVie
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={buttonClass.secondary}>
-        <Pencil aria-hidden className="size-4" strokeWidth={1.6} /> Modifier
-      </button>
+      <AdminGate>
+        <button type="button" onClick={() => setOpen(true)} className={buttonClass.secondary}>
+          <Pencil aria-hidden className="size-4" strokeWidth={1.6} /> Modifier
+        </button>
+      </AdminGate>
       <EventFormSheet open={open} onClose={() => setOpen(false)} event={event} communities={communities} today={today} />
     </>
   );

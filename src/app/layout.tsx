@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import Image from "next/image";
+import { AdminProvider } from "@/components/admin";
 import { MotionProvider } from "@/components/motion-provider";
 import { SiteHeader } from "@/components/site-header";
+import { isAdmin } from "@/lib/auth";
 import { BRAND, CONTACT } from "@/lib/brand";
 import "./globals.css";
 
@@ -14,17 +16,20 @@ export const metadata: Metadata = {
   description: `${BRAND.tagline} Communautés tech de Lomé, événements, conventions, comptes rendus et impact auprès de la jeunesse.`,
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const admin = await isAdmin();
   return (
     <html lang="fr" className={`${jakarta.variable} ${geistMono.variable}`}>
       <body className="min-h-dvh overflow-x-clip bg-paper text-ink">
         <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-card focus:bg-paper-2 focus:px-3 focus:py-2">
           Aller au contenu
         </a>
-        <MotionProvider>
-          <SiteHeader />
-          <main id="contenu">{children}</main>
-        </MotionProvider>
+        <AdminProvider initialAdmin={admin}>
+          <MotionProvider>
+            <SiteHeader />
+            <main id="contenu">{children}</main>
+          </MotionProvider>
+        </AdminProvider>
         <footer className="border-t border-line bg-paper px-gutter pb-10 pt-10">
           <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-10 md:flex-row md:items-start md:justify-between">
             <a href={BRAND.institutionUrl} target="_blank" rel="noreferrer" className="flex items-center gap-6">

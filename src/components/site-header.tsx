@@ -8,6 +8,7 @@ import { Plus } from "lucide-react";
 import { BRAND } from "@/lib/brand";
 import { EASE_OUT } from "@/lib/motion";
 import { NEW_EVENT_EVENT } from "./forms/event-form";
+import { AdminGate, AdminStatus } from "./admin";
 import { MemorySearch } from "./memory-search";
 
 const NAV = [
@@ -47,6 +48,7 @@ function NavLinks({ pathname, id, compact }: { pathname: string; id: string; com
 function NewEventCta() {
   const pathname = usePathname();
   return (
+    <AdminGate>
     <Link
       href="/evenements?nouveau=1"
       aria-label="Nouvel événement"
@@ -61,6 +63,7 @@ function NewEventCta() {
       <Plus aria-hidden className="size-4" strokeWidth={1.9} />
       <span className="hidden sm:inline">Nouvel événement</span>
     </Link>
+    </AdminGate>
   );
 }
 
@@ -80,11 +83,16 @@ export function SiteHeader() {
         <div className="ml-auto flex items-center gap-2.5">
           <MemorySearch />
           <NewEventCta />
+          <AdminStatus />
         </div>
       </div>
-      <nav aria-label="Navigation principale (mobile)" className="flex gap-5 overflow-x-auto border-t border-[#E2E8F0] px-5 md:px-10 min-[1360px]:hidden">
-        <NavLinks pathname={pathname} id="nav-mobile" compact />
-      </nav>
+      <div className="relative min-[1360px]:hidden">
+        <nav aria-label="Navigation principale (mobile)" className="flex gap-5 overflow-x-auto border-t border-[#E2E8F0] px-5 pr-12 md:px-10">
+          <NavLinks pathname={pathname} id="nav-mobile" compact />
+        </nav>
+        {/* Indice de défilement : les rubriques continuent à droite. */}
+        <span aria-hidden className="pointer-events-none absolute inset-y-px right-0 w-12 bg-gradient-to-l from-white to-transparent" />
+      </div>
     </header>
   );
 }

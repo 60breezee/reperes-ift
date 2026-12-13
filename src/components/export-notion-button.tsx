@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Check, LoaderCircle, Upload } from "lucide-react";
+import { AdminGate } from "./admin";
 import { sendJson } from "./forms/fields";
 
 type State =
@@ -37,6 +38,7 @@ export function ExportNotionButton({ eventId, className = "" }: { eventId: strin
 
   return (
     <>
+      <AdminGate reason="L'export vers Notion est réservé à l'équipe de l'Institut Français du Togo.">
       <button
         type="button"
         onClick={run}
@@ -46,6 +48,7 @@ export function ExportNotionButton({ eventId, className = "" }: { eventId: strin
         {state.kind === "loading" ? <LoaderCircle aria-hidden className="spin size-4" strokeWidth={1.6} /> : <Upload aria-hidden className="size-4" strokeWidth={1.6} />}
         Exporter vers Notion
       </button>
+      </AdminGate>
       <div role="status" aria-live="polite" className="order-last basis-full empty:hidden">
         {state.kind === "disconnected" ? (
           <p className="border-l-2 border-warn pl-3 text-[13.5px] leading-[20px] text-ink-2">

@@ -1,3 +1,4 @@
+import { rateLimit } from "@/lib/rate-limit";
 import { handleError, ok, readBody } from "@/lib/api";
 import { askArchives, askArchivesStream } from "@/lib/ai/service";
 import { getRepository } from "@/lib/repository";
@@ -7,6 +8,8 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export async function POST(request: Request) {
+  const limited = await rateLimit(request, "ask");
+  if (limited) return limited;
   const body = await readBody(request, askRequestSchema);
   if (body.error) return body.error;
   try {
