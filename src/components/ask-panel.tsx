@@ -2,13 +2,14 @@
 
 import { ArrowRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { askMemory } from "@/lib/ask-client";
 import { BRAND } from "@/lib/brand";
 import type { AskResult } from "@/lib/types";
 import { AnswerBody } from "./answer";
 import { SUGGESTIONS } from "./memory-search";
 import { buttonClass } from "./ui";
 
-type Turn = { question: string; result?: AskResult & { warning?: string }; error?: string };
+type Turn = { question: string; partial?: string; result?: AskResult & { warning?: string }; error?: string };
 
 export function AskPanel({ initialQuestion }: { initialQuestion?: string }) {
   const [question, setQuestion] = useState("");
@@ -23,10 +24,8 @@ export function AskPanel({ initialQuestion }: { initialQuestion?: string }) {
     setQuestion("");
     setTurns((t) => [...t, { question: value }]);
     try {
-      const res = await fetch("/api/ai/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: value }) });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Réponse indisponible. Réessayez.");
-      setTurns((t) => t.map((turn, i) => (i === t.length - 1 ? { ...turn, result: data } : turn)));
+      const data = await askMemory(value, (partial) => setTurns((t) => t.map((turn, i) => (i === t.length - 1 ? { ...turn, partial } : turn))));
+      setTurns((t) => t.map((turn, i) => (i === t.length - 1 ? { ...turn, result: data, partial: undefined } : turn)));
     } catch (error) {
       const message = error instanceof Error ? error.message : "Réponse indisponible. Réessayez.";
       setTurns((t) => t.map((turn, i) => (i === t.length - 1 ? { ...turn, error: message } : turn)));
@@ -96,6 +95,8 @@ export function AskPanel({ initialQuestion }: { initialQuestion?: string }) {
                     {turn.result.citations.length} source{turn.result.citations.length > 1 ? "s" : ""} citée{turn.result.citations.length > 1 ? "s" : ""}
                   </p>
                 </>
+              ) : turn.partial ? (
+                <p className="whitespace-pre-line text-[16px] leading-[27px] text-ink-2">{turn.partial}</p>
               ) : (
                 <p className="text-stone">Recherche dans les archives…</p>
               )}

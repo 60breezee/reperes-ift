@@ -4,8 +4,8 @@ import { gateway, type LanguageModel } from "ai";
 
 /** Modèle par défaut de la passerelle et d'OpenAI (format « fournisseur/modèle » pour la passerelle). */
 export const DEFAULT_MODEL = "openai/gpt-5-mini";
-/** Modèle xAI (Grok) par défaut, rapide. */
-export const DEFAULT_XAI_MODEL = "grok-3-mini";
+/** Modèle xAI (Grok) par défaut : sans phase de raisonnement, donc rapide (grok-3-mini et grok-4.3 raisonnent plusieurs secondes avant de répondre). */
+export const DEFAULT_XAI_MODEL = "grok-4.20-0309-non-reasoning";
 /** Modèle Groq par défaut. */
 export const DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile";
 
@@ -16,7 +16,7 @@ export type ModelProvider = "xai" | "gateway" | "groq" | "openai";
 
 export interface ResolvedModel {
   model: LanguageModel;
-  /** Libellé lisible, par exemple « xAI (grok-3-mini) ». */
+  /** Libellé lisible, par exemple « xAI (grok-4.20-0309-non-reasoning) ». */
   label: string;
   provider: ModelProvider;
 }

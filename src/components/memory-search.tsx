@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, Search } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { BRAND } from "@/lib/brand";
+import { askMemory } from "@/lib/ask-client";
 import { DUR, EASE_OUT, OPEN_MEMORY_EVENT } from "@/lib/motion";
 import type { AskResult } from "@/lib/types";
 import { AnswerBody } from "./answer";
@@ -21,7 +22,7 @@ export const SUGGESTIONS = [
 const noop = () => () => {};
 const isApple = () => /Mac|iPhone|iPad/.test(navigator.userAgent);
 
-type State = { status: "idle" } | { status: "loading"; question: string } | { status: "done"; question: string; result: AskResult & { warning?: string } } | { status: "error"; question: string; message: string };
+type State = { status: "idle" } | { status: "loading"; question: string; partial: string } | { status: "done"; question: string; result: AskResult & { warning?: string } } | { status: "error"; question: string; message: string };
 
 export function MemorySearch() {
   const [open, setOpen] = useState(false);
@@ -36,12 +37,10 @@ export function MemorySearch() {
     if (question.length < 3) return;
     setOpen(true);
     setQuery(question);
-    setState({ status: "loading", question });
+    setState({ status: "loading", question, partial: "" });
     try {
-      const res = await fetch("/api/ai/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question }) });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Réponse indisponible. Réessayez.");
-      setState({ status: "done", question, result: data });
+      const result = await askMemory(question, (partial) => setState({ status: "loading", question, partial }));
+      setState({ status: "done", question, result });
     } catch (error) {
       setState({ status: "error", question, message: error instanceof Error ? error.message : "Réponse indisponible. Réessayez." });
     }
@@ -141,7 +140,13 @@ export function MemorySearch() {
               <div aria-live="polite">
                 <p className="mono-label">{BRAND.memoryName}</p>
                 <h2 className="mb-2 mt-2.5 text-[18px] font-bold leading-[26px]">{state.question}</h2>
-                {state.status === "loading" ? <p className="text-[14.5px] text-stone">Recherche dans les archives…</p> : null}
+                {state.status === "loading" ? (
+                  state.partial ? (
+                    <p className="whitespace-pre-line text-[14.5px] leading-[23px] text-ink-2">{state.partial}</p>
+                  ) : (
+                    <p className="text-[14.5px] text-stone">Recherche dans les archives…</p>
+                  )
+                ) : null}
                 {state.status === "error" ? <p role="alert" className="text-[14.5px] text-err">{state.message}</p> : null}
                 {state.status === "done" ? <AnswerBody result={state.result} idPrefix="pop-src" onNavigate={close} compact /> : null}
                 <div className="mt-3 flex items-center justify-between gap-4 text-[12.5px] text-stone">

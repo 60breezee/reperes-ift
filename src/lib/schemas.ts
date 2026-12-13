@@ -201,6 +201,8 @@ export const syncLogSchema = z.object({
 
 export const askRequestSchema = z.object({
   question: z.string().trim().min(3, "Posez une question d'au moins 3 caractères.").max(600),
+  /** Réponse émise au fil de l'eau (lignes JSON). */
+  stream: z.boolean().optional().default(false),
 });
 
 export const bilanRequestSchema = z.object({

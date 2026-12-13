@@ -1,14 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { renumberCitations } from "@/lib/ai/citations";
+import { liveText, renumberCitations } from "@/lib/ai/citations";
 import { monthEventHits, monthOfQuestion } from "@/lib/ai/month";
 import { buildCorpus } from "@/lib/ai/retrieval";
 import { MemoryRepository } from "@/lib/repository/memory";
 
-const mocks = vi.hoisted(() => ({ generateText: vi.fn() }));
-vi.mock("ai", async (importOriginal) => ({ ...(await importOriginal<typeof import("ai")>()), generateText: mocks.generateText }));
+const mocks = vi.hoisted(() => ({ streamText: vi.fn() }));
+vi.mock("ai", async (importOriginal) => ({ ...(await importOriginal<typeof import("ai")>()), streamText: mocks.streamText }));
+
+/** Simule un flux de texte découpé en petits morceaux. */
+function fakeStream(answer: string) {
+  async function* chunks() {
+    for (let i = 0; i < answer.length; i += 7) yield answer.slice(i, i + 7);
+  }
+  return { textStream: chunks(), text: Promise.resolve(answer) };
+}
 vi.mock("@/lib/ai/model", () => ({ getLanguageModel: () => ({ model: {}, label: "test", provider: "xai" }) }));
 
-import { askArchives } from "@/lib/ai/service";
+import { askArchives, askArchivesStream } from "@/lib/ai/service";
 
 describe("renumérotation des renvois", () => {
   it("numérote les fiches dans l'ordre de leur première mention", () => {
@@ -54,7 +62,7 @@ describe("recherche sourcée avec un modèle de génération", () => {
   let repo: MemoryRepository;
   beforeEach(async () => {
     repo = await new MemoryRepository({ now: () => new Date("2026-12-13T10:00:00.000Z") }).init();
-    mocks.generateText.mockReset();
+    mocks.streamText.mockReset();
   });
 
   it("transmet toutes les fiches du mois et aligne les renvois sur la liste affichée", async () => {
@@ -62,11 +70,11 @@ describe("recherche sourcée avec un modèle de génération", () => {
     const december = monthEventHits("décembre 2026", events, buildCorpus(events, [], []), "2026-12-13").map((h) => h.item.title);
     expect(december.length).toBeGreaterThanOrEqual(9);
 
-    mocks.generateText.mockImplementation(async ({ prompt }: { prompt: string }) => {
+    mocks.streamText.mockImplementation(({ prompt }: { prompt: string }) => {
       const positions = new Map<string, number>();
       for (const m of prompt.matchAll(/^\[(\d+)\] \(evenement\) (.+)$/gm)) positions.set(m[2], Number(m[1]));
       const answer = december.map((t) => t + " [" + positions.get(t) + "]").join(" ; ") + " ; fiche inconnue [99].";
-      return { output: { answer, sources: [] } };
+      return fakeStream(answer);
     });
 
     const r = await askArchives(repo, "Quels événements ont lieu en décembre 2026 ?");
@@ -80,13 +88,49 @@ describe("recherche sourcée avec un modèle de génération", () => {
   });
 
   it("n'affiche que les fiches citées pour une question ciblée", async () => {
-    mocks.generateText.mockImplementation(async ({ prompt }: { prompt: string }) => {
+    mocks.streamText.mockImplementation(({ prompt }: { prompt: string }) => {
       const m = prompt.match(/^\[(\d+)\] \(evenement\) TECH MEET UP.*$/m);
-      return { output: { answer: "Le TECH MEET UP est organisé par Les Pros de la Tech [" + m![1] + "].", sources: [Number(m![1])] } };
+      return fakeStream("Le TECH MEET UP est organisé par Les Pros de la Tech [" + m![1] + "].");
     });
     const r = await askArchives(repo, "Qui organise le TECH MEET UP ?");
     expect(r.answer).toContain("[1]");
     expect(r.citations).toHaveLength(1);
     expect(r.citations[0].title).toMatch(/TECH MEET UP/);
+  });
+
+  it("émet le texte au fil de l'eau sans renvoi brut, puis le résultat final renuméroté", async () => {
+    mocks.streamText.mockImplementation(({ prompt }: { prompt: string }) => {
+      const m = prompt.match(/^\[(\d+)\] \(evenement\) TECH MEET UP.*$/m);
+      return fakeStream("Le TECH MEET UP a lieu le 19 décembre [" + m![1] + "], de 08:00 à 17:00.");
+    });
+    const events: { type: string; text?: string }[] = [];
+    for await (const e of askArchivesStream(repo, "Quand a lieu le TECH MEET UP ?")) events.push(e);
+    const deltas = events.filter((e) => e.type === "delta");
+    expect(deltas.length).toBeGreaterThan(1);
+    for (const d of deltas) expect(d.text).not.toMatch(/\[\d*\]?$|\[\d+\]/);
+    expect(events.at(-1)?.type).toBe("result");
+    expect((events.at(-1) as unknown as { result: { answer: string } }).result.answer).toContain("[1]");
+  });
+
+  it("bascule sur le moteur intégré si le fournisseur échoue", async () => {
+    mocks.streamText.mockImplementation(() => ({
+      textStream: (async function* () {
+        yield "";
+      })(),
+      text: Promise.reject(new Error("indisponible")),
+    }));
+    const r = await askArchives(repo, "Qui organise le TECH MEET UP ?");
+    expect(r.engine).toBe("modele");
+    expect(r.warning).toMatch(/moteur intégré/);
+    expect(r.answer.length).toBeGreaterThan(10);
+  });
+});
+
+describe("texte affiché pendant la rédaction", () => {
+  it("masque les renvois complets ou en cours d'écriture", () => {
+    expect(liveText("Le TECH MEET UP [2] a lieu le 19 [")).toBe("Le TECH MEET UP a lieu le 19");
+    expect(liveText("Deux séances [4, 2] puis [1")).toBe("Deux séances puis");
+    expect(liveText("Texte sans renvoi.")).toBe("Texte sans renvoi.");
+    expect(liveText("Crochet [fiche] conservé")).toBe("Crochet [fiche] conservé");
   });
 });

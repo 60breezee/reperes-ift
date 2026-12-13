@@ -24,13 +24,13 @@ describe("choix du fournisseur de génération", () => {
     expect(getLanguageModel()).toBeNull();
   });
 
-  it("utilise xAI (Grok) avec grok-3-mini par défaut", () => {
+  it("utilise xAI (Grok) avec grok-4.20-0309-non-reasoning par défaut", () => {
     process.env.XAI_API_KEY = "xai-test";
-    expect(resolveProvider()).toEqual({ provider: "xai", modelName: "grok-3-mini", label: "xAI (grok-3-mini)" });
+    expect(resolveProvider()).toEqual({ provider: "xai", modelName: "grok-4.20-0309-non-reasoning", label: "xAI (grok-4.20-0309-non-reasoning)" });
     const resolved = getLanguageModel();
     expect(resolved?.provider).toBe("xai");
-    expect(resolved?.label).toBe("xAI (grok-3-mini)");
-    expect((resolved?.model as { modelId?: string }).modelId).toBe("grok-3-mini");
+    expect(resolved?.label).toBe("xAI (grok-4.20-0309-non-reasoning)");
+    expect((resolved?.model as { modelId?: string }).modelId).toBe("grok-4.20-0309-non-reasoning");
   });
 
   it("respecte XAI_MODEL, puis AI_MODEL, pour xAI", () => {
@@ -44,10 +44,10 @@ describe("choix du fournisseur de génération", () => {
   });
 
   it("ignore un AI_MODEL destiné à un autre fournisseur", () => {
-    expect(pickModel(undefined, "openai/gpt-5-mini", "xai", "grok-3-mini")).toBe("grok-3-mini");
+    expect(pickModel(undefined, "openai/gpt-5-mini", "xai", "grok-4.20-0309-non-reasoning")).toBe("grok-4.20-0309-non-reasoning");
     process.env.XAI_API_KEY = "xai-test";
     process.env.AI_MODEL = "openai/gpt-5-mini";
-    expect(resolveProvider()?.modelName).toBe("grok-3-mini");
+    expect(resolveProvider()?.modelName).toBe("grok-4.20-0309-non-reasoning");
   });
 
   it("place xAI en tête de priorité", () => {

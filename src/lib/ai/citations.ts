@@ -39,3 +39,14 @@ export function renumberCitations(answer: string, total: number, alsoCited: numb
 
   return { answer: text.trim(), order };
 }
+
+/**
+ * Texte affichable pendant la génération : les renvois [n] (complets ou en cours d'écriture) sont
+ * masqués, car leur numéro définitif n'est connu qu'à la fin de la réponse.
+ */
+export function liveText(partial: string): string {
+  return partial
+    .replace(MARKER, "")
+    .replace(/\s*\[[\d\s,;]*$/, "")
+    .replace(/^\s+/, "");
+}

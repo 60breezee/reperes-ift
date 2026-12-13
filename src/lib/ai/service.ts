@@ -1,6 +1,5 @@
 import "server-only";
-import { generateText, Output } from "ai";
-import { z } from "zod";
+import { generateText, Output, streamText } from "ai";
 import { todayIso } from "../dates";
 import { CATEGORY_LABELS, SPACES } from "../labels";
 import type { Repository } from "../repository/types";
@@ -8,16 +7,24 @@ import { eventReportContentSchema, extractedContentSchema } from "../schemas";
 import { formatFcfa } from "../text";
 import type { AskResult, Community, DocumentRecord, DocumentType, Event, EventReport, ExtractedData } from "../types";
 import { answerFromArchives, buildReportFromEvent, isUpcomingEvent, detectIngestionLinks, extractFromText, type IngestionDetection } from "./fallback";
-import { renumberCitations } from "./citations";
+import { liveText, renumberCitations } from "./citations";
 import { getLanguageModel } from "./model";
 import { monthEventHits } from "./month";
 import { buildCorpus, searchCorpus, toCitation, type SearchHit } from "./retrieval";
 
 const TIMEOUT_MS = 25_000;
-/** Nombre de fiches issues de la recherche lexicale transmises au modèle (hors fiches d'un mois demandé). */
-const SEARCH_LIMIT = 12;
+/** Nombre de fiches issues de la recherche lexicale transmises au modèle. */
+const SEARCH_LIMIT = 8;
+/** Fiches de recherche ajoutées aux fiches d'un mois demandé. */
+const EXTRA_SOURCES_FOR_MONTH = 3;
 /** Plafond de fiches transmises au modèle. */
 const MAX_SOURCES = 24;
+/** Longueur maximale du texte de chaque fiche dans le contexte. */
+const CONTEXT_CHARS = 900;
+/** Longueur maximale d'un bilan ou d'une extraction structurés (en jetons). */
+const STRUCTURED_MAX_TOKENS = 1600;
+/** Longueur maximale d'une réponse (en jetons). */
+const ASK_MAX_TOKENS = 700;
 
 const SYSTEM_BASE =
   "Tu travailles pour l'Institut Français du Togo (Lomé). Tu rédiges en français institutionnel, clair et sobre, avec la typographie française (« », espaces insécables). Tu n'inventes jamais de chiffres, de noms ou de dates : tu t'appuies uniquement sur les données fournies.";
@@ -35,7 +42,13 @@ function warn(error: unknown) {
 
 /* 1. Recherche sourcée */
 
-export async function askArchives(repo: Repository, question: string): Promise<AskResult & WithEngine> {
+export type AskStreamEvent = { type: "delta"; text: string } | { type: "result"; result: AskResult & WithEngine };
+
+/**
+ * Recherche sourcée, émise au fil de l'eau : le texte s'affiche dès les premiers mots (sans renvois [n]),
+ * puis le résultat final arrive avec les renvois renumérotés sur la liste des sources.
+ */
+export async function* askArchivesStream(repo: Repository, question: string): AsyncGenerator<AskStreamEvent> {
   const [allEvents, communities, documents, alerts, conventions] = await Promise.all([
     repo.listEvents(),
     repo.listCommunities(),
@@ -49,40 +62,53 @@ export async function askArchives(repo: Repository, question: string): Promise<A
   const fallback = () => answerFromArchives({ question, hits, events, communities, conventions, documents, alerts, today: todayIso() });
 
   const resolved = getLanguageModel();
-  if (!resolved) return { ...fallback(), engine: "modele" };
+  if (!resolved) {
+    yield { type: "result", result: { ...fallback(), engine: "modele" } };
+    return;
+  }
 
-  // Question sur un mois : toutes les fiches du mois d'abord (ordre chronologique), puis les meilleures réponses de la recherche.
+  // Question sur un mois : toutes les fiches du mois d'abord (ordre chronologique), puis quelques résultats de la recherche.
   const monthHits = monthEventHits(question, events, corpus, todayIso());
   const seen = new Set(monthHits.map((h) => h.item.id));
   const base = hits.length ? hits : searchCorpus("événement", corpus, 6);
-  const sources: SearchHit[] = [...monthHits, ...base.filter((h) => !seen.has(h.item.id))].slice(0, Math.max(MAX_SOURCES, monthHits.length));
-  const context = sources.map((h, i) => `[${i + 1}] (${h.item.type}) ${h.item.title}\n${h.item.text.slice(0, 1500)}`).join("\n\n");
-  const alertText = alerts.map((a) => `- ${a.conventionTitle} (${a.communityName}) : échéance ${a.endDate} (${a.daysLeft} jours)`).join("\n");
+  const others = base.filter((h) => !seen.has(h.item.id)).slice(0, monthHits.length ? EXTRA_SOURCES_FOR_MONTH : SEARCH_LIMIT);
+  const sources: SearchHit[] = [...monthHits, ...others].slice(0, Math.max(MAX_SOURCES, monthHits.length));
+
+  const context = sources.map((h, i) => "[" + (i + 1) + "] (" + h.item.type + ") " + h.item.title + "\n" + h.item.text.slice(0, CONTEXT_CHARS)).join("\n\n");
+  const alertText = alerts.map((a) => "- " + a.conventionTitle + " (" + a.communityName + ") : échéance " + a.endDate + " (" + a.daysLeft + " jours)").join("\n");
   try {
-    const { output } = await generateText({
+    const run = streamText({
       model: resolved.model,
       timeout: TIMEOUT_MS,
-      system: `${SYSTEM_BASE} Réponds à la question à partir des fiches numérotées. Cite chaque fiche utilisée par son numéro entre crochets, par exemple [2], un seul numéro par crochet. Pour une question de liste (événements d'un mois, partenaires, conventions…), énumère TOUTES les fiches correspondantes du contexte, par ordre chronologique, sans en omettre, et ne dis jamais qu'il n'y en a pas d'autres alors que d'autres fiches correspondent. Si les fiches ne permettent pas de répondre, dis-le simplement. Nous sommes le ${todayIso()}.`,
-      prompt: `Fiches :\n${context || "(aucune)"}\n\nConventions arrivant à échéance sous 60 jours :\n${alertText || "(aucune)"}\n\nQuestion : ${question}`,
-      output: Output.object({
-        schema: z.object({
-          answer: z.string().describe("Réponse en français, 2 à 8 phrases ou une courte liste, avec les citations [n]."),
-          sources: z.array(z.number().int()).describe("Numéros des fiches citées."),
-        }),
-      }),
+      maxOutputTokens: ASK_MAX_TOKENS,
+      system: SYSTEM_BASE + " Réponds à la question à partir des fiches numérotées, en texte brut (ni Markdown, ni gras), de façon concise. Cite chaque fiche utilisée par son numéro entre crochets, par exemple [2], un seul numéro par crochet, placé à la fin de la phrase ou de l'élément qu'il appuie (jamais en début de ligne). Pour une question de liste (événements d'un mois, partenaires, conventions…), énumère TOUTES les fiches correspondantes du contexte, par ordre chronologique, sans en omettre, et ne dis jamais qu'il n'y en a pas d'autres alors que d'autres fiches correspondent. Si les fiches ne permettent pas de répondre, dis-le simplement. Nous sommes le " + todayIso() + ".",
+      prompt: "Fiches :\n" + (context || "(aucune)") + "\n\nConventions arrivant à échéance sous 60 jours :\n" + (alertText || "(aucune)") + "\n\nQuestion : " + question,
     });
+    let raw = "";
+    let shown = "";
+    for await (const chunk of run.textStream) {
+      raw += chunk;
+      const visible = liveText(raw);
+      if (visible !== shown) {
+        shown = visible;
+        yield { type: "delta", text: visible };
+      }
+    }
+    // Lève l'erreur éventuelle du fournisseur (le flux se termine sinon silencieusement).
+    const full = await run.text;
+    if (!full.trim()) throw new Error("Réponse vide.");
     // Les renvois [n] du modèle suivent l'ordre du contexte ; la liste affichée est numérotée dans l'ordre de leur mention.
-    const { answer, order } = renumberCitations(output.answer, sources.length, output.sources);
-    const shown = order.length ? order : sources.slice(0, 3).map((_, i) => i + 1);
-    return {
-      answer,
-      citations: shown.map((n) => toCitation(sources[n - 1])),
-      source: "ia",
-      engine: "ia",
-    };
+    const { answer, order } = renumberCitations(full, sources.length);
+    const list = order.length ? order : sources.slice(0, 3).map((_, i) => i + 1);
+    yield { type: "result", result: { answer, citations: list.map((n) => toCitation(sources[n - 1])), source: "ia", engine: "ia" } };
   } catch (error) {
-    return { ...fallback(), engine: "modele", warning: warn(error) };
+    yield { type: "result", result: { ...fallback(), engine: "modele", warning: warn(error) } };
   }
+}
+
+export async function askArchives(repo: Repository, question: string): Promise<AskResult & WithEngine> {
+  for await (const event of askArchivesStream(repo, question)) if (event.type === "result") return event.result;
+  throw new Error("Aucune réponse produite.");
 }
 
 /* 2. Bilan post-événement */
@@ -123,6 +149,7 @@ export async function generateEventReport(
       const { output } = await generateText({
         model: resolved.model,
         timeout: TIMEOUT_MS,
+        maxOutputTokens: STRUCTURED_MAX_TOKENS,
         system: `${SYSTEM_BASE} Tu rédiges le bilan post-événement destiné à la direction de l'IFT et à ses partenaires.${upcoming ? " Cet événement n'a pas encore eu lieu : rédige un bilan prévisionnel (note de cadrage), au présent et au futur, sans rien présenter comme réalisé." : ""}`,
         prompt: `Rédige le bilan ${upcoming ? "prévisionnel " : ""}structuré de cet événement.\n\n${describeEvent(event, communities, documents)}`,
         output: Output.object({ schema: eventReportContentSchema }),
@@ -174,6 +201,7 @@ export async function extractDocument(repo: Repository, req: ExtractionRequest):
       const { output } = await generateText({
         model: resolved.model,
         timeout: TIMEOUT_MS,
+        maxOutputTokens: STRUCTURED_MAX_TOKENS,
         system: `${SYSTEM_BASE} Tu extrais les informations d'une convention, d'un compte rendu ou d'un programme. Dates au format AAAA-MM-JJ, montants en francs CFA. Laisse null ou une liste vide ce qui n'apparaît pas dans le texte.`,
         prompt: text,
         output: Output.object({ schema: extractedContentSchema }),
