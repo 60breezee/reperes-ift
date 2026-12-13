@@ -144,6 +144,13 @@ describe("mise en forme des listes", () => {
     expect(r.order).toEqual([1, 2, 3]);
   });
 
+  it("supprime une rafale de renvois d'introduction déjà reprise dans la liste", () => {
+    const raw = "Les événements, d'après les fiches [1][2][3][4] :\n- A [1].\n- B [2].\n- C [3].\n- D [4].";
+    expect(tidyAnswer(raw)).toBe("Les événements, d'après les fiches :\n- A [1].\n- B [2].\n- C [3].\n- D [4].");
+    const single = "Quatre fiches concordent [1][2][3][4].";
+    expect(tidyAnswer(single)).toBe(single);
+  });
+
   it("ne touche pas aux phrases dont le renvoi est déjà en fin de ligne", () => {
     const ok = "- Rencontre, le 12 [1].\n- Festival, le 12 [2].";
     expect(tidyAnswer(ok)).toBe(ok);

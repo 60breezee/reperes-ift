@@ -25,7 +25,14 @@ export function tidyAnswer(answer: string): string {
     const m = line.match(/^\s*(?:[-•*]\s*)?((?:\[\d+(?:\s*[,;]\s*\d+)*\]\s*)+)(\S.*)$/);
     return m ? "• " + m[2].trim() + " " + m[1].trim() : line;
   });
-  return lines.join("\n").replace(/\n\s*\n+(?=\s*[-•*] )/g, "\n").replace(/\n{3,}/g, "\n\n");
+  const joined = lines.join("\n");
+  // Rafale de renvois dans une introduction (« … fournies [1][2][3][4] ») déjà reprise ailleurs : supprimée.
+  const burst = joined.replace(/(?:[ \t]*\[\d+\]){4,}/g, (run) => {
+    const nums = [...run.matchAll(/\[(\d+)\]/g)].map((m) => m[1]);
+    const rest = joined.replace(run, "");
+    return nums.every((n) => rest.includes("[" + n + "]")) ? "" : run;
+  });
+  return burst.replace(/\n\s*\n+(?=\s*[-•*] )/g, "\n").replace(/\n{3,}/g, "\n\n");
 }
 
 export function renumberCitations(answer: string, total: number, alsoCited: number[] = []): RenumberedAnswer {
