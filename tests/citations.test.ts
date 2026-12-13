@@ -1,0 +1,92 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { renumberCitations } from "@/lib/ai/citations";
+import { monthEventHits, monthOfQuestion } from "@/lib/ai/month";
+import { buildCorpus } from "@/lib/ai/retrieval";
+import { MemoryRepository } from "@/lib/repository/memory";
+
+const mocks = vi.hoisted(() => ({ generateText: vi.fn() }));
+vi.mock("ai", async (importOriginal) => ({ ...(await importOriginal<typeof import("ai")>()), generateText: mocks.generateText }));
+vi.mock("@/lib/ai/model", () => ({ getLanguageModel: () => ({ model: {}, label: "test", provider: "xai" }) }));
+
+import { askArchives } from "@/lib/ai/service";
+
+describe("renumérotation des renvois", () => {
+  it("numérote les fiches dans l'ordre de leur première mention", () => {
+    const r = renumberCitations("TECH MEET UP le 19 [5] ; Intouchables le 19 [2] ; encore le TECH MEET UP [5].", 8);
+    expect(r.answer).toBe("TECH MEET UP le 19 [1] ; Intouchables le 19 [2] ; encore le TECH MEET UP [1].");
+    expect(r.order).toEqual([5, 2]);
+  });
+
+  it("retire les renvois vers une fiche absente, sans laisser de [n] brut", () => {
+    const r = renumberCitations("Festival le 12 décembre [8]. Alumni le 18 [3] [0] [9].", 7);
+    expect(r.answer).toBe("Festival le 12 décembre. Alumni le 18 [1].");
+    expect(r.order).toEqual([3]);
+    expect(r.answer).not.toMatch(/\[(0|8|9)\]/);
+  });
+
+  it("éclate les renvois groupés et supprime les doublons", () => {
+    const r = renumberCitations("Deux séances [4, 2, 4] et une rencontre [2].", 6);
+    expect(r.answer).toBe("Deux séances [1][2] et une rencontre [2].");
+    expect(r.order).toEqual([4, 2]);
+  });
+
+  it("garde dans la liste les fiches citées par le modèle sans renvoi dans le texte", () => {
+    const r = renumberCitations("Deux événements [3].", 6, [3, 1, 99]);
+    expect(r.order).toEqual([3, 1]);
+    expect(r.answer).toBe("Deux événements [1].");
+  });
+
+  it("laisse intacte une réponse sans renvoi", () => {
+    expect(renumberCitations("Aucune fiche ne répond.", 4)).toEqual({ answer: "Aucune fiche ne répond.", order: [] });
+  });
+});
+
+describe("question sur un mois", () => {
+  it("reconnaît le mois et l'année", () => {
+    expect(monthOfQuestion("Quels événements ont lieu en décembre 2026 ?", "2026-12-13")).toBe("2026-12");
+    expect(monthOfQuestion("Qu'y a-t-il en novembre ?", "2026-12-13")).toBe("2026-11");
+    expect(monthOfQuestion("Que se passe-t-il ce mois ?", "2026-12-13")).toBe("2026-12");
+    expect(monthOfQuestion("Qui organise le TECH MEET UP ?", "2026-12-13")).toBeNull();
+  });
+});
+
+describe("recherche sourcée avec un modèle de génération", () => {
+  let repo: MemoryRepository;
+  beforeEach(async () => {
+    repo = await new MemoryRepository({ now: () => new Date("2026-12-13T10:00:00.000Z") }).init();
+    mocks.generateText.mockReset();
+  });
+
+  it("transmet toutes les fiches du mois et aligne les renvois sur la liste affichée", async () => {
+    const events = (await repo.listEvents()).filter((e) => e.status !== "a-valider");
+    const december = monthEventHits("décembre 2026", events, buildCorpus(events, [], []), "2026-12-13").map((h) => h.item.title);
+    expect(december.length).toBeGreaterThanOrEqual(9);
+
+    mocks.generateText.mockImplementation(async ({ prompt }: { prompt: string }) => {
+      const positions = new Map<string, number>();
+      for (const m of prompt.matchAll(/^\[(\d+)\] \(evenement\) (.+)$/gm)) positions.set(m[2], Number(m[1]));
+      const answer = december.map((t) => t + " [" + positions.get(t) + "]").join(" ; ") + " ; fiche inconnue [99].";
+      return { output: { answer, sources: [] } };
+    });
+
+    const r = await askArchives(repo, "Quels événements ont lieu en décembre 2026 ?");
+    expect(r.engine).toBe("ia");
+    expect(r.citations.map((c) => c.title)).toEqual(december);
+    expect(r.answer).not.toContain("[99]");
+    const markers = [...r.answer.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1]));
+    expect(markers).toEqual(december.map((_, i) => i + 1));
+    // chaque renvoi pointe vers la fiche dont le titre précède le renvoi
+    for (const n of markers) expect(r.answer).toContain(r.citations[n - 1].title + " [" + n + "]");
+  });
+
+  it("n'affiche que les fiches citées pour une question ciblée", async () => {
+    mocks.generateText.mockImplementation(async ({ prompt }: { prompt: string }) => {
+      const m = prompt.match(/^\[(\d+)\] \(evenement\) TECH MEET UP.*$/m);
+      return { output: { answer: "Le TECH MEET UP est organisé par Les Pros de la Tech [" + m![1] + "].", sources: [Number(m![1])] } };
+    });
+    const r = await askArchives(repo, "Qui organise le TECH MEET UP ?");
+    expect(r.answer).toContain("[1]");
+    expect(r.citations).toHaveLength(1);
+    expect(r.citations[0].title).toMatch(/TECH MEET UP/);
+  });
+});

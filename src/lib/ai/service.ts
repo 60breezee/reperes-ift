@@ -8,10 +8,16 @@ import { eventReportContentSchema, extractedContentSchema } from "../schemas";
 import { formatFcfa } from "../text";
 import type { AskResult, Community, DocumentRecord, DocumentType, Event, EventReport, ExtractedData } from "../types";
 import { answerFromArchives, buildReportFromEvent, isUpcomingEvent, detectIngestionLinks, extractFromText, type IngestionDetection } from "./fallback";
+import { renumberCitations } from "./citations";
 import { getLanguageModel } from "./model";
-import { buildCorpus, searchCorpus, toCitation } from "./retrieval";
+import { monthEventHits } from "./month";
+import { buildCorpus, searchCorpus, toCitation, type SearchHit } from "./retrieval";
 
 const TIMEOUT_MS = 25_000;
+/** Nombre de fiches issues de la recherche lexicale transmises au modèle (hors fiches d'un mois demandé). */
+const SEARCH_LIMIT = 12;
+/** Plafond de fiches transmises au modèle. */
+const MAX_SOURCES = 24;
 
 const SYSTEM_BASE =
   "Tu travailles pour l'Institut Français du Togo (Lomé). Tu rédiges en français institutionnel, clair et sobre, avec la typographie française (« », espaces insécables). Tu n'inventes jamais de chiffres, de noms ou de dates : tu t'appuies uniquement sur les données fournies.";
@@ -39,20 +45,24 @@ export async function askArchives(repo: Repository, question: string): Promise<A
   ]);
   const events = allEvents.filter((e) => e.status !== "a-valider");
   const corpus = buildCorpus(events, communities, documents, conventions);
-  const hits = searchCorpus(question, corpus, 8);
+  const hits = searchCorpus(question, corpus, SEARCH_LIMIT);
   const fallback = () => answerFromArchives({ question, hits, events, communities, conventions, documents, alerts, today: todayIso() });
 
   const resolved = getLanguageModel();
   if (!resolved) return { ...fallback(), engine: "modele" };
 
-  const sources = hits.length ? hits : searchCorpus("événement", corpus, 6);
+  // Question sur un mois : toutes les fiches du mois d'abord (ordre chronologique), puis les meilleures réponses de la recherche.
+  const monthHits = monthEventHits(question, events, corpus, todayIso());
+  const seen = new Set(monthHits.map((h) => h.item.id));
+  const base = hits.length ? hits : searchCorpus("événement", corpus, 6);
+  const sources: SearchHit[] = [...monthHits, ...base.filter((h) => !seen.has(h.item.id))].slice(0, Math.max(MAX_SOURCES, monthHits.length));
   const context = sources.map((h, i) => `[${i + 1}] (${h.item.type}) ${h.item.title}\n${h.item.text.slice(0, 1500)}`).join("\n\n");
   const alertText = alerts.map((a) => `- ${a.conventionTitle} (${a.communityName}) : échéance ${a.endDate} (${a.daysLeft} jours)`).join("\n");
   try {
     const { output } = await generateText({
       model: resolved.model,
       timeout: TIMEOUT_MS,
-      system: `${SYSTEM_BASE} Réponds à la question à partir des fiches numérotées. Cite chaque fiche utilisée par son numéro entre crochets, par exemple [2]. Si les fiches ne permettent pas de répondre, dis-le simplement. Nous sommes le ${todayIso()}.`,
+      system: `${SYSTEM_BASE} Réponds à la question à partir des fiches numérotées. Cite chaque fiche utilisée par son numéro entre crochets, par exemple [2], un seul numéro par crochet. Pour une question de liste (événements d'un mois, partenaires, conventions…), énumère TOUTES les fiches correspondantes du contexte, par ordre chronologique, sans en omettre, et ne dis jamais qu'il n'y en a pas d'autres alors que d'autres fiches correspondent. Si les fiches ne permettent pas de répondre, dis-le simplement. Nous sommes le ${todayIso()}.`,
       prompt: `Fiches :\n${context || "(aucune)"}\n\nConventions arrivant à échéance sous 60 jours :\n${alertText || "(aucune)"}\n\nQuestion : ${question}`,
       output: Output.object({
         schema: z.object({
@@ -61,10 +71,12 @@ export async function askArchives(repo: Repository, question: string): Promise<A
         }),
       }),
     });
-    const cited = [...new Set(output.sources)].filter((n) => n >= 1 && n <= sources.length);
+    // Les renvois [n] du modèle suivent l'ordre du contexte ; la liste affichée est numérotée dans l'ordre de leur mention.
+    const { answer, order } = renumberCitations(output.answer, sources.length, output.sources);
+    const shown = order.length ? order : sources.slice(0, 3).map((_, i) => i + 1);
     return {
-      answer: output.answer,
-      citations: (cited.length ? cited : sources.slice(0, 3).map((_, i) => i + 1)).map((n) => toCitation(sources[n - 1])),
+      answer,
+      citations: shown.map((n) => toCitation(sources[n - 1])),
       source: "ia",
       engine: "ia",
     };
