@@ -153,7 +153,7 @@ export function AdminStatus() {
       >
         <LogOut aria-hidden className="size-4" strokeWidth={1.8} />
         <span className="hidden md:max-[1359px]:inline min-[1640px]:inline">Admin · Déconnexion</span>
-        <span className="sr-only">Se déconnecter de l'espace administrateur</span>
+        <span className="sr-only">Se déconnecter de l’espace administrateur</span>
       </button>
     );
   }

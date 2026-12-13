@@ -36,9 +36,29 @@ npm run dev
 | `npm run build` / `npm start` | build et serveur de production |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | génération des types de routes puis `tsc --noEmit` |
-| `npm test` | tests Vitest |
+| `npm test` | tests Vitest : accès administrateur, questions de référence de la Mémoire IA (contexte et réponses), import/export Notion contre un faux serveur Notion local (aucun doublon), lecture des fichiers, liste de présence ; persistance Postgres si `DATABASE_URL` est défini (espace de noms jetable, nettoyé à la fin) |
+| `npm run test:e2e` | Playwright à 1440 px et 375 px : toutes les pages sans erreur, sans débordement ni chaîne interdite, programme tech par défaut, refus des écritures sans session, connexion, création, 20 relectures et suppression d'une fiche. Le build doit exister (`npm run build`) ; le serveur d'essai utilise un fichier temporaire et un code d'accès d'essai, jamais la base de production |
+| `REPERES_LIVE_URL=https://… npm run test:ai-live` | questions de référence contre le modèle réel, via le site déployé, avec un plafond de latence |
+| `npm run verify:prod` | vérification du site en ligne sans rien modifier : pages, chaînes interdites, refus sans session, redirection `/documents`, questions de référence. `-- --persistence` ajoute une fiche d'essai créée, relue 20 fois puis supprimée (code lu dans `ADMIN_ACCESS_CODE` ou dans le fichier `ADMIN_CODE_FILE`, jamais affiché). Adresse : `REPERES_PROD_URL` |
 
-Les données sont conservées dans un fichier JSON (`REPERES_DATA_FILE`, par défaut dans le répertoire temporaire du serveur).
+## Stockage des données
+
+En production, les données sont conservées dans **Postgres (Neon)**, ajouté au projet Vercel par l'intégration Neon de la Vercel Marketplace, qui injecte `DATABASE_URL`. Chaque collection (événements, communautés, conventions, documents, journal Notion) est enregistrée dans la base, isolée par un espace de noms (`REPERES_DB_NAMESPACE`, `prod` par défaut) ; les tests écrivent dans un espace jetable. Les données initiales publiées par l'IFT sont insérées une seule fois, au premier démarrage sur une base vide ; ensuite, seules les saisies de l'équipe font foi.
+
+Sur Vercel, l'application refuse de démarrer sans `DATABASE_URL` plutôt que d'écrire dans un fichier temporaire qui serait perdu. En local, sans base, elle utilise un fichier JSON (`REPERES_DATA_FILE`, par défaut dans le répertoire temporaire) ; `REPERES_STORE=postgres` ou `file` force le choix.
+
+## Accès administrateur
+
+La consultation est publique ; toute écriture (création, modification, suppression, dépôt de compte rendu, bilan, import et export Notion) exige une session administrateur.
+
+- Le code d'accès est défini par la variable `ADMIN_ACCESS_CODE` (variable protégée sur Vercel, jamais dans le dépôt). Il se saisit sur `/connexion`, ou dans la fenêtre qui s'ouvre lorsqu'un bouton d'écriture est utilisé sans session.
+- La session est un cookie HttpOnly signé (HMAC avec `SESSION_SECRET`), valable 12 heures ; « Déconnexion » dans l'en-tête la ferme.
+- Sans session, les routes d'écriture répondent 401. Les routes de génération et la lecture de fichiers sont limitées en nombre de requêtes par minute.
+- Les noms des participants importés ne sont visibles que des administrateurs ; le public ne voit que les totaux.
+
+## Dépôt de fichiers
+
+Sur `/impact` (« Déposer un compte rendu »), un fichier PDF, DOCX, TXT ou Markdown de 4 Mo au plus est lu sur le serveur (`POST /api/documents/extract-text`, administrateur) ; son texte pré-remplit le formulaire, puis l'analyse le rattache à un événement ou crée une fiche « À valider ». Le fichier lui-même n'est pas conservé, seul le texte l'est. Sur chaque événement, une liste de présence CSV (colonnes nom, organisation, communauté) renseigne le nombre réel de participants et la répartition par communauté.
 
 ## Génération et Notion
 
@@ -63,6 +83,8 @@ Propriétés Notion reconnues (insensibles à la casse et aux accents) : titre (
 | POST | `/api/ai/ask` | `{ question }` → réponse et citations |
 | POST | `/api/ai/extract` | `{ text, documentType?, eventId?, createRecord?, save? }` → analyse, archivage, rattachement |
 | POST | `/api/ai/bilan` | `{ eventId }` → bilan structuré |
+| POST | `/api/documents/extract-text` | fichier (multipart) → texte |
+| POST, GET | `/api/auth/login` · `/api/auth/logout` · `/api/auth/session` | session administrateur |
 | GET, POST, DELETE | `/api/notion/*` | connexion, import, export, aperçu, état |
 
 ## Architecture
@@ -75,15 +97,17 @@ src/
     types.ts      modèle de domaine
     schemas.ts    schémas Zod
     data/         programmation, espaces et organisations publiés par l'IFT
-    repository/   accès aux données (interface + implémentation mémoire/JSON)
+    repository/   accès aux données (interface, Postgres, fichier JSON local)
     impact.ts     indicateurs d'impact jeunesse
     alerts.ts     échéances des conventions (60 jours)
     ai/           recherche sourcée, extraction, bilans
     notion/       synchronisation Notion
 tests/            tests Vitest ; tests/fixtures/ contient un jeu de test isolé, jamais servi par le portail
+e2e/              tests Playwright
+scripts/          verify-prod.mjs (vérification du site en ligne)
 ```
 
-Pour brancher Postgres ou Supabase, implémenter l'interface `Repository` (`src/lib/repository/types.ts`) et la retourner dans `src/lib/repository/index.ts`.
+Le choix du stockage se fait dans `src/lib/repository/index.ts` ; toute autre base peut être branchée en implémentant l'interface `Repository` (`src/lib/repository/types.ts`).
 
 ## Identité visuelle
 
