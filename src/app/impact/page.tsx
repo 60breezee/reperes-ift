@@ -47,7 +47,7 @@ export default async function ImpactPage({ searchParams }: { searchParams: Promi
   const impact = computeImpact(events, communities, documents);
   const eventById = new Map(events.map((e) => [e.id, e]));
   const communityById = new Map(communities.map((c) => [c.id, c]));
-  const options = events.filter((e) => e.status !== "a-valider").map((e) => ({ id: e.id, title: e.title, startDate: e.startDate }));
+  const options = events.filter((e) => e.status !== "a-valider").map((e) => ({ id: e.id, title: e.title, startDate: e.startDate, slug: e.slug }));
 
   return (
     <Page>
@@ -125,7 +125,7 @@ export default async function ImpactPage({ searchParams }: { searchParams: Promi
         <section id="depot" aria-labelledby="depot-titre" className="scroll-mt-28 min-w-0">
           <h2 id="depot-titre" className="pb-2 text-[20px] font-bold leading-[28px] tracking-[-0.01em]">Déposer un compte rendu</h2>
           <p className="mb-5 max-w-[62ch] text-[14.5px] leading-[23px] text-ink-2">
-            Collez le texte : il est analysé, archivé et rattaché à l’événement choisi. Sans événement, une fiche « À valider » peut être créée.
+            Déposez le fichier (PDF, Word ou texte) ou collez son texte : il est analysé, archivé et rattaché à l’événement choisi. Sans événement, une fiche « À valider » peut être créée.
           </p>
           <IngestionForm events={options} autoFocus={params.depot === "1"} />
         </section>
@@ -138,7 +138,7 @@ export default async function ImpactPage({ searchParams }: { searchParams: Promi
                 return (
                   <li key={d.id} id={d.id} className="scroll-mt-28 border-b border-line py-5">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <p className="mono-label">{formatDate(d.date)} · {d.id}</p>
+                      <p className="mono-label">{formatDate(d.date)}</p>
                       <Status tone={REPORT_TYPES.includes(d.type) ? "ok" : "neutral"}>{DOCUMENT_TYPE_LABELS[d.type]}</Status>
                     </div>
                     <h3 className="mt-1.5 text-[17px] font-bold leading-[25px]">{d.title}</h3>

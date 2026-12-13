@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { FileUp, LoaderCircle } from "lucide-react";
+import { formatDate } from "@/lib/dates";
 import { DOCUMENT_TYPE_LABELS, SPACES } from "@/lib/labels";
 import type { DocumentType, Event, ExtractedData, IftSpace } from "@/lib/types";
 import { notifyLoginRequired } from "./admin";
@@ -12,10 +14,12 @@ interface ExtractionResponse {
   extracted: ExtractedData;
   detection: { space: IftSpace | null; communities: { id: string; name: string }[]; startDate: string | null; title: string };
   createdEvent: Event | null;
-  document: { id: string } | null;
+  document: { id: string; title: string; eventId?: string | null } | null;
   engine: "ia" | "modele";
   warning?: string;
 }
+
+const MAX_FILE_BYTES = 4 * 1024 * 1024;
 
 async function postExtract(body: Record<string, unknown>): Promise<ExtractionResponse> {
   const res = await fetch("/api/ai/extract", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -39,8 +43,10 @@ function List({ title, items }: { title: string; items: string[] }) {
   );
 }
 
-export function ExtractionResult({ data }: { data: ExtractionResponse }) {
+export function ExtractionResult({ data, events = [] }: { data: ExtractionResponse; events?: (EventOption & { slug?: string })[] }) {
   const x = data.extracted;
+  const linked = data.document?.eventId ? events.find((e) => e.id === data.document?.eventId) : undefined;
+  const linkedEvent = data.createdEvent ? null : linked?.slug ? { slug: linked.slug, title: linked.title } : null;
   return (
     <div className="flex flex-col gap-4 rounded-card border border-line bg-surface p-5 text-[13.5px] leading-[21px]">
       {data.warning ? <p className="text-warn">{data.warning}</p> : null}
@@ -53,21 +59,32 @@ export function ExtractionResult({ data }: { data: ExtractionResponse }) {
         <List
           title="Dates"
           items={[
-            x.dateSignature ? `Signature : ${x.dateSignature}` : "",
-            x.periode.debut ? `Période : ${x.periode.debut} → ${x.periode.fin ?? "?"}` : "",
+            x.dateSignature ? `Signature : ${formatDate(x.dateSignature)}` : "",
+            x.periode.debut ? (x.periode.fin && x.periode.fin !== x.periode.debut ? `Période : du ${formatDate(x.periode.debut)} au ${formatDate(x.periode.fin)}` : `Date : ${formatDate(x.periode.debut)}`) : "",
           ].filter(Boolean)}
         />
         <List title="Engagements de l'IFT" items={x.engagementsIft} />
         <List title="Engagements du partenaire" items={x.engagementsPartenaire} />
         <List title="Moyens et budget" items={x.moyens.map((m) => m.description)} />
-        <List title="Échéances" items={x.echeances.map((e) => `${e.date ?? "sans date"} — ${e.libelle}`)} />
+        <List title="Échéances" items={x.echeances.map((e) => `${e.date ? formatDate(e.date) : "Sans date"} — ${e.libelle}`)} />
       </div>
       <List title="Points de vigilance" items={x.pointsVigilance} />
       <p className="border-t border-line pt-3 text-ink-2">
         Détecté : espace <strong>{data.detection.space ? SPACES[data.detection.space].label : "non identifié"}</strong>, communautés{" "}
         <strong>{data.detection.communities.map((c) => c.name).join(", ") || "aucune"}</strong>.
       </p>
-      {data.document ? <p className="text-ok">Document archivé : {data.document.id}.</p> : null}
+      {data.document ? (
+        <p className="text-ok">
+          Document archivé : « {data.document.title} »
+          {linkedEvent ? (
+            <>
+              {" "}— rattaché à{" "}
+              <Link href={`/evenements/${linkedEvent.slug}`} className="font-medium underline">{linkedEvent.title}</Link>
+            </>
+          ) : null}
+          . Il figure dans la liste « Comptes rendus et documents ».
+        </p>
+      ) : null}
       {data.createdEvent ? (
         <p className="rounded-card border border-ok/40 px-4 py-3 text-ok">
           Fiche créée en statut « À valider » :{" "}
@@ -80,7 +97,7 @@ export function ExtractionResult({ data }: { data: ExtractionResponse }) {
   );
 }
 
-export type EventOption = { id: string; title: string; startDate: string };
+export type EventOption = { id: string; title: string; startDate: string; slug?: string };
 
 /** Dépôt d'un compte rendu ou d'un document : analyse, archivage et rattachement à un événement. */
 export function IngestionForm({ events = [], autoFocus = false }: { events?: EventOption[]; autoFocus?: boolean }) {
@@ -101,6 +118,36 @@ export function IngestionForm({ events = [], autoFocus = false }: { events?: Eve
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ExtractionResponse | null>(null);
+  const [reading, setReading] = useState(false);
+  const [fileNote, setFileNote] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  /** Envoie le fichier choisi : son texte est extrait côté serveur puis placé dans la zone de texte, à relire. */
+  async function readFile(file: File) {
+    setError(null);
+    setFileNote(null);
+    if (file.size > MAX_FILE_BYTES) {
+      setError("Fichier trop volumineux : 4 Mo au maximum.");
+      return;
+    }
+    setReading(true);
+    try {
+      const form = new FormData();
+      form.append("fichier", file);
+      const res = await fetch("/api/documents/extract-text", { method: "POST", body: form });
+      const data = (await res.json().catch(() => ({}))) as { text?: string; truncated?: boolean; chars?: number; error?: string };
+      if (res.status === 401) notifyLoginRequired();
+      if (!res.ok || !data.text) throw new Error(data.error ?? "Lecture du fichier impossible.");
+      setText(data.text);
+      if (!title) setTitle(file.name.replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").trim());
+      setFileNote(`Texte extrait de « ${file.name} » (${(data.chars ?? data.text.length).toLocaleString("fr-FR")} caractères)${data.truncated ? ", tronqué à 40 000 caractères" : ""}. Relisez-le, puis lancez l'analyse.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Lecture du fichier impossible.");
+    } finally {
+      setReading(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -110,6 +157,7 @@ export function IngestionForm({ events = [], autoFocus = false }: { events?: Eve
       setResult(await postExtract({ text, title: title || undefined, documentType, eventId: eventId || undefined, createRecord: !eventId && createRecord, save: true }));
       setText("");
       setTitle("");
+      setFileNote(null);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Extraction impossible.");
@@ -135,10 +183,32 @@ export function IngestionForm({ events = [], autoFocus = false }: { events?: Eve
       <label className="flex min-w-0 flex-col gap-1.5">
         <span className="mono-label">Événement concerné</span>
         <select name="eventId" value={eventId} onChange={(e) => setEventId(e.target.value)} className="field">
-          <option value="">Aucun événement enregistré</option>
+          <option value="">Aucun (document général)</option>
           {events.map((e) => <option key={e.id} value={e.id}>{e.startDate.split("-").reverse().join("/")} · {e.title}</option>)}
         </select>
       </label>
+      <div className="flex flex-col gap-1.5">
+        <span className="mono-label">Fichier (PDF, Word ou texte)</span>
+        <div className="flex flex-wrap items-center gap-3">
+          <input
+            ref={fileRef}
+            id={`${id}-fichier`}
+            type="file"
+            accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown"
+            className="sr-only"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void readFile(file);
+            }}
+          />
+          <label htmlFor={`${id}-fichier`} className={`${buttonClass.secondary} cursor-pointer${reading ? " pointer-events-none opacity-60" : ""}`}>
+            {reading ? <LoaderCircle aria-hidden className="spin size-4" strokeWidth={1.8} /> : <FileUp aria-hidden className="size-4" strokeWidth={1.6} />}
+            {reading ? "Lecture du fichier…" : "Choisir un fichier"}
+          </label>
+          <span className="text-[12.5px] text-stone">.pdf, .docx, .txt ou .md · 4 Mo au maximum</span>
+        </div>
+        {fileNote ? <p role="status" className="border-l-2 border-ok pl-3 text-[13px] leading-[19px] text-ink-2">{fileNote}</p> : null}
+      </div>
       <div className="flex flex-col gap-1.5">
         <label htmlFor={`${id}-texte`} className="mono-label">Texte du document</label>
         <textarea
@@ -151,8 +221,14 @@ export function IngestionForm({ events = [], autoFocus = false }: { events?: Eve
           required
           minLength={40}
           className="field text-[14px]"
-          placeholder="Collez ici le texte du document…"
+          placeholder="Collez ici le texte du document, ou choisissez un fichier ci-dessus…"
+          aria-describedby={`${id}-compteur`}
         />
+        <p id={`${id}-compteur`} className={`text-[12.5px] tabular-nums ${text.trim().length >= 40 ? "text-stone" : "text-ink-2"}`}>
+          {text.trim().length >= 40
+            ? `${text.trim().length.toLocaleString("fr-FR")} caractères`
+            : `40 caractères minimum (${text.trim().length}/40)`}
+        </p>
       </div>
       {eventId ? null : (
         <label className="flex items-start gap-2.5 text-[13.5px] leading-[20px] text-ink-2">
@@ -166,7 +242,7 @@ export function IngestionForm({ events = [], autoFocus = false }: { events?: Eve
         </button>
       </div>
       {error ? <p role="alert" className="text-err">{error}</p> : null}
-      {result ? <ExtractionResult data={result} /> : null}
+      {result ? <ExtractionResult data={result} events={events} /> : null}
     </form>
   );
 }
