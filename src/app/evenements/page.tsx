@@ -5,6 +5,7 @@ import { todayIso } from "@/lib/dates";
 import { CATEGORY_LABELS, EVENT_STATUS, SPACES } from "@/lib/labels";
 import { getRepository } from "@/lib/repository";
 import type { EventCategory, EventStatus, IftSpace } from "@/lib/types";
+import { techCommunityIds } from "@/lib/tech";
 import { toEventViews } from "@/lib/views";
 
 export const dynamic = "force-dynamic";
@@ -17,8 +18,11 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
   const repo = await getRepository();
   const today = todayIso();
   const [events, communities, documents] = await Promise.all([repo.listEvents({ sort: "date-desc" }), repo.listCommunities(), repo.listDocuments()]);
+  const techIds = techCommunityIds(communities);
   const communityOptions = communities.map((c) => ({ id: c.id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name, "fr"));
   const initial: Partial<ArchiveFilters> = {
+    // Par défaut : numérique et communautés tech ; « programme=tout » ou une discipline non tech ouvre toute la programmation.
+    scope: raw.programme === "tout" || Boolean(raw.espace ?? raw.space) || (raw.categorie && raw.categorie !== "numerique") || (raw.communaute && !techIds.has(raw.communaute)) ? "" : "tech",
     space: pick<IftSpace>(raw.espace ?? raw.space, SPACES),
     category: pick<EventCategory>(raw.categorie ?? raw.category, CATEGORY_LABELS),
     status: pick<EventStatus>(raw.statut ?? raw.status, EVENT_STATUS),

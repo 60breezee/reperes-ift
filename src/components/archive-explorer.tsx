@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight, Search } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { EventFormSheet, useNewEventRequest, type CommunityOption } from "./forms/event-form";
 import { CATEGORY_LABELS, EVENT_STATUS, SPACES } from "@/lib/labels";
 import { EASE_OUT } from "@/lib/motion";
@@ -17,6 +17,8 @@ import { Status } from "./ui";
 export type ArchiveView = "cartes" | "liste" | "calendrier";
 
 export interface ArchiveFilters {
+  /** « tech » : numérique et communautés tech ; vide : toute la programmation. */
+  scope: "tech" | "";
   space: IftSpace | "";
   year: string;
   /** Mois affiché (« 2026-12 »), vide pour toute la période. */
@@ -28,7 +30,7 @@ export interface ArchiveFilters {
   view: ArchiveView;
 }
 
-export const EMPTY_FILTERS: ArchiveFilters = { space: "", year: "", month: "", category: "", status: "", community: "", q: "", view: "cartes" };
+export const EMPTY_FILTERS: ArchiveFilters = { scope: "", space: "", year: "", month: "", category: "", status: "", community: "", q: "", view: "cartes" };
 
 const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
 
@@ -45,6 +47,7 @@ function monthName(month: string) {
 const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 function matches(e: EventView, f: ArchiveFilters) {
+  if (f.scope === "tech" && !e.isTech) return false;
   if (f.space && e.space !== f.space) return false;
   if (f.year && String(e.year) !== f.year) return false;
   if (f.month && !(e.startDate.slice(0, 7) <= f.month && e.endDate.slice(0, 7) >= f.month)) return false;
@@ -60,6 +63,7 @@ function matches(e: EventView, f: ArchiveFilters) {
 
 function toQuery(f: ArchiveFilters) {
   const p = new URLSearchParams();
+  if (f.scope === "") p.set("programme", "tout");
   if (f.month) p.set("mois", f.month);
   if (f.space) p.set("espace", f.space);
   if (f.year) p.set("annee", f.year);
@@ -69,6 +73,24 @@ function toQuery(f: ArchiveFilters) {
   if (f.q) p.set("q", f.q);
   if (f.view !== "cartes") p.set("vue", f.view);
   return p.toString();
+}
+
+const ALLOWED_VIEWS: ArchiveView[] = ["cartes", "liste", "calendrier"];
+
+/** Filtres lus dans l'adresse (même format que toQuery). */
+export function fromQuery(p: URLSearchParams): ArchiveFilters {
+  const view = p.get("vue") as ArchiveView | null;
+  return {
+    scope: p.get("programme") === "tout" ? "" : "tech",
+    space: (p.get("espace") ?? "") as IftSpace | "",
+    year: p.get("annee") ?? "",
+    month: p.get("mois") ?? "",
+    category: (p.get("categorie") ?? "") as EventCategory | "",
+    status: (p.get("statut") ?? "") as EventStatus | "",
+    community: p.get("communaute") ?? "",
+    q: p.get("q") ?? "",
+    view: view && ALLOWED_VIEWS.includes(view) ? view : "cartes",
+  };
 }
 
 function Select({ label, value, onChange, children }: { label: string; value: string; onChange: (v: string) => void; children: React.ReactNode }) {
@@ -188,15 +210,30 @@ export function ArchiveExplorer({
     setEditing(e);
   }, []);
 
+  /**
+   * Met à jour les filtres et l'adresse. Changer de mois, de vue, de programme ou de filtre crée une entrée
+   * d'historique (le bouton Retour y revient) ; la frappe dans la recherche remplace l'entrée courante.
+   */
   const setFilters = (patch: Partial<ArchiveFilters>) => {
     const next = { ...f, ...patch };
     if (onFiltersChange) onFiltersChange(next);
     else setLocal(next);
     if (variant === "full") {
       const qs = toQuery(next);
-      window.history.replaceState(null, "", qs ? `?${qs}` : window.location.pathname);
+      const url = qs ? `?${qs}` : window.location.pathname;
+      const typing = Object.keys(patch).length === 1 && "q" in patch;
+      if (typing) window.history.replaceState(null, "", url);
+      else window.history.pushState(null, "", url);
     }
   };
+
+  // Retour / Avancer du navigateur : les filtres suivent l'adresse.
+  useEffect(() => {
+    if (variant !== "full" || controlled) return;
+    const onPop = () => setLocal(fromQuery(new URLSearchParams(window.location.search)));
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [variant, controlled]);
 
   const years = useMemo(() => [...new Set(initialEvents.map((e) => String(e.year)))].sort().reverse(), [initialEvents]);
   const categories = useMemo(() => [...new Set(initialEvents.map((e) => e.category))].sort((a, b) => CATEGORY_LABELS[a].localeCompare(CATEGORY_LABELS[b], "fr")), [initialEvents]);
@@ -212,7 +249,7 @@ export function ArchiveExplorer({
   const onClose = useCallback(() => setOpenId(null), []);
   const currentMonth = today.slice(0, 7);
 
-  const reset = () => setFilters({ ...EMPTY_FILTERS, month: variant === "home" ? currentMonth : "", view: f.view });
+  const reset = () => setFilters({ ...EMPTY_FILTERS, scope: f.scope, month: variant === "home" ? currentMonth : "", view: f.view });
   const empty = (
     <div className="border border-dashed border-line-strong bg-white px-6 py-14 text-center">
       <p className="text-[16px] font-semibold text-ink">Aucun événement ne correspond à ces critères.</p>
@@ -311,6 +348,13 @@ export function ArchiveExplorer({
         </div>
       ) : (
         <div className="flex flex-col gap-6">
+          <Tabs<"tech" | "">
+            id="programme-full"
+            label="Programme"
+            value={f.scope}
+            onChange={(v) => setFilters({ scope: v })}
+            items={[{ value: "tech", label: "Numérique et communautés tech" }, { value: "", label: "Toute la programmation IFT" }]}
+          />
           <Tabs<IftSpace | "">
             id="lieux-full"
             label="Lieux de l'IFT"

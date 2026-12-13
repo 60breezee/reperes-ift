@@ -1,3 +1,4 @@
+import { isTechCommunity } from "./tech";
 import { CATEGORY_LABELS } from "./labels";
 import type { Community, DocumentRecord, Event, EventCategory } from "./types";
 
@@ -12,6 +13,10 @@ export interface ImpactRow {
   /** Événements dont la participation est relevée. */
   measured: number;
   attendees: number;
+  /** Communauté tech (rubrique « Par communauté »). */
+  tech?: boolean;
+  /** Précision affichée à côté du libellé (partenaire hors tech). */
+  note?: string;
 }
 
 export interface ImpactEventRow {
@@ -67,9 +72,17 @@ export function computeImpact(allEvents: Event[], communities: Community[], docu
   });
 
   const byCommunity = communities
-    .map((c) => ({ id: c.id, label: c.name, href: `/communautes/${c.slug}`, ...aggregate(events.filter((e) => e.communityIds.includes(c.id))) }))
+    .map((c) => ({
+      id: c.id,
+      label: c.name,
+      href: `/communautes/${c.slug}`,
+      tech: isTechCommunity(c),
+      ...(isTechCommunity(c) ? {} : { note: `partenaire ${c.domain.toLowerCase()}` }),
+      ...aggregate(events.filter((e) => e.communityIds.includes(c.id))),
+    }))
     .filter((r) => r.events > 0)
-    .sort((a, b) => b.attendees - a.attendees || b.events - a.events || a.label.localeCompare(b.label, "fr"));
+    // Communautés tech d'abord : c'est l'objet du portail ; les partenaires culturels restent affichés ensuite.
+    .sort((a, b) => Number(b.tech) - Number(a.tech) || b.attendees - a.attendees || b.events - a.events || a.label.localeCompare(b.label, "fr"));
 
   const categories = [...new Set(events.map((e) => e.category))] as EventCategory[];
   const byCategory = categories

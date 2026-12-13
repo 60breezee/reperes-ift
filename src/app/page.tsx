@@ -9,7 +9,9 @@ import { formatDate, todayIso } from "@/lib/dates";
 import { OFFICIAL_SPACES, SPACES } from "@/lib/labels";
 import { getRepository } from "@/lib/repository";
 import { formatNumber } from "@/lib/text";
+import { isTechCommunity, techCommunityIds, techFirst } from "@/lib/tech";
 import { toEventViews } from "@/lib/views";
+import { AdminGate } from "@/components/admin";
 
 export const dynamic = "force-dynamic";
 
@@ -53,7 +55,12 @@ export default async function DashboardPage() {
     repo.listCommunities(),
     repo.listDocuments(),
   ]);
-  const upcoming = toEventViews(events.filter((e) => e.status !== "annule" && e.status !== "a-valider"), communities, documents, today).slice(0, 5);
+  // Rendez-vous tech d'abord (numérique ou communauté tech), puis le reste de la programmation, chacun par date.
+  const techIds = techCommunityIds(communities);
+  const upcomingEvents = techFirst(events.filter((e) => e.status !== "annule" && e.status !== "a-valider"), techIds);
+  const upcoming = toEventViews(upcomingEvents, communities, documents, today).slice(0, 5);
+  const techCommunities = communities.filter(isTechCommunity).length;
+  const techUpcoming = upcomingEvents.filter((e) => e.category === "numerique" || e.communityIds.some((id) => techIds.has(id))).length;
   const plural = (n: number, one: string, many: string) => (n > 1 ? many : one);
 
   return (
@@ -65,17 +72,21 @@ export default async function DashboardPage() {
             <div className="relative grid h-full overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#3D62B0_0%,#3558A2_42%,#243F7A_100%)] text-white shadow-[0_14px_30px_-18px_rgba(36,63,122,.55)] md:grid-cols-[minmax(0,1fr)_292px]">
               <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(255,255,255,.06)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.06)_1px,transparent_1px)] bg-[size:36px_36px] [mask-image:linear-gradient(110deg,#000_0%,transparent_70%)]" />
               <div className="relative flex flex-col p-6 md:py-[30px] md:pl-8 md:pr-2.5">
-                <p className="font-mono text-[10.5px] font-medium uppercase leading-[16px] tracking-[0.12em] text-white/80 sm:text-[11px]">Institut français du Togo · Espace administrateur</p>
+                <p className="font-mono text-[10.5px] font-medium uppercase leading-[16px] tracking-[0.12em] text-white/80 sm:text-[11px]">Institut Français du Togo · Espace administrateur</p>
                 <h1 className="mt-3.5 text-balance text-[30px] font-bold leading-[36px] tracking-[-0.03em] md:text-[38px] md:leading-[44px]">Portail des communautés</h1>
                 <p className="mt-2.5 max-w-[380px] text-[15px] leading-[23px] text-white/85">Communautés tech de Lomé, événements, conventions et impact jeunesse.</p>
                 <p className="mt-3 text-[12px] leading-[16px] text-white/75 tabular-nums">Situation au {formatDate(today)}</p>
                 <div className="mt-6 flex flex-wrap gap-2.5 md:mt-auto">
+                  <AdminGate>
                   <Link href="/evenements?nouveau=1" className="inline-flex h-10 items-center gap-[7px] whitespace-nowrap rounded-[10px] bg-white px-4 text-[13.5px] font-semibold text-[#243F7A] transition-transform duration-150 hover:-translate-y-px active:scale-[0.98]">
                     <Plus aria-hidden className="size-4" strokeWidth={1.9} /> Nouvel événement
                   </Link>
+                  </AdminGate>
+                  <AdminGate>
                   <Link href="/impact?depot=1" className="inline-flex h-10 items-center gap-[7px] whitespace-nowrap rounded-[10px] border border-white/30 bg-white/10 px-4 text-[13.5px] font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-white/20 active:scale-[0.98]">
                     <FileUp aria-hidden className="size-4" strokeWidth={1.75} /> Déposer un compte rendu
                   </Link>
+                  </AdminGate>
                 </div>
               </div>
               <div className="relative m-4 mt-0 h-[200px] overflow-hidden rounded-[14px] border border-white/30 shadow-[0_10px_24px_-10px_rgba(0,0,0,.35)] md:m-4 md:ml-0 md:h-auto">
@@ -86,9 +97,10 @@ export default async function DashboardPage() {
           </Reveal>
 
           <div className="grid grid-cols-2 gap-[18px] xl:col-span-5 xl:grid-rows-2">
-            <Kpi label="Communautés tech" value={formatNumber(stats.communitiesTotal)} icon={Users} href="/communautes">organisations partenaires</Kpi>
+            <Kpi label="Communautés tech" value={formatNumber(techCommunities)} icon={Users} href="/communautes">sur {formatNumber(stats.communitiesTotal)} organisations partenaires</Kpi>
             <Kpi label="Événements" value={formatNumber(stats.eventsTotal)} icon={CalendarDays} href="/evenements">
               <span className={pill}>{stats.eventsUpcoming} à venir</span>
+              {techUpcoming ? <span className={pill}>{techUpcoming} tech à venir</span> : null}
               {stats.eventsToValidate ? <span className={pill}>{stats.eventsToValidate} à valider</span> : null}
             </Kpi>
             <Kpi label="Conventions suivies" value={formatNumber(stats.conventionsTotal)} icon={FileCheck} href="/conventions">
@@ -155,9 +167,11 @@ export default async function DashboardPage() {
                 </ul>
               </div>
               <div className="grid grid-cols-1 gap-2.5 px-5 pb-5 pt-4 sm:grid-cols-2">
+                <AdminGate>
                 <Link href="/conventions?nouvelle=1" className="inline-flex h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] bg-blue px-2 text-[12.5px] font-semibold text-white transition-[background-color,transform] hover:bg-blue-hover active:scale-[0.98]">
                   <FileCheck aria-hidden className="size-3.5" strokeWidth={1.75} /> Enregistrer une convention
                 </Link>
+                </AdminGate>
                 <Link href="/notion" className="inline-flex h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-[#DCE2EC] bg-white px-2 text-[12.5px] font-semibold text-ink transition-[border-color,color,transform] hover:border-blue hover:text-blue active:scale-[0.98]">
                   <RefreshCw aria-hidden className="size-3.5" strokeWidth={1.75} /> Synchroniser Notion
                 </Link>

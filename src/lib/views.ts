@@ -1,3 +1,4 @@
+import { isTechCommunity } from "./tech";
 import { eventImage } from "./brand";
 import { formatShortDate, todayIso } from "./dates";
 import { CATEGORY_LABELS, EVENT_STATUS, SPACES, type Tone } from "./labels";
@@ -36,6 +37,8 @@ export interface EventView {
   impactNote: string;
   communityIds: string[];
   communities: { id: string; name: string; slug: string }[];
+  /** Événement numérique ou porté par une communauté tech. */
+  isTech: boolean;
   documents: { id: string; title: string; type: DocumentRecord["type"] }[];
   report: EventReport | null;
   notionPageId: string | null;
@@ -62,7 +65,7 @@ export function archiveStatusOf(event: Pick<Event, "status" | "startDate" | "end
   if (event.status === "annule") return { label: "Annulé", tone: "err" };
   if (event.status === "a-valider") return { label: "À valider", tone: "warn" };
   if (event.endDate >= today) return { label: event.startDate <= today ? "Aujourd'hui" : "À venir", tone: "info" };
-  return event.report ? { label: "Archivé", tone: "ok" } : { label: "Terminé", tone: "neutral" };
+  return event.report ? { label: "Terminé · bilan", tone: "ok" } : { label: "Terminé", tone: "neutral" };
 }
 
 export function toEventView(event: Event, communities: Community[], documents: DocumentRecord[], today: string = todayIso()): EventView {
@@ -100,6 +103,7 @@ export function toEventView(event: Event, communities: Community[], documents: D
     impactNote: event.impactNote ?? "",
     communityIds: event.communityIds,
     communities: partners.map((c) => ({ id: c.id, name: c.name, slug: c.slug })),
+    isTech: event.category === "numerique" || partners.some(isTechCommunity),
     documents: docs.map((d) => ({ id: d.id, title: d.title, type: d.type })),
     report: event.report,
     notionPageId: event.notionPageId,

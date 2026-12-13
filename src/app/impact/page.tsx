@@ -22,9 +22,12 @@ function Breakdown({ rows, empty }: { rows: ImpactRow[]; empty: string }) {
         return (
           <li key={r.id} className="border-b border-line py-3">
             <div className="flex items-baseline justify-between gap-4">
-              <Link href={r.href} className="min-w-0 truncate text-[14.5px] font-semibold hover:text-blue">{r.label}</Link>
+              <span className="min-w-0 truncate">
+                <Link href={r.href} className="text-[14.5px] font-semibold hover:text-blue">{r.label}</Link>
+                {r.note ? <span className="ml-2 text-[12.5px] text-stone">{r.note}</span> : null}
+              </span>
               <span className="shrink-0 font-mono text-[12px] text-ink-2 tabular-nums">
-                {r.events} évén. · {r.measured ? `${formatNumber(r.attendees)} part.` : "non relevé"}
+                {r.events} événement{r.events > 1 ? "s" : ""} · {r.measured ? `${formatNumber(r.attendees)} participants` : "participants non relevés"}
               </span>
             </div>
             <div aria-hidden className="mt-2 h-[3px] bg-surface">
