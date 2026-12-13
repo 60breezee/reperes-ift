@@ -58,7 +58,7 @@ export function AskPanel({ initialQuestion }: { initialQuestion?: string }) {
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             placeholder="Programmation, espaces, organisations partenaires…"
-            className="mt-2 h-14 w-full rounded-card border border-line bg-white px-4 text-[18px] font-semibold text-ink outline-none transition-colors placeholder:font-normal placeholder:text-stone-2 hover:border-line-strong focus:border-blue"
+            className="mt-2 h-14 w-full rounded-card border border-line bg-white px-4 text-[18px] font-semibold text-ink outline-none transition-[border-color,box-shadow] focus-visible:shadow-[0_0_0_3px_rgb(53_88_162/0.14)] placeholder:font-normal placeholder:text-stone-2 hover:border-line-strong focus:border-blue"
           />
         </label>
         <button type="submit" disabled={busy || question.trim().length < 3} className={buttonClass.primary}>

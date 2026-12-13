@@ -97,6 +97,47 @@ body {
   outline-offset: 3px;
 }
 
+/*
+ * Champs de saisie : pas de rectangle de focus par-dessus la bordure.
+ * Le focus clavier se lit sur la bordure bleue et un halo discret qui suit les angles du champ.
+ * Les cases à cocher et boutons radio gardent le contour clavier global.
+ */
+input:not([type="checkbox"]):not([type="radio"]),
+textarea,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+}
+.field:focus-visible {
+  box-shadow: 0 0 0 3px rgb(53 88 162 / 0.14);
+}
+textarea.field:focus,
+textarea.field:focus-visible {
+  border-color: var(--blue);
+}
+
+input[type="search"]::-webkit-search-decoration,
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* iOS Safari : sous 16 px, le navigateur zoome sur le champ à la saisie. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  select,
+  .field,
+  textarea.field,
+  select.field {
+    font-size: 16px !important;
+  }
+}
+
 /* Étiquette technique : dates, cotes, rubriques. */
 .mono-label {
   font-family: var(--font-mono), ui-monospace, monospace;

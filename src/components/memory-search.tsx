@@ -2,12 +2,13 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { ArrowRight, Search, Sparkles } from "lucide-react";
+import { ArrowRight, Search } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { BRAND } from "@/lib/brand";
 import { DUR, EASE_OUT, OPEN_MEMORY_EVENT } from "@/lib/motion";
 import type { AskResult } from "@/lib/types";
 import { AnswerBody } from "./answer";
+import { RobotIcon } from "./robot-icon";
 
 export const SUGGESTIONS = [
   "Quels événements ont lieu en décembre 2026 ?",
@@ -89,7 +90,7 @@ export function MemorySearch() {
         aria-haspopup="dialog"
         className="flex h-[38px] items-center gap-2 whitespace-nowrap rounded-full border border-[#E2E8F0] bg-[#F4F5F9] px-3 text-[13.5px] font-medium text-[#334155] transition-colors hover:border-blue hover:text-blue md:pl-3 md:pr-1.5"
       >
-        <Sparkles aria-hidden className="size-[15px] shrink-0 text-blue" strokeWidth={1.75} />
+        <RobotIcon className="size-[18px] shrink-0 text-blue" />
         <span className="hidden md:inline">{BRAND.memoryName}</span>
         <kbd className="hidden rounded-full border border-[#E2E8F0] bg-white px-[7px] font-mono text-[10.5px] leading-[20px] text-[#64748B] md:inline">{mac ? "⌘K" : "Ctrl K"}</kbd>
       </button>
@@ -112,7 +113,7 @@ export function MemorySearch() {
                 e.preventDefault();
                 void ask(query);
               }}
-              className="mb-4 flex items-center gap-2.5 border-b-2 border-blue"
+              className="search-row mb-4 flex items-center gap-2.5 border-b-2 border-[#CBD5E1] pb-0.5 transition-colors duration-200 focus-within:border-blue"
             >
               <Search aria-hidden className="size-4 shrink-0 text-blue" strokeWidth={1.6} />
               <input
@@ -121,7 +122,7 @@ export function MemorySearch() {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={`Demander à la ${BRAND.memoryName}…`}
                 aria-label={`Demander à la ${BRAND.memoryName}`}
-                className="h-11 min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-stone"
+                className="h-11 min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none focus:outline-none focus-visible:outline-none placeholder:text-stone"
               />
             </form>
             {state.status === "idle" ? (
