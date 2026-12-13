@@ -152,8 +152,8 @@ export function AdminStatus() {
         className="inline-flex h-[38px] items-center gap-1.5 whitespace-nowrap rounded-full border border-[#E2E8F0] bg-white px-3 text-[13px] font-semibold text-[#334155] transition-colors hover:border-blue hover:text-blue"
       >
         <LogOut aria-hidden className="size-4" strokeWidth={1.8} />
-        <span className="hidden lg:inline">Administrateur · Déconnexion</span>
-        <span className="sr-only lg:hidden">Se déconnecter</span>
+        <span className="hidden md:max-[1359px]:inline min-[1640px]:inline">Admin · Déconnexion</span>
+        <span className="sr-only">Se déconnecter de l'espace administrateur</span>
       </button>
     );
   }
@@ -167,8 +167,8 @@ export function AdminStatus() {
       className="inline-flex h-[38px] items-center gap-1.5 whitespace-nowrap rounded-full border border-[#E2E8F0] bg-white px-3 text-[13px] font-semibold text-[#334155] transition-colors hover:border-blue hover:text-blue"
     >
       <LockKeyhole aria-hidden className="size-4" strokeWidth={1.8} />
-      <span className="hidden lg:inline">Connexion</span>
-      <span className="sr-only lg:hidden">Connexion administrateur</span>
+      <span className="hidden md:max-[1359px]:inline min-[1640px]:inline">Connexion</span>
+      <span className="sr-only">Connexion administrateur</span>
     </Link>
   );
 }

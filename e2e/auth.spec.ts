@@ -1,0 +1,78 @@
+import { expect, test } from "@playwright/test";
+import { E2E_ADMIN_CODE } from "../playwright.config";
+import { login } from "./helpers";
+
+/** Bloc 6 : écritures refusées sans session ; connexion, création, persistance et suppression avec session. */
+test.describe("espace administrateur", () => {
+  test("les écritures sont refusées sans session", async ({ request }) => {
+    for (const [method, url] of [
+      ["POST", "/api/events"],
+      ["PATCH", "/api/events/EVT-2026-0001"],
+      ["DELETE", "/api/events/EVT-2026-0001"],
+      ["POST", "/api/communities"],
+      ["DELETE", "/api/communities/com-lpt"],
+      ["POST", "/api/documents"],
+      ["POST", "/api/conventions"],
+      ["POST", "/api/notion/import"],
+      ["POST", "/api/notion/export"],
+      ["POST", "/api/ai/bilan"],
+      ["POST", "/api/ai/extract"],
+      ["POST", "/api/documents/extract-text"],
+    ] as const) {
+      const res = await request.fetch(url, { method, data: {} });
+      expect(res.status(), `${method} ${url}`).toBe(401);
+      expect((await res.json()).error).toMatch(/administrateur/);
+    }
+  });
+
+  test("un bouton d'écriture propose la connexion, un mauvais code est refusé", async ({ page }) => {
+    await page.goto("/evenements");
+    await page.getByRole("button", { name: "Nouvel événement" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "Connexion requise" });
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel("Code d'accès administrateur").fill("MAUVAIS-CODE");
+    await dialog.getByRole("button", { name: "Se connecter" }).click();
+    await expect(dialog.getByRole("alert")).toContainText("Code d'accès incorrect");
+  });
+
+  test("créer, relire et supprimer une fiche en tant qu'administrateur", async ({ page }) => {
+    test.skip(test.info().project.name !== "bureau-1440", "écriture testée une seule fois");
+    await page.goto("/connexion");
+    await page.getByLabel("Code d'accès administrateur").fill(E2E_ADMIN_CODE.toLowerCase());
+    await page.getByRole("button", { name: "Se connecter" }).click();
+    await expect(page.getByRole("button", { name: /Déconnexion|Se déconnecter/ })).toBeVisible();
+
+    const title = `Essai automatique ${Date.now()}`;
+    await page.goto("/evenements?programme=tout");
+    await page.getByRole("button", { name: "Nouvel événement" }).first().click();
+    const sheet = page.getByRole("dialog", { name: "Nouvel événement" });
+    await sheet.getByLabel("Titre").fill(title);
+    await sheet.getByLabel("Date de début").fill("2027-03-10");
+    await sheet.getByLabel("Date de fin (facultatif)").fill("2027-03-01");
+    await expect(sheet.getByText("La date de fin précède la date de début.")).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Créer l'événement" })).toBeDisabled();
+    await sheet.getByLabel("Date de fin (facultatif)").fill("2027-03-10");
+    await sheet.getByRole("button", { name: "Créer l'événement" }).click();
+    await expect(sheet).toBeHidden();
+
+    // Relecture : 20 requêtes successives retrouvent la fiche.
+    let id = "";
+    for (let i = 0; i < 20; i++) {
+      const res = await page.request.get(`/api/events?q=${encodeURIComponent(title)}`);
+      const events = (await res.json()).events as { id: string; slug: string; title: string }[];
+      expect(events.map((e) => e.title)).toContain(title);
+      id = events.find((e) => e.title === title)!.id;
+    }
+    const slug = ((await (await page.request.get(`/api/events/${id}`)).json()).event as { slug: string }).slug;
+    await page.goto(`/evenements/${slug}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+    await page.getByRole("button", { name: "Supprimer" }).first().click();
+    const confirm = page.getByRole("alertdialog");
+    await expect(confirm).toContainText(`Supprimer définitivement « ${title} » ?`);
+    await confirm.getByRole("button", { name: "Supprimer définitivement" }).click();
+    await expect(page).toHaveURL(/\/evenements$/);
+    expect((await page.request.get(`/api/events/${id}`)).status()).toBe(404);
+
+    await login(page, E2E_ADMIN_CODE);
+  });
+});
