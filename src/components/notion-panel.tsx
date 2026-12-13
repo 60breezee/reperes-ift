@@ -2,7 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { buttonClass } from "./ui";
+import Link from "next/link";
+import { RefreshCw } from "lucide-react";
+import { formatDateRange } from "@/lib/dates";
+import type { Tone } from "@/lib/labels";
+import type { ImportPreview, ImportState } from "@/lib/notion/sync";
+import { plural, summarizeImport } from "@/lib/notion/summary";
+import { buttonClass, Status } from "./ui";
 
 export function NotionConnectForm({ connected, source }: { connected: boolean; source: "env" | "session" | null }) {
   const router = useRouter();
@@ -83,35 +89,108 @@ export function NotionConnectForm({ connected, source }: { connected: boolean; s
   );
 }
 
-export function NotionSyncButtons() {
+const STATE_LABEL: Record<ImportState, { label: string; tone: Tone }> = {
+  nouveau: { label: "Nouvelle", tone: "info" },
+  "a-mettre-a-jour": { label: "À mettre à jour", tone: "warn" },
+  "a-jour": { label: "À jour", tone: "ok" },
+  "sans-date": { label: "Sans date", tone: "neutral" },
+  doublon: { label: "Doublon", tone: "neutral" },
+};
+
+/** Fiches de la base Notion, leur situation par rapport à Repères, et l'import en un clic. */
+export function NotionImportPanel({ preview }: { preview: ImportPreview }) {
   const router = useRouter();
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
+  const { counts, records } = preview;
+  const pending = counts.nouveau + counts["a-mettre-a-jour"];
 
   async function run() {
-    setBusy("import");
+    setBusy(true);
     setMessage(null);
     try {
       const res = await fetch("/api/notion/import", { method: "POST" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      setMessage({ tone: "ok", text: data.log.detail });
+      setMessage({ tone: "ok", text: summarizeImport(data) });
       router.refresh();
     } catch (error) {
-      setMessage({ tone: "err", text: error instanceof Error ? error.message : "Opération impossible." });
+      setMessage({ tone: "err", text: error instanceof Error ? error.message : "Import impossible. Réessayez dans un instant." });
     } finally {
-      setBusy(null);
+      setBusy(false);
     }
   }
 
-  return (
-    <div className="flex flex-col gap-3 py-4">
-      <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => run()} disabled={busy !== null} className={buttonClass.primary}>
-          {busy === "import" ? "Synchronisation…" : "Importer depuis Notion"}
-        </button>
+  if (!records.length) {
+    return (
+      <div className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-6">
+        <p className="text-[16px] font-semibold text-ink">La base « {preview.dataSourceTitle} » ne contient encore aucune fiche.</p>
+        <p className="text-[14px] leading-[22px] text-ink-2">
+          Ajoutez des événements dans Notion, puis actualisez cette page : ils apparaîtront ici et pourront être importés dans Repères. Pour envoyer une fiche de Repères vers Notion, ouvrez-la et utilisez « Exporter vers Notion ».
+        </p>
+        <div>
+          <button type="button" onClick={() => router.refresh()} className={buttonClass.secondary}>
+            <RefreshCw aria-hidden className="size-4" strokeWidth={1.6} /> Actualiser
+          </button>
+        </div>
       </div>
-      {message ? <p role="status" className={message.tone === "ok" ? "text-ok" : "text-err"}>{message.text}</p> : null}
+    );
+  }
+
+  const stats = [
+    { label: "Nouvelles", value: counts.nouveau },
+    { label: "À mettre à jour", value: counts["a-mettre-a-jour"] },
+    { label: "À jour", value: counts["a-jour"] },
+  ];
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <p className="text-[16px] font-semibold text-ink">{plural(records.length, "fiche dans Notion", "fiches dans Notion")}</p>
+          <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-ink-2">
+            {stats.map((s) => (
+              <span key={s.label}>
+                <span className="font-semibold tabular-nums text-ink">{s.value}</span> {s.label.toLowerCase()}
+              </span>
+            ))}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => router.refresh()} disabled={busy} className={buttonClass.secondary}>
+            <RefreshCw aria-hidden className="size-4" strokeWidth={1.6} /> Actualiser
+          </button>
+          <button type="button" onClick={run} disabled={busy || pending === 0} className={buttonClass.primary}>
+            {busy ? "Import en cours…" : pending === 0 ? "Tout est à jour" : pending === 1 ? "Importer la fiche" : "Importer les " + pending + " fiches"}
+          </button>
+        </div>
+      </div>
+      {message ? (
+        <p role="status" className={"rounded-2xl border px-5 py-4 text-[14.5px] font-medium " + (message.tone === "ok" ? "border-ok/30 bg-ok/5 text-ok" : "border-err/30 bg-err/5 text-err")}>
+          {message.text}
+        </p>
+      ) : null}
+      <ul className="divide-y divide-line rounded-2xl border border-line bg-white">
+        {records.map((r) => {
+          const state = STATE_LABEL[r.state];
+          const meta = [r.startDate ? formatDateRange(r.startDate, r.endDate ?? r.startDate) : "Date manquante", r.category, r.status, r.space].filter(Boolean).join(" · ");
+          return (
+            <li key={r.notionPageId} className="flex flex-col gap-1.5 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div className="min-w-0">
+                {r.href ? (
+                  <Link href={r.href} className="text-[15px] font-semibold leading-[22px] text-ink hover:text-blue">
+                    {r.title}
+                  </Link>
+                ) : (
+                  <p className="text-[15px] font-semibold leading-[22px] text-ink">{r.title}</p>
+                )}
+                <p className="mt-0.5 text-[13px] leading-[20px] text-ink-2">{meta}</p>
+              </div>
+              <Status tone={state.tone}>{state.label}</Status>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

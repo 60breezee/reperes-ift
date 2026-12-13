@@ -19,6 +19,8 @@ export type NotionApi = Pick<Client, "users" | "databases" | "dataSources" | "pa
 export function createNotionClient(apiKey: string): NotionApi {
   return new Client({
     auth: apiKey,
+    // Adresse de l'API : celle de Notion, sauf pour les essais locaux contre un serveur de test.
+    ...(process.env.NOTION_API_BASE_URL ? { baseUrl: process.env.NOTION_API_BASE_URL } : {}),
     notionVersion: NOTION_VERSION,
     timeoutMs: 20_000,
     retry: { maxRetries: 4, initialRetryDelayMs: 800, maxRetryDelayMs: 30_000 },
@@ -148,10 +150,15 @@ export class NotionService {
   }
 
   async importEvents(databaseId: string): Promise<ImportedEventFields[]> {
+    return (await this.readEvents(databaseId)).items;
+  }
+
+  /** Lit les fiches de la base Événements (sans rien écrire) avec le nom de la base. */
+  async readEvents(databaseId: string): Promise<{ dataSourceTitle: string; items: ImportedEventFields[] }> {
     const dataSourceId = await this.resolveDataSourceId(databaseId);
-    const { schema } = await this.getSchema(dataSourceId);
+    const { schema, title } = await this.getSchema(dataSourceId);
     const pages = await this.queryAll(dataSourceId);
-    return pages.map((p) => notionPageToEventFields(p, schema));
+    return { dataSourceTitle: title, items: pages.map((p) => notionPageToEventFields(p, schema)) };
   }
 
   private async appendChildren(blockId: string, blocks: BlockObjectRequest[]) {
