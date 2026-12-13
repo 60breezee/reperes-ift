@@ -307,6 +307,9 @@ export class MemoryRepository implements Repository {
     const i = this.data.documents.findIndex((d) => d.id === id);
     if (i < 0) return null;
     const merged = documentRecordSchema.parse({ ...this.data.documents[i], ...patch, id });
+    // Rattachement vide = document général (détaché de l'événement ou de la communauté).
+    if (!merged.eventId) delete merged.eventId;
+    if (!merged.communityId) delete merged.communityId;
     this.data.documents[i] = merged;
     this.persist();
     return structuredClone(merged);

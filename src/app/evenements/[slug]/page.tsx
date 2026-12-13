@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { ConfirmDeleteButton } from "@/components/confirm-delete";
 import { ExportNotionButton } from "@/components/export-notion-button";
 import { EditEventButton } from "@/components/forms/event-form";
 import { GenerateReportButton } from "@/components/report-generator";
@@ -53,6 +54,12 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <EditEventButton event={v} communities={communities.map((c) => ({ id: c.id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name, "fr"))} today={todayIso()} />
             <ExportNotionButton eventId={event.id} />
+            <ConfirmDeleteButton
+              url={`/api/events/${encodeURIComponent(event.id)}`}
+              name={event.title}
+              consequence="La fiche et son bilan seront supprimés de Repères. Les documents liés restent archivés, sans rattachement. La page Notion éventuelle n'est pas modifiée."
+              redirectTo="/evenements"
+            />
           </div>
         </div>
         <div className="relative aspect-[3/2] overflow-hidden rounded-card border border-line">

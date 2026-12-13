@@ -1,6 +1,8 @@
 import { neutralCurrency } from "@/lib/text";
 import Link from "next/link";
+import { ConfirmDeleteButton } from "@/components/confirm-delete";
 import { ExtractButton, IngestionForm } from "@/components/extraction";
+import { EditDocumentButton } from "@/components/forms/document-form";
 import { Empty, Page, PageIntro, Panel, Stat, StatGrid, Status } from "@/components/ui";
 import { formatDate } from "@/lib/dates";
 import { computeImpact, REPORT_TYPES, type ImpactRow } from "@/lib/impact";
@@ -154,6 +156,15 @@ export default async function ImpactPage({ searchParams }: { searchParams: Promi
                       <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded-card bg-surface p-4 font-sans text-[13.5px] leading-[21px] text-ink-2">{neutralCurrency(d.rawText)}</pre>
                     </details>
                     {d.extractedData ? null : <div className="mt-3"><ExtractButton documentId={d.id} /></div>}
+                    <div className="mt-3 flex flex-wrap items-center gap-5">
+                      <EditDocumentButton document={d} events={options} />
+                      <ConfirmDeleteButton
+                        url={`/api/documents/${encodeURIComponent(d.id)}`}
+                        name={d.title}
+                        consequence="Le document et son texte seront retirés des archives. L'événement rattaché est conservé."
+                        variant="link"
+                      />
+                    </div>
                   </li>
                 );
               })}

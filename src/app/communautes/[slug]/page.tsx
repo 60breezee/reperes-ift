@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { ConfirmDeleteButton } from "@/components/confirm-delete";
+import { EditCommunityButton } from "@/components/forms/community-form";
 import { Empty, Eyebrow, Meta, Page, Panel, Status } from "@/components/ui";
 import { formatDate } from "@/lib/dates";
 import { CONVENTION_STATUS, DOCUMENT_TYPE_LABELS, PARTNERSHIP_STATUS } from "@/lib/labels";
@@ -9,6 +11,12 @@ import { formatNumber } from "@/lib/text";
 import { toEventViews } from "@/lib/views";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const community = await (await getRepository()).getCommunity(decodeURIComponent(slug));
+  return community ? { title: community.name, description: community.description || undefined } : { title: "Communauté introuvable" };
+}
 
 export default async function CommunityPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -45,6 +53,15 @@ export default async function CommunityPage({ params }: { params: Promise<{ slug
         {community.website ? (
           <a href={community.website} target="_blank" rel="noreferrer" className="mt-4 inline-block break-all text-[14px] font-semibold text-blue hover:underline">{community.website}</a>
         ) : null}
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <EditCommunityButton community={community} />
+          <ConfirmDeleteButton
+            url={`/api/communities/${encodeURIComponent(community.id)}`}
+            name={community.name}
+            consequence="La communauté sera retirée du portail, ainsi que ses conventions. Ses événements sont conservés, sans ce partenaire."
+            redirectTo="/communautes"
+          />
+        </div>
         {ownAlerts.map((a) => (
           <p key={a.conventionId} className={`mt-6 border-l-2 pl-4 text-[14px] leading-[22px] ${a.severity === "critique" ? "border-err text-err" : "border-warn text-warn"}`}>
             {a.conventionTitle} : {a.message} Échéance le {formatDate(a.endDate)}.

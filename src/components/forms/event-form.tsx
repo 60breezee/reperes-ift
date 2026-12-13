@@ -8,6 +8,7 @@ import { CATEGORY_LABELS, EVENT_STATUS, OFFICIAL_SPACES, SPACES } from "@/lib/la
 import type { Event, EventCategory, EventStatus, IftSpace } from "@/lib/types";
 import type { EventView } from "@/lib/views";
 import { buttonClass } from "../ui";
+import { ConfirmDeleteButton } from "../confirm-delete";
 import { Field, FormError, sendJson } from "./fields";
 
 export const NEW_EVENT_EVENT = "reperes:nouvel-evenement";
@@ -40,7 +41,7 @@ function fromView(e: EventView) {
 }
 
 /** Formulaire de création ou de mise à jour d'un événement. */
-export function EventForm({ event, communities, today, onSaved }: { event?: EventView | null; communities: CommunityOption[]; today: string; onSaved: (e: Event) => void }) {
+export function EventForm({ event, communities, today, onSaved, onDeleted }: { event?: EventView | null; communities: CommunityOption[]; today: string; onSaved: (e: Event) => void; onDeleted?: () => void }) {
   const router = useRouter();
   const id = useId();
   const [v, setV] = useState(() => (event ? fromView(event) : emptyState(today)));
@@ -155,6 +156,17 @@ export function EventForm({ event, communities, today, onSaved }: { event?: Even
         <button type="submit" disabled={busy || v.title.trim().length < 3} className={buttonClass.primary}>
           {busy ? "Enregistrement…" : event ? "Enregistrer les modifications" : "Créer l'événement"}
         </button>
+        {event ? (
+          <span className="ml-auto">
+            <ConfirmDeleteButton
+              url={`/api/events/${encodeURIComponent(event.id)}`}
+              name={event.title}
+              consequence="La fiche et son bilan seront supprimés de Repères. Les documents liés restent archivés, sans rattachement."
+              redirectTo="/evenements"
+              onDeleted={onDeleted}
+            />
+          </span>
+        ) : null}
       </div>
     </form>
   );
@@ -164,7 +176,7 @@ export function EventForm({ event, communities, today, onSaved }: { event?: Even
 export function EventFormSheet({ open, onClose, event, communities, today }: { open: boolean; onClose: () => void; event?: EventView | null; communities: CommunityOption[]; today: string }) {
   return (
     <AdminSheet open={open} onClose={onClose} eyebrow={event ? "Événements · mise à jour" : "Événements"} title={event ? "Modifier l'événement" : "Nouvel événement"}>
-      <EventForm key={event?.id ?? "nouveau"} event={event} communities={communities} today={today} onSaved={onClose} />
+      <EventForm key={event?.id ?? "nouveau"} event={event} communities={communities} today={today} onSaved={onClose} onDeleted={onClose} />
     </AdminSheet>
   );
 }
