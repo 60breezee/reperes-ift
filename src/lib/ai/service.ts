@@ -3,6 +3,7 @@ import { generateText, Output, streamText } from "ai";
 import { todayIso } from "../dates";
 import { CATEGORY_LABELS, SPACES } from "../labels";
 import type { Repository } from "../repository/types";
+import { conventionFieldsFromExtraction, draftHasValues, emptyConventionDraft, type ConventionDraft } from "../convention-proposal";
 import { eventReportContentSchema, extractedContentSchema } from "../schemas";
 import { neutralCurrency, neutralizeDeep } from "../text";
 import type { AskResult, Community, DocumentRecord, DocumentType, Event, EventReport, ExtractedData } from "../types";
@@ -254,4 +255,39 @@ export async function extractDocument(repo: Repository, req: ExtractionRequest):
     engine,
     warning,
   };
+}
+
+/* 4. Proposition de fiche convention — rien n'est enregistré */
+
+const MANUAL_CONVENTION = "Service de lecture indisponible. Renseignez la fiche à la main.";
+
+export interface ConventionProposal {
+  fields: ConventionDraft;
+  /** Vrai lorsqu'au moins un champ a été reconnu. */
+  filled: boolean;
+  warning?: string;
+}
+
+/**
+ * Propose les champs d'une convention à partir du texte d'un document.
+ * Sans modèle disponible, ou si la lecture échoue, les champs restent vides.
+ * Aucune fiche n'est créée.
+ */
+export async function proposeConvention(repo: Repository, text: string): Promise<ConventionProposal> {
+  const trimmed = text.trim().slice(0, 40_000);
+  if (trimmed.length < 40) {
+    return { fields: emptyConventionDraft(), filled: false, warning: "Le document ne contient pas assez de texte. Renseignez la fiche à la main." };
+  }
+  if (!getLanguageModel()) {
+    return { fields: emptyConventionDraft(), filled: false, warning: MANUAL_CONVENTION };
+  }
+  try {
+    const outcome = await extractDocument(repo, { text: trimmed, save: false, createRecord: false, documentType: "convention" });
+    if (outcome.engine !== "ia") return { fields: emptyConventionDraft(), filled: false, warning: MANUAL_CONVENTION };
+    const fields = conventionFieldsFromExtraction(outcome.extracted, outcome.detection.communities);
+    return { fields, filled: draftHasValues(fields) };
+  } catch (error) {
+    console.error(error);
+    return { fields: emptyConventionDraft(), filled: false, warning: MANUAL_CONVENTION };
+  }
 }

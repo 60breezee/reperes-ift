@@ -18,6 +18,7 @@ test.describe("espace administrateur", () => {
       ["POST", "/api/ai/bilan"],
       ["POST", "/api/ai/extract"],
       ["POST", "/api/documents/extract-text"],
+      ["POST", "/api/conventions/propose"],
     ] as const) {
       const res = await request.fetch(url, { method, data: {} });
       expect(res.status(), `${method} ${url}`).toBe(401);

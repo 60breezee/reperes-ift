@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { AttendanceImport } from "@/components/attendance";
+import { AddToCalendarLink } from "@/components/calendar-links";
 import { ConfirmDeleteButton } from "@/components/confirm-delete";
+import { eventImage } from "@/lib/brand";
 import { isAdmin } from "@/lib/auth";
 import { attendanceBreakdown } from "@/lib/participants";
 import { ExportNotionButton } from "@/components/export-notion-button";
@@ -22,7 +24,15 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const event = await (await getRepository()).getEvent(decodeURIComponent(slug));
-  return event ? { title: event.title, description: event.summary || undefined } : { title: "Événement introuvable" };
+  if (!event) return { title: "Événement introuvable" };
+  const image = eventImage(event.slug, event.category, event.space);
+  const description = event.summary || undefined;
+  return {
+    title: event.title,
+    description,
+    openGraph: { title: event.title, description, images: [{ url: image.src, alt: image.alt }] },
+    twitter: { card: "summary_large_image", title: event.title, description, images: [image.src] },
+  };
 }
 
 export default async function EventPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -58,6 +68,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
             </p>
           ) : null}
           <div className="mt-6 flex flex-wrap items-center gap-3">
+            <AddToCalendarLink slug={event.slug} />
             <EditEventButton event={v} communities={communities.map((c) => ({ id: c.id, name: c.name })).sort((a, b) => a.name.localeCompare(b.name, "fr"))} today={todayIso()} />
             <ExportNotionButton eventId={event.id} />
             <ConfirmDeleteButton

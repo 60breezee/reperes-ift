@@ -1,15 +1,16 @@
 "use client";
 
-import { AdminSheet } from "./admin";
+import { AdminSheet, notifyLoginRequired } from "./admin";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
-import { Plus, Trash2 } from "lucide-react";
+import { FileUp, LoaderCircle, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { getExpiringConventions } from "@/lib/alerts";
 import { formatDate } from "@/lib/dates";
 import { CONVENTION_STATUS, CONVENTION_STATUSES } from "@/lib/labels";
 import { EASE_OUT } from "@/lib/motion";
+import type { ConventionDraft } from "@/lib/convention-proposal";
 import type { Convention, ConventionStatus } from "@/lib/types";
 import { Field, FormError, sendJson } from "./forms/fields";
 import { Status, buttonClass } from "./ui";
@@ -21,8 +22,48 @@ function ConventionForm({ communities, onSaved }: { communities: CommunityRef[];
   const id = useId();
   const [v, setV] = useState({ communityId: "", title: "", signedAt: "", endDate: "", status: "signee" as ConventionStatus, summary: "" });
   const [busy, setBusy] = useState(false);
+  const [reading, setReading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const set = <K extends keyof typeof v>(k: K, value: (typeof v)[K]) => setV((s) => ({ ...s, [k]: value }));
+
+  async function readConvention(file: File) {
+    setError(null);
+    setNotice(null);
+    if (file.size > 4 * 1024 * 1024) {
+      setError("Fichier trop volumineux : 4 Mo au maximum.");
+      return;
+    }
+    setReading(true);
+    try {
+      const form = new FormData();
+      form.append("fichier", file);
+      const extracted = await fetch("/api/documents/extract-text", { method: "POST", body: form });
+      const fileData = (await extracted.json().catch(() => ({}))) as { text?: string; error?: string };
+      if (extracted.status === 401) notifyLoginRequired();
+      if (!extracted.ok || !fileData.text) throw new Error(fileData.error ?? "Lecture du fichier impossible.");
+      const proposed = await sendJson<{ fields: ConventionDraft; filled: boolean; warning?: string }>("/api/conventions/propose", "POST", { text: fileData.text });
+      if (proposed.warning || !proposed.filled) {
+        setNotice(proposed.warning ?? "Aucun champ reconnu dans ce document. Renseignez la fiche à la main.");
+        return;
+      }
+      setV((s) => ({
+        ...s,
+        communityId: proposed.fields.communityId || s.communityId,
+        title: proposed.fields.title || s.title,
+        signedAt: proposed.fields.signedAt || s.signedAt,
+        endDate: proposed.fields.endDate || s.endDate,
+        summary: proposed.fields.summary || s.summary,
+      }));
+      setNotice("Relisez les champs proposés à partir du document. Corrigez-les si besoin : rien n’est enregistré avant confirmation.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Lecture du fichier impossible.");
+    } finally {
+      setReading(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -48,6 +89,29 @@ function ConventionForm({ communities, onSaved }: { communities: CommunityRef[];
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-5" aria-label="Enregistrer une convention">
+      <div className="flex flex-col gap-1.5">
+        <span className="mono-label">Document de convention</span>
+        <div className="flex flex-wrap items-center gap-3">
+          <input
+            ref={fileRef}
+            id={`${id}-fichier`}
+            type="file"
+            accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            className="sr-only"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void readConvention(file);
+            }}
+          />
+          <label htmlFor={`${id}-fichier`} className={`${buttonClass.secondary} cursor-pointer${reading ? " pointer-events-none opacity-60" : ""}`}>
+            {reading ? <LoaderCircle aria-hidden className="spin size-4" strokeWidth={1.8} /> : <FileUp aria-hidden className="size-4" strokeWidth={1.6} />}
+            {reading ? "Lecture…" : "Choisir un fichier"}
+          </label>
+          <span className="text-[12.5px] text-stone">PDF ou Word · 4 Mo au maximum</span>
+        </div>
+        <p className="text-[12.5px] leading-[18px] text-stone">Les champs reconnus sont proposés pour relecture. La fiche n’est enregistrée qu’après confirmation.</p>
+        {notice ? <p role="status" className="border-l-2 border-blue pl-3 text-[13px] leading-[19px] text-ink-2">{notice}</p> : null}
+      </div>
       <Field label="Communauté partenaire" htmlFor={`${id}-com`}>
         <select id={`${id}-com`} name="communityId" required value={v.communityId} onChange={(e) => set("communityId", e.target.value)} className="field">
           <option value="">Choisir une communauté…</option>

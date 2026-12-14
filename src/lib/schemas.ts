@@ -155,6 +155,11 @@ export const conventionFiltersSchema = z.object({
   communityId: z.string().trim().optional(),
 });
 
+/** Texte déjà extrait d'une convention : la proposition ne crée aucune fiche. */
+export const conventionProposeSchema = z.object({
+  text: z.string().trim().min(40, "40 caractères minimum.").max(40000),
+});
+
 export const documentTypeSchema = z.enum(["convention", "compte-rendu", "bilan", "fiche"]);
 
 export const extractedDataSchema = z.object({
