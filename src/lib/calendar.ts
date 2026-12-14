@@ -71,7 +71,9 @@ const STATUS: Record<EventStatus, string> = {
 export function eventLocation(event: Pick<Event, "space" | "venue">): string {
   const space = SPACES[event.space].label;
   const venue = event.venue.trim();
-  if (!venue || normalize(venue) === normalize(space)) return space;
+  const venueKey = normalize(venue);
+  const spaceKey = normalize(space);
+  if (!venue || venueKey === spaceKey || venueKey.startsWith(`${spaceKey},`) || venueKey.startsWith(`${spaceKey} `)) return venue || space;
   if (event.space === "ift") return venue;
   return `${space}, ${venue}`;
 }

@@ -95,6 +95,7 @@ describe("génération iCal", () => {
   it("compose le lieu à partir des seuls champs saisis", () => {
     expect(eventLocation({ space: "ift", venue: "Institut Français du Togo" })).toBe("Institut Français du Togo");
     expect(eventLocation({ space: "mediatheque", venue: "" })).toBe("Médiathèque");
+    expect(eventLocation({ space: "mediatheque", venue: "Médiathèque, Institut Français du Togo" })).toBe("Médiathèque, Institut Français du Togo");
     expect(eventLocation({ space: "hors-les-murs", venue: "Espace Culturel Neva Eme, Tsévié" })).toBe("Hors les murs, Espace Culturel Neva Eme, Tsévié");
   });
 });
