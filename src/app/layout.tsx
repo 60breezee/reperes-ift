@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { headers } from "next/headers";
 import Image from "next/image";
+import Link from "next/link";
 import { AdminProvider } from "@/components/admin";
 import { MotionProvider } from "@/components/motion-provider";
 import { SiteHeader } from "@/components/site-header";
@@ -57,13 +58,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </AdminProvider>
         <footer className="border-t border-line bg-paper px-gutter pb-10 pt-10">
           <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-10 md:flex-row md:items-start md:justify-between">
-            <a href={BRAND.institutionUrl} target="_blank" rel="noreferrer" className="flex items-center gap-6">
-              <Image src={BRAND.logo.src} alt={BRAND.logo.alt} width={96} height={64} className="h-16 w-auto" />
-              <span className="flex flex-col">
-                <span className="text-[18px] font-bold leading-[26px]">{BRAND.name}</span>
-                <span className="text-[14px] text-ink-2">{BRAND.tagline}</span>
-              </span>
-            </a>
+            <Link href="/" aria-label={`${BRAND.name}, tableau de bord`} className="flex flex-col gap-2">
+              <Image src={BRAND.logo.src} alt={BRAND.logo.alt} width={BRAND.logo.width} height={BRAND.logo.height} unoptimized className="h-9 w-auto self-start" />
+              <span className="text-[14px] text-ink-2">{BRAND.tagline}</span>
+            </Link>
             <address className="flex flex-col gap-1.5 text-[13.5px] not-italic leading-[21px] text-ink-2 md:items-end md:text-right">
               <span className="font-semibold text-ink">{BRAND.institution}</span>
               <span>{CONTACT.address}</span>

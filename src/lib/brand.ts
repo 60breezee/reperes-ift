@@ -3,7 +3,7 @@ import type { EventCategory, IftSpace } from "./types";
 /**
  * Identité visuelle de la plateforme — point unique de remplacement.
  *
- * - logo officiel : public/images/brand/ (`BRAND.logo`) ;
+ * - logo de Repères : public/images/brand/reperes-logotype.svg (`BRAND.logo`) ;
  * - couleurs : bloc « Jetons de couleur » en tête de src/app/globals.css (bleu officiel #3558A2) ;
  * - photographies et affiches : public/images/ (`PHOTOS`, `POSTERS`, `VENUES`).
  */
@@ -14,10 +14,8 @@ export const BRAND = {
   shortName: "IFT",
   institution: "Institut Français du Togo",
   institutionUrl: "https://institutfrancais-togo.com/",
-  /** Logo officiel IFT (charte 2022). À utiliser tel quel, sur fond clair, hauteur ≥ 60 px. */
-  /** Logo recadré (fond transparent) pour l'en-tête de 64 px. */
-  logoCompact: { src: "/images/brand/ift-logo.png", alt: "Logo de l'Institut Français du Togo", width: 485, height: 286 },
-  logo: { src: "/images/brand/ift-logo-togo.jpg", alt: "Logo de l'Institut Français du Togo", width: 666, height: 446 },
+  /** Logotype Repères (piste « Cadrage », bleu #3558A2, texte converti en tracés), sur fond clair. */
+  logo: { src: "/images/brand/reperes-logotype.svg", alt: "Repères", width: 645, height: 135 },
   /** Bleu officiel du réseau Institut français (charte 2022), repris dans globals.css. */
   blue: "#3558A2",
   memoryName: "Mémoire IA",
