@@ -69,7 +69,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <span>
                 <a href={CONTACT.phoneHref} className="hover:text-blue">{CONTACT.phone}</a> · <a href={`mailto:${CONTACT.email}`} className="hover:text-blue">{CONTACT.email}</a>
               </span>
-              <span className="mt-1.5 text-[12.5px] text-stone">{BRAND.photoCredit} · Code source sous licence MIT</span>
+              <span className="mt-1.5 text-[12.5px] text-stone">{BRAND.photoCredit} · Open source</span>
             </address>
           </div>
         </footer>
