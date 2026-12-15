@@ -14,8 +14,8 @@ export const BRAND = {
   shortName: "IFT",
   institution: "Institut Français du Togo",
   institutionUrl: "https://institutfrancais-togo.com/",
-  /** Logotype Repères (piste « Cadrage », bleu #3558A2, texte converti en tracés), sur fond clair. */
-  logo: { src: "/images/brand/reperes-logotype.svg", alt: "Repères", width: 645, height: 135 },
+  /** Logotype Repères (version C3, piste « Cadrage », bleu #3558A2, texte converti en tracés), sur fond clair. */
+  logo: { src: "/images/brand/reperes-logotype.svg", alt: "Repères", width: 698, height: 196 },
   /** Bleu officiel du réseau Institut français (charte 2022), repris dans globals.css. */
   blue: "#3558A2",
   memoryName: "Mémoire IA",
