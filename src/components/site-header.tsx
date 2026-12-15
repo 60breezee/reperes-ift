@@ -37,7 +37,7 @@ function NavLinks({ pathname, id, compact }: { pathname: string; id: string; com
       >
         {item.label}
         {active ? (
-          <motion.span layoutId={id} transition={{ duration: 0.35, ease: EASE_OUT }} className={`absolute bottom-0 h-[2.5px] rounded-t-[3px] bg-blue ${compact ? "inset-x-1" : "inset-x-3"}`} />
+          <motion.span layoutId={id} transition={{ duration: 0.35, ease: EASE_OUT }} className={`absolute bottom-0 h-[2.5px] rounded-t-[2px] bg-blue ${compact ? "inset-x-1" : "inset-x-3"}`} />
         ) : null}
       </Link>
     );
@@ -58,7 +58,7 @@ function NewEventCta() {
           window.dispatchEvent(new Event(NEW_EVENT_EVENT));
         }
       }}
-      className="inline-flex h-[38px] items-center justify-center gap-[7px] whitespace-nowrap rounded-[10px] bg-blue px-3 text-[13.5px] font-semibold text-white shadow-[0_1px_2px_rgba(36,63,122,.25)] transition-[background-color,transform] duration-150 hover:bg-blue-hover active:scale-[0.98] sm:px-[15px]"
+      className="inline-flex h-[38px] items-center justify-center gap-[7px] whitespace-nowrap rounded-[2px] bg-blue px-3 text-[13.5px] font-semibold text-white shadow-[0_1px_2px_rgba(36,63,122,.25)] transition-[background-color,transform] duration-150 hover:bg-blue-hover active:scale-[0.98] sm:px-[15px]"
     >
       <Plus aria-hidden className="size-4" strokeWidth={1.9} />
       <span className="hidden sm:inline">Nouvel événement</span>
@@ -72,7 +72,7 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white">
       <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-4 px-5 md:px-10 min-[1360px]:gap-7">
-        <Link href="/" className="flex shrink-0 items-center" aria-label={`${BRAND.name}, tableau de bord`}>
+        <Link href="/" className="flex shrink-0 items-center" aria-label={BRAND.name}>
           <Image src={BRAND.logo.src} alt={BRAND.logo.alt} width={BRAND.logo.width} height={BRAND.logo.height} priority unoptimized className="h-8 w-auto" />
         </Link>
         <nav aria-label="Navigation principale" className="ml-1.5 hidden h-16 items-center gap-0.5 min-[1360px]:flex">

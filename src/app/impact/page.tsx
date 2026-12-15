@@ -27,7 +27,7 @@ function Breakdown({ rows, empty }: { rows: ImpactRow[]; empty: string }) {
                 <Link href={r.href} className="text-[14.5px] font-semibold hover:text-blue">{r.label}</Link>
                 {r.note ? <span className="ml-2 text-[12.5px] text-stone">{r.note}</span> : null}
               </span>
-              <span className="shrink-0 font-mono text-[12px] text-ink-2 tabular-nums">
+              <span className="shrink-0 tabular-nums text-[12px] text-ink-2">
                 {r.events} événement{r.events > 1 ? "s" : ""} · {r.measured ? `${formatNumber(r.attendees)} participants` : "participants non relevés"}
               </span>
             </div>
@@ -87,7 +87,7 @@ export default async function ImpactPage({ searchParams }: { searchParams: Promi
         {impact.events.length ? (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-[14px]">
-              <thead className="border-b border-line font-mono text-[10.5px] uppercase tracking-[0.08em] text-stone">
+              <thead className="border-b border-line tabular-nums text-[10.5px] uppercase tracking-[0.08em] text-stone">
                 <tr>
                   <th className="py-2.5 pr-4 font-normal">Date</th>
                   <th className="py-2.5 pr-4 font-normal">Événement</th>
@@ -98,7 +98,7 @@ export default async function ImpactPage({ searchParams }: { searchParams: Promi
               <tbody className="divide-y divide-line">
                 {impact.events.map((e) => (
                   <tr key={e.id}>
-                    <td className="whitespace-nowrap py-3 pr-4 font-mono text-[12px] text-ink-2">{formatDate(e.startDate)}</td>
+                    <td className="whitespace-nowrap py-3 pr-4 tabular-nums text-[12px] text-ink-2">{formatDate(e.startDate)}</td>
                     <td className="py-3 pr-4"><Link href={`/evenements/${e.slug}`} className="font-semibold hover:text-blue">{e.title}</Link></td>
                     <td className="py-3 pr-4 text-right tabular-nums">{e.attendees === null ? <span className="text-stone">Non relevé</span> : formatNumber(e.attendees)}</td>
                     <td className="py-3">{e.documented ? <Status tone="ok">Documenté</Status> : <Status tone="neutral">À documenter</Status>}</td>

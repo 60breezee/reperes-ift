@@ -14,7 +14,7 @@ export function ReportView({ report }: { report: EventReport }) {
       <dl className="grid grid-cols-2 border-t border-line md:grid-cols-3">
         {report.chiffresCles.map((k) => (
           <div key={k.libelle} className="min-w-0 border-b border-line py-3 pr-4">
-            <dt className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-stone">{k.libelle}</dt>
+            <dt className="tabular-nums text-[10.5px] uppercase tracking-[0.08em] text-stone">{k.libelle}</dt>
             <dd className="mt-1 text-[19px] font-bold leading-[28px] tabular-nums">{k.valeur}</dd>
           </div>
         ))}

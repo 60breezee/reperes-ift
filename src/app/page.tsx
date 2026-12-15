@@ -25,7 +25,7 @@ const SPACE_SHORT: Record<string, string> = {
   "petite-salle": "20 pl.",
 };
 
-const card = "overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_1px_2px_rgba(15,23,42,.03),0_10px_24px_-18px_rgba(15,23,42,.14)]";
+const card = "overflow-hidden rounded-[2px] border border-[#E2E8F0] bg-white shadow-[0_1px_2px_rgba(15,23,42,.03),0_10px_24px_-18px_rgba(15,23,42,.14)]";
 const icon = "size-[15px]";
 
 function Kpi({ label, value, icon: Icon, href, children }: { label: string; value: string; icon: typeof Users; href: string; children: React.ReactNode }) {
@@ -34,7 +34,7 @@ function Kpi({ label, value, icon: Icon, href, children }: { label: string; valu
     <Link href={href} className={`${card} group flex min-h-[132px] min-w-0 flex-col px-4 pb-4 pt-[18px] transition-transform duration-200 hover:-translate-y-0.5 sm:px-5`}>
       <span className="flex items-center justify-between gap-2">
         <span className="text-[13px] font-semibold text-[#475569]">{label}</span>
-        <span className="grid size-[30px] shrink-0 place-items-center rounded-[9px] bg-[#EEF2FA] text-blue"><Icon aria-hidden className={icon} strokeWidth={1.75} /></span>
+        <span className="grid size-[30px] shrink-0 place-items-center rounded-[2px] bg-[#EEF2FA] text-blue"><Icon aria-hidden className={icon} strokeWidth={1.75} /></span>
       </span>
       <span className="mt-auto flex flex-col items-start gap-1.5">
         <span className={`text-[34px] font-bold leading-[40px] tracking-[-0.035em] tabular-nums sm:text-[38px] ${empty ? "text-[#64748B]" : "text-ink"}`}>{value}</span>
@@ -44,7 +44,7 @@ function Kpi({ label, value, icon: Icon, href, children }: { label: string; valu
   );
 }
 
-const pill = "whitespace-nowrap rounded-md bg-[#EEF2FA] px-1.5 py-0.5 text-[10.5px] font-semibold text-blue";
+const pill = "whitespace-nowrap rounded-[2px] bg-[#EEF2FA] px-1.5 py-0.5 text-[10.5px] font-semibold text-blue";
 
 export default async function DashboardPage() {
   const repo = await getRepository();
@@ -69,29 +69,29 @@ export default async function DashboardPage() {
         {/* Rangée haute : héro (7) + indicateurs (5) */}
         <section aria-label="Présentation et indicateurs" className="grid gap-[18px] xl:grid-cols-12 xl:grid-rows-[318px]">
           <Reveal className="xl:col-span-7">
-            <div className="relative grid h-full overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#3D62B0_0%,#3558A2_42%,#243F7A_100%)] text-white shadow-[0_14px_30px_-18px_rgba(36,63,122,.55)] md:grid-cols-[minmax(0,1fr)_292px]">
+            <div className="relative grid h-full overflow-hidden rounded-[2px] bg-[linear-gradient(135deg,#3D62B0_0%,#3558A2_42%,#243F7A_100%)] text-white shadow-[0_14px_30px_-18px_rgba(36,63,122,.55)] md:grid-cols-[minmax(0,1fr)_292px]">
               <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(255,255,255,.06)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.06)_1px,transparent_1px)] bg-[size:36px_36px] [mask-image:linear-gradient(110deg,#000_0%,transparent_70%)]" />
               <div className="relative flex flex-col p-6 md:py-[30px] md:pl-8 md:pr-2.5">
-                <p className="font-mono text-[10.5px] font-medium uppercase leading-[16px] tracking-[0.12em] text-white/80 sm:text-[11px]">Institut Français du Togo · Espace administrateur</p>
+                <p className="tabular-nums text-[10.5px] font-medium uppercase leading-[16px] tracking-[0.12em] text-white/80 sm:text-[11px]">Institut Français du Togo · Espace administrateur</p>
                 <h1 className="mt-3.5 text-balance text-[30px] font-bold leading-[36px] tracking-[-0.03em] md:text-[38px] md:leading-[44px]">Portail des communautés</h1>
                 <p className="mt-2.5 max-w-[380px] text-[15px] leading-[23px] text-white/85">Communautés tech de Lomé, événements, conventions et impact jeunesse.</p>
                 <p className="mt-3 text-[12px] leading-[16px] text-white/75 tabular-nums">Situation au {formatDate(today)}</p>
                 <div className="mt-6 flex flex-wrap gap-2.5 md:mt-auto">
                   <AdminGate>
-                  <Link href="/evenements?nouveau=1" className="inline-flex h-10 items-center gap-[7px] whitespace-nowrap rounded-[10px] bg-white px-4 text-[13.5px] font-semibold text-[#243F7A] transition-transform duration-150 hover:-translate-y-px active:scale-[0.98]">
+                  <Link href="/evenements?nouveau=1" className="inline-flex h-10 items-center gap-[7px] whitespace-nowrap rounded-[2px] bg-white px-4 text-[13.5px] font-semibold text-[#243F7A] transition-transform duration-150 hover:-translate-y-px active:scale-[0.98]">
                     <Plus aria-hidden className="size-4" strokeWidth={1.9} /> Nouvel événement
                   </Link>
                   </AdminGate>
                   <AdminGate>
-                  <Link href="/impact?depot=1" className="inline-flex h-10 items-center gap-[7px] whitespace-nowrap rounded-[10px] border border-white/30 bg-white/10 px-4 text-[13.5px] font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-white/20 active:scale-[0.98]">
+                  <Link href="/impact?depot=1" className="inline-flex h-10 items-center gap-[7px] whitespace-nowrap rounded-[2px] border border-white/30 bg-white/10 px-4 text-[13.5px] font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-white/20 active:scale-[0.98]">
                     <FileUp aria-hidden className="size-4" strokeWidth={1.75} /> Déposer un compte rendu
                   </Link>
                   </AdminGate>
                 </div>
               </div>
-              <div className="relative m-4 mt-0 h-[200px] overflow-hidden rounded-[14px] border border-white/30 shadow-[0_10px_24px_-10px_rgba(0,0,0,.35)] md:m-4 md:ml-0 md:h-auto">
+              <div className="relative m-4 mt-0 h-[200px] overflow-hidden rounded-[2px] border border-white/30 shadow-[0_10px_24px_-10px_rgba(0,0,0,.35)] md:m-4 md:ml-0 md:h-auto">
                 <Image src={PHOTOS.scene.src} alt={PHOTOS.scene.alt} fill priority sizes="(min-width: 768px) 292px, 100vw" className="photo object-cover [object-position:center_58%]" />
-                <span className="absolute bottom-2.5 left-2.5 inline-flex h-[26px] items-center rounded-full bg-[rgba(15,23,42,.55)] px-2.5 text-[11.5px] font-semibold text-white backdrop-blur-[6px]">Scène Jimi Hope</span>
+                <span className="absolute bottom-2.5 left-2.5 inline-flex h-[26px] items-center rounded-[2px] bg-[rgba(15,23,42,.55)] px-2.5 text-[11.5px] font-semibold text-white backdrop-blur-[6px]">Scène Jimi Hope</span>
               </div>
             </div>
           </Reveal>
@@ -131,7 +131,7 @@ export default async function DashboardPage() {
               {upcoming.length ? (
                 <UpcomingList events={upcoming} today={today} />
               ) : (
-                <p className="mx-5 mb-5 rounded-xl border border-dashed border-[#DCE2EC] px-5 py-8 text-center text-[14px] text-[#64748B]">Aucun rendez-vous à venir n&apos;est enregistré.</p>
+                <p className="mx-5 mb-5 rounded-[2px] border border-dashed border-[#DCE2EC] px-5 py-8 text-center text-[14px] text-[#64748B]">Aucun rendez-vous à venir n&apos;est enregistré.</p>
               )}
             </div>
           </Reveal>
@@ -155,7 +155,7 @@ export default async function DashboardPage() {
                   ].map((r) => (
                     <li key={r.label} className="border-t border-[#F1F4F8] first:border-t-0">
                       <Link href={r.href} className="flex items-center gap-3 py-2.5">
-                        <span className="grid size-[34px] shrink-0 place-items-center rounded-[10px] bg-[#EEF2FA] text-blue"><r.icon aria-hidden className="size-4" strokeWidth={1.75} /></span>
+                        <span className="grid size-[34px] shrink-0 place-items-center rounded-[2px] bg-[#EEF2FA] text-blue"><r.icon aria-hidden className="size-4" strokeWidth={1.75} /></span>
                         <span className="min-w-0 flex-1">
                           <b className="block text-[13.5px] font-semibold leading-[19px]">{r.label}</b>
                           <span className="mt-px block text-[12px] leading-[16px] text-[#64748B]">{r.detail}</span>
@@ -168,11 +168,11 @@ export default async function DashboardPage() {
               </div>
               <div className="grid grid-cols-1 gap-2.5 px-5 pb-5 pt-4 sm:grid-cols-2">
                 <AdminGate>
-                <Link href="/conventions?nouvelle=1" className="inline-flex h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] bg-blue px-2 text-[12.5px] font-semibold text-white transition-[background-color,transform] hover:bg-blue-hover active:scale-[0.98]">
+                <Link href="/conventions?nouvelle=1" className="inline-flex h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[2px] bg-blue px-2 text-[12.5px] font-semibold text-white transition-[background-color,transform] hover:bg-blue-hover active:scale-[0.98]">
                   <FileCheck aria-hidden className="size-3.5" strokeWidth={1.75} /> Enregistrer une convention
                 </Link>
                 </AdminGate>
-                <Link href="/notion" className="inline-flex h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[10px] border border-[#DCE2EC] bg-white px-2 text-[12.5px] font-semibold text-ink transition-[border-color,color,transform] hover:border-blue hover:text-blue active:scale-[0.98]">
+                <Link href="/notion" className="inline-flex h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[2px] border border-[#DCE2EC] bg-white px-2 text-[12.5px] font-semibold text-ink transition-[border-color,color,transform] hover:border-blue hover:text-blue active:scale-[0.98]">
                   <RefreshCw aria-hidden className="size-3.5" strokeWidth={1.75} /> Synchroniser Notion
                 </Link>
               </div>

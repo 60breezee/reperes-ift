@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { EVENT_TIME_ERROR, sameDayEndFollowsStart } from "./schedule";
 import type {
   Community,
   Convention,
@@ -93,15 +94,23 @@ export const eventSchema = z.object({
   syncedAt: isoDateTime.nullable(),
 }) satisfies z.ZodType<Event>;
 
+const eventDateOrder = {
+  message: "La date de fin doit suivre la date de début.",
+  path: ["endDate"],
+};
+const eventTimeOrder = { message: EVENT_TIME_ERROR, path: ["endTime"] };
+
 export const eventInputSchema = eventSchema
   .omit({ id: true, report: true, notionPageId: true, syncedAt: true })
   .extend({ slug: slug.optional() })
-  .refine((e) => e.endDate >= e.startDate, {
-    message: "La date de fin doit suivre la date de début.",
-    path: ["endDate"],
-  });
+  .refine((e) => e.endDate >= e.startDate, eventDateOrder)
+  .refine((e) => sameDayEndFollowsStart(e), eventTimeOrder);
 
-export const eventPatchSchema = eventSchema.omit({ id: true }).partial();
+export const eventPatchSchema = eventSchema
+  .omit({ id: true })
+  .partial()
+  .refine((e) => !e.startDate || !e.endDate || e.endDate >= e.startDate, eventDateOrder)
+  .refine((e) => sameDayEndFollowsStart(e), eventTimeOrder);
 
 export const conventionStatusSchema = z.enum(["signee", "en-cours", "a-renouveler", "expiree"]);
 
@@ -163,7 +172,7 @@ export const conventionProposeSchema = z.object({
 export const documentTypeSchema = z.enum(["convention", "compte-rendu", "bilan", "fiche"]);
 
 export const extractedDataSchema = z.object({
-  objet: z.string().describe("Objet du document en une phrase."),
+  objet: z.string().describe("Objet du document, recopié tel qu'il est écrit, sans point final ajouté."),
   parties: z
     .array(z.object({ nom: z.string(), role: z.string() }))
     .describe("Parties signataires ou participantes, avec leur rôle."),

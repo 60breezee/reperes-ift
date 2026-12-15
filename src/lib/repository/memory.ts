@@ -2,6 +2,7 @@ import { getExpiringConventions } from "../alerts";
 import { todayIso } from "../dates";
 import { createSeedSnapshot, type Snapshot } from "../seed";
 import { computeImpact } from "../impact";
+import { EVENT_TIME_ERROR, sameDayEndFollowsStart } from "../schedule";
 import { communitySchema, conventionInputSchema, conventionPatchSchema, conventionSchema, documentRecordSchema, eventSchema, syncLogSchema } from "../schemas";
 import { normalize, slugify } from "../text";
 import type { Community, Convention, Event } from "../types";
@@ -136,6 +137,7 @@ export class MemoryRepository implements Repository {
   }
 
   async createEvent(input: EventInput): Promise<Event> {
+    if (!sameDayEndFollowsStart(input)) throw new Error(EVENT_TIME_ERROR);
     const event: Event = eventSchema.parse({
       ...input,
       id: this.nextEventId(input.startDate),
@@ -154,6 +156,7 @@ export class MemoryRepository implements Repository {
     if (i < 0) return null;
     const merged = eventSchema.parse({ ...this.data.events[i], ...patch, id });
     if (merged.endDate < merged.startDate) throw new Error("La date de fin doit suivre la date de début.");
+    if (!sameDayEndFollowsStart(merged)) throw new Error(EVENT_TIME_ERROR);
     if (patch.slug && this.data.events.some((e) => e.slug === patch.slug && e.id !== id))
       throw new Error("Cet identifiant d'URL est déjà utilisé.");
     this.data.events[i] = merged;

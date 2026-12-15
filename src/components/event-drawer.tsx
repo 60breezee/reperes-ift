@@ -21,7 +21,7 @@ export function ReportSummary({ report }: { report: EventReport }) {
         <dl className="grid grid-cols-2 border-t border-line sm:grid-cols-3">
           {report.chiffresCles.slice(0, 6).map((c) => (
             <div key={c.libelle} className="min-w-0 border-b border-line py-2.5 pr-3">
-              <dt className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-stone">{c.libelle}</dt>
+              <dt className="tabular-nums text-[10.5px] uppercase tracking-[0.08em] text-stone">{c.libelle}</dt>
               <dd className="text-[20px] font-bold leading-[28px] text-blue">{c.valeur}</dd>
             </div>
           ))}
@@ -123,7 +123,7 @@ export function EventDrawer({ event, onClose, onEdit }: { event: EventView | nul
               </button>
               <motion.div layoutId={reduce ? undefined : `photo-${event.id}`} transition={{ duration: reduce ? 0 : DUR.fiche, ease: EASE_OUT }} className="relative overflow-hidden">
                 <Image src={event.image.src} alt={event.image.alt} fill sizes="(min-width: 768px) 420px, 100vw" className="object-cover photo" />
-                <p className="absolute bottom-3 left-3 bg-white px-2 py-0.5 font-mono text-[10px] tracking-[0.04em] text-ink-2">{event.image.credit}</p>
+                <p className="absolute bottom-3 left-3 bg-white px-2 py-0.5 tabular-nums text-[10px] tracking-[0.04em] text-ink-2">{event.image.credit}</p>
               </motion.div>
               <motion.div
                 initial={{ opacity: 0 }}
@@ -133,7 +133,7 @@ export function EventDrawer({ event, onClose, onEdit }: { event: EventView | nul
               >
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-6 md:px-11 md:pt-10">
                 <p className="flex flex-wrap items-center gap-x-3 gap-y-2 pr-12">
-                  <span className="font-mono text-[12px] font-medium uppercase tracking-[0.06em] text-blue">{event.dateTag.replace(/^(\d+ \S+)/, `$1 ${event.year}`)}</span>
+                  <span className="tabular-nums text-[12px] font-medium uppercase tracking-[0.06em] text-blue">{event.dateTag.replace(/^(\d+ \S+)/, `$1 ${event.year}`)}</span>
                   <Tag>{event.categoryLabel}</Tag>
                   <Status tone={event.archive.tone}>{event.archive.label}</Status>
                 </p>

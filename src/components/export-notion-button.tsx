@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Check, LoaderCircle, Upload } from "lucide-react";
-import { AdminGate } from "./admin";
+import { AdminGate, notifyLoginRequired } from "./admin";
 import { sendJson } from "./forms/fields";
 
 type State =
@@ -24,8 +24,13 @@ export function ExportNotionButton({ eventId, className = "" }: { eventId: strin
     setState({ kind: "loading" });
     try {
       const res = await fetch("/api/notion/status", { cache: "no-store" });
+      if (res.status === 401) {
+        notifyLoginRequired();
+        setState({ kind: "idle" });
+        return;
+      }
       const status = (await res.json().catch(() => ({}))) as { connected?: boolean };
-      if (!status.connected) {
+      if (!res.ok || !status.connected) {
         setState({ kind: "disconnected" });
         return;
       }

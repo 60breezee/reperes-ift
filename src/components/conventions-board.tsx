@@ -54,6 +54,7 @@ function ConventionForm({ communities, onSaved }: { communities: CommunityRef[];
         title: proposed.fields.title || s.title,
         signedAt: proposed.fields.signedAt || s.signedAt,
         endDate: proposed.fields.endDate || s.endDate,
+        status: proposed.fields.status || s.status,
         summary: proposed.fields.summary || s.summary,
       }));
       setNotice("Relisez les champs proposés à partir du document. Corrigez-les si besoin : rien n’est enregistré avant confirmation.");
@@ -220,7 +221,7 @@ export function ConventionsBoard({ conventions, communities, today, openNew = fa
             const active = f === filter;
             return (
               <button key={f || "toutes"} type="button" role="tab" aria-selected={active} onClick={() => setFilter(f)} className={`relative shrink-0 py-2 transition-colors hover:text-blue ${active ? "text-ink" : ""}`}>
-                {f ? CONVENTION_STATUS[f].label : "Toutes"} <span className="font-mono text-[11px] text-stone">{counts[f]}</span>
+                {f ? CONVENTION_STATUS[f].label : "Toutes"} <span className="tabular-nums text-[11px] text-stone">{counts[f]}</span>
                 {active ? <motion.span layoutId="conv-filtre" transition={{ duration: 0.3, ease: EASE_OUT }} className="absolute inset-x-0 bottom-0 h-[2px] bg-blue" /> : null}
               </button>
             );
@@ -262,7 +263,7 @@ export function ConventionsBoard({ conventions, communities, today, openNew = fa
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                       <Status tone={CONVENTION_STATUS[c.status].tone}>{CONVENTION_STATUS[c.status].label}</Status>
                       {alert ? <Status tone={alert.severity === "critique" ? "err" : "warn"}>{alert.daysLeft >= 0 ? `Échéance J-${alert.daysLeft}` : "Échéance dépassée"}</Status> : null}
-                      <span className="font-mono text-[11px] text-stone">{c.id}</span>
+                      <span className="tabular-nums text-[11px] text-stone">{c.id}</span>
                     </div>
                     <h3 className="mt-2 text-[19px] font-bold leading-[27px]">{c.title}</h3>
                     <p className="mt-1 text-[14px] text-ink-2">

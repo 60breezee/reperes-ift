@@ -32,15 +32,15 @@ export function CommunitiesGrid({ communities, stats }: { communities: Community
               {c.description ? <p className="mt-2 line-clamp-3 text-[14px] leading-[22px] text-ink-2">{c.description}</p> : null}
               <dl className="mt-auto grid grid-cols-3 gap-3 border-t border-line pt-4">
                 <div className="min-w-0">
-                  <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-stone">Événements</dt>
+                  <dt className="tabular-nums text-[10px] uppercase tracking-[0.08em] text-stone">Événements</dt>
                   <dd className="mt-0.5 text-[20px] font-bold leading-[26px] text-blue tabular-nums">{s.events}</dd>
                 </div>
                 <div className="min-w-0">
-                  <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-stone">Participants</dt>
+                  <dt className="tabular-nums text-[10px] uppercase tracking-[0.08em] text-stone">Participants</dt>
                   <dd className={`mt-0.5 tabular-nums ${s.measured ? "text-[20px] font-bold leading-[26px] text-blue" : "text-[13px] leading-[26px] text-stone"}`}>{s.measured ? formatNumber(s.attendees) : "Non relevé"}</dd>
                 </div>
                 <div className="min-w-0">
-                  <dt className="font-mono text-[10px] uppercase tracking-[0.08em] text-stone">Conventions</dt>
+                  <dt className="tabular-nums text-[10px] uppercase tracking-[0.08em] text-stone">Conventions</dt>
                   <dd className={`mt-0.5 tabular-nums ${s.conventions ? "text-[20px] font-bold leading-[26px] text-blue" : "text-[13px] leading-[26px] text-stone"}`}>{s.conventions || "Aucune"}</dd>
                 </div>
               </dl>

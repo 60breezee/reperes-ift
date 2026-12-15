@@ -91,11 +91,11 @@ export function MemorySearch() {
         }}
         aria-label={`Ouvrir la ${BRAND.memoryName}`}
         aria-haspopup="dialog"
-        className="flex h-[38px] items-center gap-2 whitespace-nowrap rounded-full border border-[#E2E8F0] bg-[#F4F5F9] px-3 text-[13.5px] font-medium text-[#334155] transition-colors hover:border-blue hover:text-blue md:pl-3 md:pr-1.5"
+        className="flex h-[38px] items-center gap-2 whitespace-nowrap rounded-[2px] border border-[#E2E8F0] bg-[#F4F5F9] px-3 text-[13.5px] font-medium text-[#334155] transition-colors hover:border-blue hover:text-blue md:pl-3 md:pr-1.5"
       >
         <RobotIcon className="size-[18px] shrink-0 text-blue" />
         <span className="hidden md:inline">{BRAND.memoryName}</span>
-        <kbd className="hidden rounded-full border border-[#E2E8F0] bg-white px-[7px] font-mono text-[10.5px] leading-[20px] text-[#64748B] md:inline">{mac ? "⌘K" : "Ctrl K"}</kbd>
+        <kbd className="hidden rounded-[2px] border border-[#E2E8F0] bg-white px-[7px] tabular-nums text-[10.5px] leading-[20px] text-[#64748B] md:inline">{mac ? "⌘K" : "Ctrl K"}</kbd>
       </button>
 
       <AnimatePresence>

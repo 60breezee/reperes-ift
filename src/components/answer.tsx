@@ -16,7 +16,7 @@ export function AnswerBody({ result, idPrefix, onNavigate, compact = false }: { 
           // Renvois contigus : une virgule les sépare pour qu'ils ne se lisent pas comme un seul nombre (2,3 et non 23).
           const afterMarker = i >= 2 && parts[i - 1] === "" && /^\[\d+\]$/.test(parts[i - 2]);
           return (
-            <a key={i} href={`#${idPrefix}-${n}`} className="mx-px align-super font-mono text-[10.5px] font-medium text-blue">
+            <a key={i} href={`#${idPrefix}-${n}`} className="mx-px align-super tabular-nums text-[10.5px] font-medium text-blue">
               {afterMarker ? "," : ""}
               {n}
             </a>
@@ -28,7 +28,7 @@ export function AnswerBody({ result, idPrefix, onNavigate, compact = false }: { 
           {result.citations.map((c, i) => (
             <li key={`${c.type}-${c.id}`} id={`${idPrefix}-${i + 1}`} className="scroll-mt-24 border-b border-line">
               <Link href={c.href} onClick={onNavigate} className="group flex gap-3 py-2.5 text-[13.5px] leading-[20px] transition-colors hover:text-blue">
-                <span className="w-[112px] shrink-0 font-mono text-[11px] leading-[20px] text-stone">
+                <span className="w-[112px] shrink-0 tabular-nums text-[11px] leading-[20px] text-stone">
                   {i + 1} · {TYPE_LABEL[c.type]}
                 </span>
                 <span className="min-w-0">

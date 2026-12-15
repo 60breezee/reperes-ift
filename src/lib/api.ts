@@ -93,7 +93,7 @@ export function firstIssue(error: z.ZodError): string {
 export function handleError(error: unknown) {
   if (error instanceof z.ZodError) return fail(400, firstIssue(error));
   if (error instanceof Error && error.message === "NOT_FOUND") return notFound();
-  if (error instanceof Error && /date de fin|déjà utilisé|échéance doit|introuvable\./.test(error.message)) return fail(400, error.message);
+  if (error instanceof Error && /date de fin|heure de fin|déjà utilisé|échéance doit|introuvable\./.test(error.message)) return fail(400, error.message);
   console.error(error);
   return fail(500, "Erreur interne. Réessayez dans un instant.");
 }
