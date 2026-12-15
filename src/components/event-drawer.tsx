@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowUpRight, FileText, Pencil, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { DUR, EASE_OUT } from "@/lib/motion";
+import { AddToCalendarLink } from "./calendar-links";
 import { ExportNotionButton } from "./export-notion-button";
 import { formatNumber } from "@/lib/text";
 import type { EventReport } from "@/lib/types";
@@ -179,6 +180,7 @@ export function EventDrawer({ event, onClose, onEdit }: { event: EventView | nul
                     <Pencil aria-hidden className="size-4" strokeWidth={1.6} /> Modifier
                   </button>
                 ) : null}
+                <AddToCalendarLink slug={event.slug} />
                 <ExportNotionButton eventId={event.id} />
                 <Link href={`/evenements/${event.slug}`} className="ml-auto inline-flex h-11 items-center gap-1.5 text-[14.5px] font-semibold text-blue underline-offset-4 hover:underline">
                   Fiche complète <ArrowUpRight aria-hidden className="size-4" strokeWidth={1.6} />

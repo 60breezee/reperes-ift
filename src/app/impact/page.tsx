@@ -1,14 +1,13 @@
-import { neutralCurrency } from "@/lib/text";
 import Link from "next/link";
+import { buttonClass, Empty, Page, PageIntro, Panel, Stat, StatGrid, Status } from "@/components/ui";
 import { ConfirmDeleteButton } from "@/components/confirm-delete";
 import { ExtractButton, IngestionForm } from "@/components/extraction";
 import { EditDocumentButton } from "@/components/forms/document-form";
-import { Empty, Page, PageIntro, Panel, Stat, StatGrid, Status } from "@/components/ui";
 import { formatDate } from "@/lib/dates";
 import { computeImpact, REPORT_TYPES, type ImpactRow } from "@/lib/impact";
 import { DOCUMENT_TYPE_LABELS } from "@/lib/labels";
 import { getRepository } from "@/lib/repository";
-import { formatNumber } from "@/lib/text";
+import { formatNumber, neutralCurrency } from "@/lib/text";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Impact & comptes rendus" };
@@ -57,6 +56,11 @@ export default async function ImpactPage({ searchParams }: { searchParams: Promi
         eyebrow="Impact & comptes rendus"
         title="Impact auprès de la jeunesse"
         lead="Indicateurs calculés uniquement à partir des fiches enregistrées : participants relevés, événements documentés par un compte rendu, notes d’impact saisies par l’équipe."
+        actions={
+          <a href="/impact.csv" className={buttonClass.secondary}>
+            Exporter le tableau
+          </a>
+        }
       />
 
       <StatGrid label="Indicateurs d'impact" className="grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">

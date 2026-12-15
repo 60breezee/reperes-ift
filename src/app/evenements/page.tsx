@@ -1,4 +1,5 @@
 import { ArchiveExplorer, type ArchiveFilters } from "@/components/archive-explorer";
+import { SubscribeCalendarLink } from "@/components/calendar-links";
 import { NewEventButton } from "@/components/forms/event-form";
 import { Page, PageIntro } from "@/components/ui";
 import { todayIso } from "@/lib/dates";
@@ -38,7 +39,12 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
         eyebrow={`Événements · ${events.length} fiche${events.length > 1 ? "s" : ""}`}
         title="Événements historisés"
         lead="Programmation passée et à venir de l’IFT. Filtrez, ouvrez une fiche pour la mettre à jour, relevez les participants et la note d’impact jeunesse."
-        actions={<NewEventButton />}
+        actions={
+          <>
+            <SubscribeCalendarLink />
+            <NewEventButton />
+          </>
+        }
       />
       <ArchiveExplorer
         events={toEventViews(events, communities, documents, today)}
