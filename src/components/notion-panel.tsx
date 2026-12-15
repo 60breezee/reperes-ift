@@ -129,7 +129,7 @@ export function NotionImportPanel({ preview }: { preview: ImportPreview }) {
 
   if (!records.length) {
     return (
-      <div className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-6">
+      <div className="flex flex-col gap-3 rounded-[2px] border border-line bg-white p-6">
         <p className="text-[16px] font-semibold text-ink">La base « {preview.dataSourceTitle} » ne contient encore aucune fiche.</p>
         <p className="text-[14px] leading-[22px] text-ink-2">
           Ajoutez des événements dans Notion, puis actualisez cette page : ils apparaîtront ici et pourront être importés dans Repères. Pour envoyer une fiche de Repères vers Notion, ouvrez-la et utilisez « Exporter vers Notion ».
@@ -151,7 +151,7 @@ export function NotionImportPanel({ preview }: { preview: ImportPreview }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 rounded-[2px] border border-line bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <p className="text-[16px] font-semibold text-ink">{plural(records.length, "fiche dans Notion", "fiches dans Notion")}</p>
           <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-ink-2">
@@ -174,11 +174,11 @@ export function NotionImportPanel({ preview }: { preview: ImportPreview }) {
         </div>
       </div>
       {message ? (
-        <p role="status" className={"rounded-2xl border px-5 py-4 text-[14.5px] font-medium " + (message.tone === "ok" ? "border-ok/30 bg-ok/5 text-ok" : "border-err/30 bg-err/5 text-err")}>
+        <p role="status" className={"rounded-[2px] border px-5 py-4 text-[14.5px] font-medium " + (message.tone === "ok" ? "border-ok/30 bg-ok/5 text-ok" : "border-err/30 bg-err/5 text-err")}>
           {message.text}
         </p>
       ) : null}
-      <ul className="divide-y divide-line rounded-2xl border border-line bg-white">
+      <ul className="divide-y divide-line rounded-[2px] border border-line bg-white">
         {records.map((r) => {
           const state = STATE_LABEL[r.state];
           const meta = [r.startDate ? formatDateRange(r.startDate, r.endDate ?? r.startDate) : "Date manquante", r.category, r.status, r.space].filter(Boolean).join(" · ");

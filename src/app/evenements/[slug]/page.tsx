@@ -109,7 +109,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                   {breakdown.slice(0, 12).map((b) => (
                     <li key={b.label} className="flex items-baseline justify-between gap-4 border-b border-line py-2 text-[14px]">
                       <span className="min-w-0 truncate">{b.label}</span>
-                      <span className="shrink-0 font-mono text-[12px] tabular-nums text-ink-2">{b.count}</span>
+                      <span className="shrink-0 tabular-nums text-[12px] text-ink-2">{b.count}</span>
                     </li>
                   ))}
                 </ul>

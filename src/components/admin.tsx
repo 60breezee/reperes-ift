@@ -149,7 +149,7 @@ export function AdminStatus() {
         type="button"
         onClick={() => void logout()}
         title="Se déconnecter de l'espace administrateur"
-        className="inline-flex h-[38px] items-center gap-1.5 whitespace-nowrap rounded-full border border-[#E2E8F0] bg-white px-3 text-[13px] font-semibold text-[#334155] transition-colors hover:border-blue hover:text-blue"
+        className="inline-flex h-[38px] items-center gap-1.5 whitespace-nowrap rounded-[2px] border border-[#E2E8F0] bg-white px-3 text-[13px] font-semibold text-[#334155] transition-colors hover:border-blue hover:text-blue"
       >
         <LogOut aria-hidden className="size-4" strokeWidth={1.8} />
         <span className="hidden md:max-[1359px]:inline min-[1640px]:inline">Admin · Déconnexion</span>
@@ -164,7 +164,7 @@ export function AdminStatus() {
         e.preventDefault();
         requestLogin("Connectez-vous pour créer, modifier ou supprimer des fiches.");
       }}
-      className="inline-flex h-[38px] items-center gap-1.5 whitespace-nowrap rounded-full border border-[#E2E8F0] bg-white px-3 text-[13px] font-semibold text-[#334155] transition-colors hover:border-blue hover:text-blue"
+      className="inline-flex h-[38px] items-center gap-1.5 whitespace-nowrap rounded-[2px] border border-[#E2E8F0] bg-white px-3 text-[13px] font-semibold text-[#334155] transition-colors hover:border-blue hover:text-blue"
     >
       <LockKeyhole aria-hidden className="size-4" strokeWidth={1.8} />
       <span className="hidden md:max-[1359px]:inline min-[1640px]:inline">Connexion</span>

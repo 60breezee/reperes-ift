@@ -5,6 +5,7 @@ import { Pencil, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { CATEGORY_LABELS, EVENT_STATUS, OFFICIAL_SPACES, SPACES } from "@/lib/labels";
+import { EVENT_TIME_ERROR, sameDayEndFollowsStart } from "@/lib/schedule";
 import type { Event, EventCategory, EventStatus, IftSpace } from "@/lib/types";
 import type { EventView } from "@/lib/views";
 import { buttonClass } from "../ui";
@@ -56,11 +57,15 @@ export function EventForm({ event, communities, today, onSaved, onDeleted }: { e
     setError(null);
     const actual = v.actual.trim() === "" ? null : Number(v.actual);
     const expected = v.expected.trim() === "" ? null : Number(v.expected);
+    const dateInvalid = Boolean(v.endDate && v.endDate < v.startDate);
+    const timeInvalid = !sameDayEndFollowsStart(v);
     const problem =
       v.title.trim().length < 3
         ? "Titre : 3 caractères minimum."
-        : v.endDate && v.endDate < v.startDate
+        : dateInvalid
           ? "Date de fin : elle doit être postérieure ou égale à la date de début."
+          : timeInvalid
+            ? EVENT_TIME_ERROR
           : actual !== null && (!Number.isInteger(actual) || actual < 0)
             ? "Participants réels : un nombre entier positif."
             : expected !== null && (!Number.isInteger(expected) || expected < 0)
@@ -100,6 +105,9 @@ export function EventForm({ event, communities, today, onSaved, onDeleted }: { e
     }
   }
 
+  const dateInvalid = Boolean(v.endDate && v.endDate < v.startDate);
+  const timeInvalid = !sameDayEndFollowsStart(v);
+
   return (
     <form onSubmit={submit} className="flex flex-col gap-5" aria-label={event ? "Modifier l'événement" : "Nouvel événement"}>
       <Field label="Titre" htmlFor={`${id}-titre`}>
@@ -117,7 +125,8 @@ export function EventForm({ event, communities, today, onSaved, onDeleted }: { e
           <input id={`${id}-hd`} name="startTime" type="time" value={v.startTime} onChange={(e) => set("startTime", e.target.value)} className="field" />
         </Field>
         <Field label="Heure de fin" htmlFor={`${id}-hf`}>
-          <input id={`${id}-hf`} name="endTime" type="time" value={v.endTime} onChange={(e) => set("endTime", e.target.value)} className="field" />
+          <input id={`${id}-hf`} name="endTime" type="time" value={v.endTime} onChange={(e) => set("endTime", e.target.value)} aria-invalid={timeInvalid || undefined} className="field" />
+          {timeInvalid ? <p role="alert" className="text-[12.5px] text-err">{EVENT_TIME_ERROR}</p> : null}
         </Field>
         <Field label="Espace" htmlFor={`${id}-espace`}>
           <select id={`${id}-espace`} name="space" value={v.space} onChange={(e) => set("space", e.target.value as IftSpace)} className="field">
@@ -170,7 +179,7 @@ export function EventForm({ event, communities, today, onSaved, onDeleted }: { e
       </Field>
       <FormError message={error} />
       <div className="flex flex-wrap gap-3 border-t border-line pt-5">
-        <button type="submit" disabled={busy || v.title.trim().length < 3 || Boolean(v.endDate && v.endDate < v.startDate)} className={buttonClass.primary}>
+        <button type="submit" disabled={busy || v.title.trim().length < 3 || dateInvalid || timeInvalid} className={buttonClass.primary}>
           {busy ? "Enregistrement…" : event ? "Enregistrer les modifications" : "Créer l'événement"}
         </button>
         {event ? (

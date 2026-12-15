@@ -24,9 +24,9 @@ export function UpcomingList({ events, today }: { events: EventView[]; today: st
                 type="button"
                 onClick={() => setSelected(e)}
                 aria-haspopup="dialog"
-                className="grid w-full grid-cols-[58px_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 rounded-xl px-2.5 py-2.5 text-left transition-colors hover:bg-[#F8F9FC] sm:grid-cols-[58px_minmax(0,1fr)_auto]"
+                className="grid w-full grid-cols-[58px_minmax(0,1fr)] items-center gap-x-3 gap-y-1.5 rounded-[2px] px-2.5 py-2.5 text-left transition-colors hover:bg-[#F8F9FC] sm:grid-cols-[58px_minmax(0,1fr)_auto]"
               >
-                <span className="relative row-span-2 block h-11 w-[58px] overflow-hidden rounded-lg border border-[#E2E8F0] bg-[#EEF2FA] sm:row-span-1">
+                <span className="relative row-span-2 block h-11 w-[58px] overflow-hidden rounded-[2px] border border-[#E2E8F0] bg-[#EEF2FA] sm:row-span-1">
                   <Image src={e.image.src} alt="" fill sizes="58px" className="photo object-cover [object-position:center_35%]" />
                 </span>
                 <span className="min-w-0">
@@ -35,7 +35,7 @@ export function UpcomingList({ events, today }: { events: EventView[]; today: st
                   {meta ? <span className="mt-px block truncate text-[12px] leading-[16px] text-[#64748B]">{meta}</span> : null}
                 </span>
                 <span
-                  className={`inline-flex h-[22px] items-center gap-[5px] justify-self-start whitespace-nowrap rounded-full px-[9px] text-[11px] font-semibold sm:justify-self-end ${ongoing ? "bg-blue text-white" : "bg-[#EEF2FA] text-blue"}`}
+                  className={`inline-flex h-[22px] items-center gap-[5px] justify-self-start whitespace-nowrap rounded-[2px] px-[9px] text-[11px] font-semibold sm:justify-self-end ${ongoing ? "bg-blue text-white" : "bg-[#EEF2FA] text-blue"}`}
                 >
                   <i aria-hidden className="size-[5px] rounded-full bg-current" />
                   {ongoing ? "Aujourd'hui" : "À venir"}
@@ -54,9 +54,9 @@ export function UpcomingList({ events, today }: { events: EventView[]; today: st
 export function ProgressBar({ percent, label }: { percent: number; label: string }) {
   const value = Math.max(0, Math.min(100, percent));
   return (
-    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value} className="mt-2 h-[7px] overflow-hidden rounded-full bg-[#E6EAF3]">
+    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value} className="mt-2 h-[7px] overflow-hidden rounded-[2px] bg-[#E6EAF3]">
       <motion.div
-        className="h-full origin-left rounded-full bg-blue"
+        className="h-full origin-left rounded-[2px] bg-blue"
         style={{ width: `${value}%` }}
         initial={{ scaleX: 0 }}
         whileInView={{ scaleX: 1 }}

@@ -64,6 +64,26 @@ describe("routes d'écriture", () => {
     expect((await bilan.POST(new Request("http://localhost/x", { method: "POST", body: "{}" }))).status).toBe(401);
     const extract = await import("@/app/api/ai/extract/route");
     expect((await extract.POST(new Request("http://localhost/x", { method: "POST", body: "{}" }))).status).toBe(401);
+    const records = await import("@/app/api/notion/records/route");
+    expect((await records.GET()).status).toBe(401);
+    const notionStatus = await import("@/app/api/notion/status/route");
+    expect((await notionStatus.GET(new Request("http://localhost/api/notion/status"))).status).toBe(401);
+    expect((await notionStatus.GET(new Request("http://localhost/api/notion/status?check=1"))).status).toBe(401);
+  });
+
+  it("autorisent la lecture Notion avec une session", async () => {
+    delete process.env.NOTION_API_KEY;
+    delete process.env.NOTION_EVENTS_DB_ID;
+    delete process.env.NOTION_EVENTS_DATA_SOURCE_ID;
+    jar.set(ADMIN_COOKIE, createAdminToken());
+    const notionStatus = await import("@/app/api/notion/status/route");
+    const plain = await notionStatus.GET(new Request("http://localhost/api/notion/status"));
+    expect(plain.status).toBe(200);
+    const checked = await notionStatus.GET(new Request("http://localhost/api/notion/status?check=1"));
+    expect(checked.status).toBe(200);
+    expect(await checked.json()).toMatchObject({ connected: false, mode: "local" });
+    const records = await import("@/app/api/notion/records/route");
+    expect((await records.GET()).status).toBe(409);
   });
 });
 

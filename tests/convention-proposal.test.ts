@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { conventionFieldsFromExtraction, emptyConventionDraft } from "@/lib/convention-proposal";
+import { conventionFieldsFromExtraction, detectConventionStatus, emptyConventionDraft } from "@/lib/convention-proposal";
 import type { ExtractedData } from "@/lib/types";
 
 function extracted(partial: Partial<ExtractedData> = {}): ExtractedData {
@@ -66,5 +66,20 @@ describe("champs de convention proposés", () => {
     expect(draft.endDate).toBe("");
     const sameDay = conventionFieldsFromExtraction(extracted({ objet: "Convention annuelle", periode: { debut: "2026-03-01", fin: "2026-03-01" } }), []);
     expect(sameDay.endDate).toBe("");
+  });
+
+  it("reprend le statut indiqué et n'ajoute pas de point final à l'objet", () => {
+    const source = ["Objet : Partenariat avec les jeunes de Lomé", "Statut : En cours", "Signé à Lomé."].join("\n");
+    const draft = conventionFieldsFromExtraction(extracted({ objet: "Partenariat avec les jeunes de Lomé." }), [], source);
+    expect(draft.title).toBe("Partenariat avec les jeunes de Lomé");
+    expect(draft.status).toBe("en-cours");
+    expect(detectConventionStatus("Statut : Signée")).toBe("signee");
+    expect(detectConventionStatus("Statut : À renouveler")).toBe("a-renouveler");
+    expect(detectConventionStatus("Statut : Expirée")).toBe("expiree");
+    expect(detectConventionStatus("Convention sans ligne de statut.")).toBe("");
+    expect(detectConventionStatus("Statut : non signée")).toBe("");
+    const kept = conventionFieldsFromExtraction(extracted({ objet: "Phrase source." }), [], "Objet : Phrase source.");
+    expect(kept.title).toBe("Phrase source.");
+    expect(kept.status).toBeUndefined();
   });
 });

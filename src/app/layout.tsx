@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import { headers } from "next/headers";
 import Image from "next/image";
 import Link from "next/link";
@@ -11,7 +11,6 @@ import { BRAND, CONTACT, PHOTOS } from "@/lib/brand";
 import { originFromHeaders } from "@/lib/site";
 import "./globals.css";
 
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"], weight: ["400", "500", "600", "700"] });
 
 const DESCRIPTION = `${BRAND.tagline} Communautés tech de Lomé, événements, conventions, comptes rendus et impact auprès de la jeunesse.`;
@@ -23,11 +22,13 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(originFromHeaders((name) => h.get(name))),
     title: { default: title, template: `%s · ${BRAND.name}` },
     description: DESCRIPTION,
+    alternates: { canonical: "./" },
     applicationName: BRAND.name,
     authors: [{ name: BRAND.institution, url: BRAND.institutionUrl }],
     openGraph: {
       type: "website",
       locale: "fr_FR",
+      url: "./",
       siteName: BRAND.name,
       title,
       description: DESCRIPTION,
@@ -45,7 +46,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const admin = await isAdmin();
   return (
-    <html lang="fr" className={`${jakarta.variable} ${geistMono.variable}`}>
+    <html lang="fr" className={jakarta.variable}>
       <body className="min-h-dvh overflow-x-clip bg-paper text-ink">
         <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-card focus:bg-paper-2 focus:px-3 focus:py-2">
           Aller au contenu
@@ -58,7 +59,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </AdminProvider>
         <footer className="border-t border-line bg-paper px-gutter pb-10 pt-10">
           <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-10 md:flex-row md:items-start md:justify-between">
-            <Link href="/" aria-label={`${BRAND.name}, tableau de bord`} className="flex flex-col gap-2">
+            <Link href="/" aria-label={`${BRAND.name}. ${BRAND.tagline}`} className="flex flex-col gap-2">
               <Image src={BRAND.logo.src} alt={BRAND.logo.alt} width={BRAND.logo.width} height={BRAND.logo.height} unoptimized className="h-9 w-auto self-start" />
               <span className="text-[14px] text-ink-2">{BRAND.tagline}</span>
             </Link>

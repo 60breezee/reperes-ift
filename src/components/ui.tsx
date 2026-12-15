@@ -13,7 +13,7 @@ const TONE_TEXT: Record<Tone, string> = {
 /** Statut : petites capitales, couleur sémantique, sans fond. */
 export function Status({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap font-mono text-[10.5px] uppercase leading-4 tracking-[0.08em] ${TONE_TEXT[tone]}`}>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap tabular-nums text-[10.5px] uppercase leading-4 tracking-[0.08em] ${TONE_TEXT[tone]}`}>
       <span aria-hidden className="size-1.5 bg-current" />
       {children}
     </span>
@@ -25,7 +25,7 @@ export const Badge = Status;
 
 /** Étiquette de discipline : fond bleu très pâle, texte bleu, angles droits. */
 export function Tag({ children }: { children: ReactNode }) {
-  return <span className="inline-flex h-6 items-center whitespace-nowrap rounded-card bg-blue-soft px-2 font-mono text-[10.5px] uppercase tracking-[0.08em] text-blue">{children}</span>;
+  return <span className="inline-flex h-6 items-center whitespace-nowrap rounded-card bg-blue-soft px-2 tabular-nums text-[10.5px] uppercase tracking-[0.08em] text-blue">{children}</span>;
 }
 
 export function Eyebrow({ children, className = "" }: { children: ReactNode; className?: string }) {
@@ -108,7 +108,7 @@ export function Empty({ children }: { children: ReactNode }) {
 export function Meta({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0 border-b border-line py-3 pr-3">
-      <span className="block font-mono text-[10.5px] uppercase tracking-[0.08em] text-stone">{label}</span>
+      <span className="block tabular-nums text-[10.5px] uppercase tracking-[0.08em] text-stone">{label}</span>
       <span className="mt-0.5 block text-[14px] font-semibold leading-[22px] text-ink">{children}</span>
     </div>
   );

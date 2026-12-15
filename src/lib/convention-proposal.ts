@@ -1,4 +1,4 @@
-import type { ExtractedData } from "./types";
+import type { ConventionStatus, ExtractedData } from "./types";
 
 /** Champs du formulaire de convention. Vide tant qu'une valeur n'est pas reconnue. */
 export interface ConventionDraft {
@@ -7,6 +7,8 @@ export interface ConventionDraft {
   signedAt: string;
   endDate: string;
   summary: string;
+  /** Présent seulement lorsque le document indique un statut. */
+  status?: ConventionStatus;
 }
 
 export function emptyConventionDraft(): ConventionDraft {
@@ -14,7 +16,42 @@ export function emptyConventionDraft(): ConventionDraft {
 }
 
 export function draftHasValues(draft: ConventionDraft): boolean {
-  return Boolean(draft.communityId || draft.title || draft.signedAt || draft.endDate || draft.summary);
+  return Boolean(draft.communityId || draft.title || draft.signedAt || draft.endDate || draft.summary || draft.status);
+}
+
+const STATUS_LABEL = /statut\s*:\s*([^\n]{0,80})/i;
+
+/** Statut indiqué par une ligne « Statut : … ». Vide si le document ne le précise pas. */
+export function detectConventionStatus(text: string): ConventionStatus | "" {
+  const match = text.normalize("NFD").replace(/\p{M}/gu, "").match(STATUS_LABEL);
+  if (!match) return "";
+  const value = match[1].toLowerCase();
+  if (/\ben cours\b/.test(value)) return "en-cours";
+  if (/\ba renouveler\b/.test(value)) return "a-renouveler";
+  if (/\bexpiree?\b/.test(value)) return "expiree";
+  if (/\b(non|pas)\s+signee?\b/.test(value)) return "";
+  if (/\bsignee?\b/.test(value)) return "signee";
+  return "";
+}
+
+function objetLine(source: string): string {
+  for (const line of source.split(/\n/)) {
+    const plain = line.normalize("NFD").replace(/\p{M}/gu, "");
+    if (/^\s*objet\b/i.test(plain)) {
+      const value = line.split(/:\s*/).slice(1).join(": ").trim();
+      if (value) return value;
+    }
+  }
+  return "";
+}
+
+/** Reprend l'objet sans y ajouter de point final. Un point déjà présent dans le document est conservé. */
+export function conventionTitle(objet: string, source = ""): string {
+  let title = objet.replace(/\s+/g, " ").trim();
+  const fromSource = objetLine(source);
+  const sourceEndsWithPeriod = fromSource ? fromSource.endsWith(".") : false;
+  if (title.endsWith(".") && !sourceEndsWithPeriod) title = title.slice(0, -1).trim();
+  return title;
 }
 
 function validIso(value: string | null | undefined): string {
@@ -34,11 +71,14 @@ const PLACEHOLDER_TITLE = /document sans objet/i;
 export function conventionFieldsFromExtraction(
   extracted: ExtractedData,
   communities: { id: string; name: string }[],
+  source = "",
 ): ConventionDraft {
   const draft = emptyConventionDraft();
-  const title = extracted.objet.replace(/\s+/g, " ").trim();
+  const title = conventionTitle(extracted.objet, source);
   if (title.length >= 3 && title.length <= 200 && !PLACEHOLDER_TITLE.test(title)) draft.title = title;
   else if (title.length > 200 && !PLACEHOLDER_TITLE.test(title)) draft.title = title.slice(0, 200).trim();
+  const status = detectConventionStatus(source);
+  if (status) draft.status = status;
 
   draft.signedAt = validIso(extracted.dateSignature);
   const end = validIso(extracted.periode.fin);

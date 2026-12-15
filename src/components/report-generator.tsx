@@ -65,7 +65,7 @@ export function GenerateReportButton({ eventId, hasReport }: { eventId: string; 
       <div role="status" aria-live="polite" className="empty:hidden">
         {running ? (
           <div className="flex max-w-[520px] flex-col gap-2">
-            <div className="h-1 overflow-hidden rounded-full bg-blue-soft">
+            <div className="h-1 overflow-hidden rounded-[2px] bg-blue-soft">
               <div className="h-full bg-blue transition-[width] duration-500" style={{ width: `${Math.min(95, 8 + elapsed * 2.2)}%` }} />
             </div>
             <ol className="flex flex-col gap-1 text-[13.5px] leading-[20px]">

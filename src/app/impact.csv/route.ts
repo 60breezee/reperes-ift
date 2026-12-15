@@ -4,7 +4,7 @@ import { getRepository } from "@/lib/repository";
 
 export const dynamic = "force-dynamic";
 
-/** Export du tableau d'impact (UTF-8, BOM, séparateur point-virgule). */
+/** Export du tableau d'impact : un seul tableau, UTF-8 avec BOM, séparateur point-virgule. */
 export async function GET() {
   const repo = await getRepository();
   const [events, communities, documents] = await Promise.all([repo.listEvents(), repo.listCommunities(), repo.listDocuments()]);

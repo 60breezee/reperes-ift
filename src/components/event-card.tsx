@@ -28,7 +28,7 @@ export function EventCard({ e, onOpen, showYear = false }: { e: EventView; onOpe
       </motion.div>
       <span className="flex flex-1 flex-col px-5 pb-4 pt-4">
         <span className="flex items-center justify-between gap-3">
-          <span className="whitespace-nowrap font-mono text-[12px] font-medium uppercase tracking-[0.06em] text-blue">{tag}</span>
+          <span className="whitespace-nowrap tabular-nums text-[12px] font-medium uppercase tracking-[0.06em] text-blue">{tag}</span>
           <Tag>{e.categoryLabel}</Tag>
         </span>
         <span className="mt-3 line-clamp-2 min-h-[48px] text-[16.5px] font-bold leading-[24px] tracking-[-0.01em] text-ink">{e.title}</span>

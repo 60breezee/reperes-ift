@@ -67,8 +67,6 @@
   --shadow-fiche: var(--shadow-fiche);
   --ease-out: var(--ease-out);
   --font-sans: var(--font-jakarta);
-  --font-sans: var(--font-jakarta);
-  --font-mono: var(--font-geist-mono);
   --spacing-gutter: var(--gutter);
 }
 
@@ -139,9 +137,19 @@ input[type="search"]::-webkit-search-cancel-button {
   }
 }
 
-/* Étiquette technique : dates, cotes, rubriques. */
+/* Le navigateur impose une police à chasse fixe sur ces balises. La charte reste Plus Jakarta Sans. */
+code,
+kbd,
+samp,
+pre {
+  font-family: var(--font-jakarta), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Étiquette : dates, cotes, rubriques. Plus Jakarta Sans, chiffres alignés. */
 .mono-label {
-  font-family: var(--font-mono), ui-monospace, monospace;
+  font-family: var(--font-jakarta), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   line-height: 16px;
   letter-spacing: 0.1em;

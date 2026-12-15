@@ -19,6 +19,9 @@ test.describe("espace administrateur", () => {
       ["POST", "/api/ai/extract"],
       ["POST", "/api/documents/extract-text"],
       ["POST", "/api/conventions/propose"],
+      ["GET", "/api/notion/records"],
+      ["GET", "/api/notion/status"],
+      ["GET", "/api/notion/status?check=1"],
     ] as const) {
       const res = await request.fetch(url, { method, data: {} });
       expect(res.status(), `${method} ${url}`).toBe(401);
@@ -75,5 +78,8 @@ test.describe("espace administrateur", () => {
     expect((await page.request.get(`/api/events/${id}`)).status()).toBe(404);
 
     await login(page, E2E_ADMIN_CODE);
+    expect((await page.request.get("/api/notion/status")).status()).toBe(200);
+    expect((await page.request.get("/api/notion/status?check=1")).status()).toBe(200);
+    expect((await page.request.get("/api/notion/records")).status()).toBe(409);
   });
 });

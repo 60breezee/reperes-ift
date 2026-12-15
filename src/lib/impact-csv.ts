@@ -14,30 +14,31 @@ function row(values: (string | number | null | undefined)[]): string {
 }
 
 /**
- * Tableau d'impact au format CSV (séparateur point-virgule, UTF-8 avec BOM, fins CRLF).
+ * Un seul tableau CSV : événements puis totaux par communauté, mêmes colonnes.
+ * Séparateur point-virgule, UTF-8 avec BOM, fins CRLF, pour Excel en français.
  * Les effectifs non relevés restent vides : aucun chiffre n'est ajouté.
  */
 export function renderImpactCsv(impact: Impact, events: Event[], communities: Community[]): string {
   const names = new Map(communities.map((c) => [c.id, c.name]));
   const ids = new Map(events.map((e) => [e.id, e.communityIds]));
   const lines = [
-    row(["Date", "Événement", "Communautés", "Participants", "Compte rendu", "Note d'impact"]),
+    row(["Type", "Date", "Nom", "Communautés", "Participants", "Compte rendu", "Note d'impact", "Événements", "Événements avec participants relevés"]),
     ...impact.events.map((event) => {
       const partners = (ids.get(event.id) ?? []).map((id) => names.get(id)).filter((name): name is string => Boolean(name));
       return row([
+        "Événement",
         event.startDate,
         event.title,
         partners.join(", "),
         event.attendees,
         event.documented ? "Documenté" : "À documenter",
         event.impactNote,
+        "",
+        "",
       ]);
     }),
-    "",
-    row(["Communautés"]),
-    row(["Communauté", "Événements", "Événements avec participants relevés", "Participants"]),
     ...impact.byCommunity.map((community) =>
-      row([community.label, community.events, community.measured, community.measured ? community.attendees : ""]),
+      row(["Communauté", "", community.label, "", community.measured ? community.attendees : "", "", "", community.events, community.measured]),
     ),
   ];
   return `\uFEFF${lines.join("\r\n")}\r\n`;

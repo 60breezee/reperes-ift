@@ -96,7 +96,7 @@ export function fromQuery(p: URLSearchParams): ArchiveFilters {
 function Select({ label, value, onChange, children }: { label: string; value: string; onChange: (v: string) => void; children: React.ReactNode }) {
   return (
     <label className="flex min-w-0 flex-col gap-1.5">
-      <span className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-stone">{label}</span>
+      <span className="tabular-nums text-[10.5px] uppercase tracking-[0.1em] text-stone">{label}</span>
       <span className="relative">
         <select value={value} onChange={(e) => onChange(e.target.value)} className="h-11 w-full cursor-pointer appearance-none rounded-card border border-line bg-white pl-3 pr-9 text-[14px] font-medium text-ink outline-none transition-[border-color,box-shadow] hover:border-ink/40 focus:border-line focus-visible:shadow-[inset_0_-2px_0_0_var(--blue)]">
           {children}
@@ -111,7 +111,7 @@ function Select({ label, value, onChange, children }: { label: string; value: st
 function MonthNav({ month, onChange, dir }: { month: string; onChange: (m: string, dir: number) => void; dir: number }) {
   const prev = shiftMonth(month, -1);
   const next = shiftMonth(month, 1);
-  const side = "flex items-center gap-2 font-mono text-[12px] uppercase tracking-[0.1em] text-stone transition-colors hover:text-blue";
+  const side = "flex items-center gap-2 tabular-nums text-[12px] uppercase tracking-[0.1em] text-stone transition-colors hover:text-blue";
   return (
     <nav aria-label="Navigation par mois" className="flex items-center justify-between gap-3 border-y border-line bg-white px-2 py-3 sm:justify-center sm:gap-0">
       <button type="button" onClick={() => onChange(prev, -1)} className={side} aria-label={`Mois précédent : ${monthName(prev)} ${prev.slice(0, 4)}`}>
@@ -128,7 +128,7 @@ function MonthNav({ month, onChange, dir }: { month: string; onChange: (m: strin
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: dir * -24 }}
             transition={{ duration: 0.32, ease: EASE_OUT }}
-            className="absolute inset-0 font-mono text-[15px] font-semibold uppercase leading-7 tracking-[0.12em] text-blue"
+            className="absolute inset-0 tabular-nums text-[15px] font-semibold uppercase leading-7 tracking-[0.12em] text-blue"
           >
             {monthName(month)} {month.slice(0, 4)}
           </motion.span>
@@ -287,7 +287,7 @@ export function ArchiveExplorer({
         </>
       ) : null}
       <label className={`flex min-w-0 flex-col gap-1.5 ${variant === "home" ? "sm:col-span-2 lg:col-span-1" : "sm:col-span-2 lg:col-span-3 xl:col-span-1"}`}>
-        <span className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-stone">Recherche</span>
+        <span className="tabular-nums text-[10.5px] uppercase tracking-[0.1em] text-stone">Recherche</span>
         <span className="relative">
           <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-stone" strokeWidth={1.8} />
           <input value={f.q} onChange={(e) => setFilters({ q: e.target.value })} placeholder="Titre, artiste, lieu, communauté…" aria-label="Rechercher un événement" className="h-11 w-full rounded-card border border-line bg-white pl-9 pr-3 text-[14px] text-ink outline-none transition-[border-color,box-shadow] placeholder:text-stone hover:border-ink/40 focus:border-line focus-visible:shadow-[inset_0_-2px_0_0_var(--blue)]" type="search" />
@@ -324,12 +324,12 @@ export function ArchiveExplorer({
 
   const list = (
     <div role="list" className="border-t border-line bg-white">
-      <div aria-hidden className="hidden h-11 grid-cols-[132px_minmax(0,1fr)_160px_130px] items-center gap-5 border-b border-line px-4 font-mono text-[10.5px] uppercase tracking-[0.1em] text-stone md:grid xl:grid-cols-[150px_minmax(0,1fr)_190px_220px_120px]">
+      <div aria-hidden className="hidden h-11 grid-cols-[132px_minmax(0,1fr)_160px_130px] items-center gap-5 border-b border-line px-4 tabular-nums text-[10.5px] uppercase tracking-[0.1em] text-stone md:grid xl:grid-cols-[150px_minmax(0,1fr)_190px_220px_120px]">
         <span>Date</span><span>Événement</span><span>Lieu</span><span className="hidden xl:block">Communauté</span><span>Statut</span>
       </div>
       {shown.map((e) => (
         <button key={e.id} role="listitem" type="button" onClick={() => onOpen(e)} className="grid w-full grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 border-b border-line px-4 py-3.5 text-left transition-colors hover:bg-surface md:h-[60px] md:grid-cols-[132px_minmax(0,1fr)_160px_130px] md:gap-5 md:py-0 xl:grid-cols-[150px_minmax(0,1fr)_190px_220px_120px]">
-          <span className="whitespace-nowrap font-mono text-[12px] font-medium uppercase tracking-[0.04em] text-blue">{e.dateTag.split(" · ")[0]} {e.year}</span>
+          <span className="whitespace-nowrap tabular-nums text-[12px] font-medium uppercase tracking-[0.04em] text-blue">{e.dateTag.split(" · ")[0]} {e.year}</span>
           <span className="order-3 col-span-2 truncate text-[15px] font-semibold leading-[22px] md:order-none md:col-span-1">{e.title}</span>
           <span className="order-4 truncate text-[13.5px] text-ink-2 md:order-none">{e.place}</span>
           <span className="hidden truncate text-[13.5px] text-ink-2 xl:block">{e.communities.map((c) => c.name).join(", ")}</span>
@@ -378,7 +378,7 @@ export function ArchiveExplorer({
 
       <div className="mt-10">
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-2">
-          <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-stone">
+          <p className="tabular-nums text-[11px] uppercase tracking-[0.1em] text-stone">
             {filtered.length} événement{filtered.length > 1 ? "s" : ""}
             {f.month ? ` · ${monthName(f.month)} ${f.month.slice(0, 4)}` : ""}
           </p>

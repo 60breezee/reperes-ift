@@ -24,7 +24,7 @@ const FIELD_LABELS: Record<string, string> = {
   summary: "Résumé",
 };
 
-const SKELETON = "animate-pulse rounded-2xl border border-line bg-white";
+const SKELETON = "animate-pulse rounded-[2px] border border-line bg-white";
 
 /** Connexion et fiches Notion : chargées après l'affichage de la page (appels à l'API Notion). */
 async function NotionLive({ active }: { active: Awaited<ReturnType<typeof getActiveNotion>> }) {
@@ -48,14 +48,14 @@ async function NotionLive({ active }: { active: Awaited<ReturnType<typeof getAct
       <section aria-labelledby="fiches-notion" className="min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
           <h2 id="fiches-notion" className="text-[20px] font-bold leading-[28px] tracking-[-0.01em]">Fiches de la base Notion</h2>
-          <span className={`inline-flex h-8 items-center gap-2 rounded-full border px-3 text-[13.5px] font-semibold ${health.tone === "ok" ? "border-ok/40 bg-ok/5 text-ok" : health.tone === "err" ? "border-err/40 bg-err/5 text-err" : "border-line bg-white text-ink-2"}`}>
+          <span className={`inline-flex h-8 items-center gap-2 rounded-[2px] border px-3 text-[13.5px] font-semibold ${health.tone === "ok" ? "border-ok/40 bg-ok/5 text-ok" : health.tone === "err" ? "border-err/40 bg-err/5 text-err" : "border-line bg-white text-ink-2"}`}>
             <span aria-hidden className={`size-2 rounded-full ${dot}`} />
             {health.label}
           </span>
         </div>
         {error ? <p className="mb-6 border-l-2 border-err pl-4 text-err">{error}</p> : null}
         {!active ? (
-          <p className="rounded-2xl border border-line bg-white p-6 text-[14.5px] leading-[23px] text-ink-2">
+          <p className="rounded-[2px] border border-line bg-white p-6 text-[14.5px] leading-[23px] text-ink-2">
             Notion n&apos;est pas connecté. Renseignez la connexion (colonne de droite) pour afficher les fiches de votre base Événements et les importer.
           </p>
         ) : preview ? (
@@ -66,13 +66,13 @@ async function NotionLive({ active }: { active: Awaited<ReturnType<typeof getAct
             <NotionImportPanel preview={preview} />
           </div>
         ) : (
-          <p className="rounded-2xl border border-err/30 bg-err/5 p-6 text-[14.5px] leading-[23px] text-err">
+          <p className="rounded-[2px] border border-err/30 bg-err/5 p-6 text-[14.5px] leading-[23px] text-err">
             Les fiches de Notion ne peuvent pas être lues pour le moment. Vérifiez la connexion, puis actualisez la page.
           </p>
         )}
       </section>
       {connection ? (
-        <details className="group rounded-2xl border border-line bg-white">
+        <details className="group rounded-[2px] border border-line bg-white">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-[15px] font-semibold text-ink [&::-webkit-details-marker]:hidden">
             Réglages avancés : correspondance des champs
             <span aria-hidden className="text-stone transition-transform group-open:rotate-180">⌄</span>
@@ -83,7 +83,7 @@ async function NotionLive({ active }: { active: Awaited<ReturnType<typeof getAct
             </p>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[420px] text-left text-[13px]">
-                <thead className="border-b border-line font-mono text-[10.5px] uppercase tracking-[0.08em] text-stone">
+                <thead className="border-b border-line tabular-nums text-[10.5px] uppercase tracking-[0.08em] text-stone">
                   <tr>
                     <th className="py-2 font-normal">Information Repères</th>
                     <th className="px-3 py-2 font-normal">Colonne Notion</th>
@@ -147,7 +147,7 @@ export default async function NotionPage() {
             {logs.length ? (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[640px] text-left text-[13px]">
-                  <thead className="border-b border-line font-mono text-[10.5px] uppercase tracking-[0.08em] text-stone">
+                  <thead className="border-b border-line tabular-nums text-[10.5px] uppercase tracking-[0.08em] text-stone">
                     <tr>
                       <th className="py-2 font-normal">Date</th>
                       <th className="px-3 py-2 font-normal">Sens</th>
@@ -159,7 +159,7 @@ export default async function NotionPage() {
                   <tbody className="divide-y divide-line">
                     {logs.map((l) => (
                       <tr key={l.id}>
-                        <td className="py-2 font-mono whitespace-nowrap">{formatDateTime(l.timestamp)}</td>
+                        <td className="py-2 tabular-nums whitespace-nowrap">{formatDateTime(l.timestamp)}</td>
                         <td className="px-3 py-2">{l.direction === "import" ? "Notion → Repères" : "Repères → Notion"}</td>
                         <td className="px-3 py-2">{l.target}</td>
                         <td className="px-3 py-2 text-ink-2">{l.detail}</td>

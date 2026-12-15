@@ -192,7 +192,7 @@ export async function extractDocument(repo: Repository, req: ExtractionRequest):
         model: resolved.model,
         timeout: TIMEOUT_MS,
         maxOutputTokens: STRUCTURED_MAX_TOKENS,
-        system: `${SYSTEM_BASE} Tu extrais les informations d'une convention, d'un compte rendu ou d'un programme. Dates au format AAAA-MM-JJ, montants sous forme de nombres, sans devise. Laisse null ou une liste vide ce qui n'apparaît pas dans le texte.`,
+        system: `${SYSTEM_BASE} Tu extrais les informations d'une convention, d'un compte rendu ou d'un programme. Dates au format AAAA-MM-JJ, montants sous forme de nombres, sans devise. Laisse null ou une liste vide ce qui n'apparaît pas dans le texte. Recopie l'objet tel qu'il est écrit, sans ajouter de point final.`,
         prompt: text,
         output: Output.object({ schema: extractedContentSchema }),
       });
@@ -284,7 +284,7 @@ export async function proposeConvention(repo: Repository, text: string): Promise
   try {
     const outcome = await extractDocument(repo, { text: trimmed, save: false, createRecord: false, documentType: "convention" });
     if (outcome.engine !== "ia") return { fields: emptyConventionDraft(), filled: false, warning: MANUAL_CONVENTION };
-    const fields = conventionFieldsFromExtraction(outcome.extracted, outcome.detection.communities);
+    const fields = conventionFieldsFromExtraction(outcome.extracted, outcome.detection.communities, trimmed);
     return { fields, filled: draftHasValues(fields) };
   } catch (error) {
     console.error(error);
