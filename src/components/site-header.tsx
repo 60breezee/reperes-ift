@@ -72,10 +72,8 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white">
       <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-4 px-5 md:px-10 min-[1360px]:gap-7">
-        <Link href="/" className="flex shrink-0 items-center gap-3" aria-label={`${BRAND.name} — ${BRAND.institution}, tableau de bord`}>
-          <Image src={BRAND.logoCompact.src} alt={BRAND.logoCompact.alt} width={BRAND.logoCompact.width} height={BRAND.logoCompact.height} priority className="h-10 w-auto" />
-          <span aria-hidden className="h-7 w-px bg-[#E2E8F0]" />
-          <span className="text-[15px] font-bold tracking-[-0.01em]">{BRAND.name}</span>
+        <Link href="/" className="flex shrink-0 items-center" aria-label={`${BRAND.name}, tableau de bord`}>
+          <Image src={BRAND.logo.src} alt={BRAND.logo.alt} width={BRAND.logo.width} height={BRAND.logo.height} priority unoptimized className="h-8 w-auto" />
         </Link>
         <nav aria-label="Navigation principale" className="ml-1.5 hidden h-16 items-center gap-0.5 min-[1360px]:flex">
           <NavLinks pathname={pathname} id="nav-desktop" />
