@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { getExpiringConventions } from "@/lib/alerts";
 import { answerFromArchives, buildReportFromEvent, detectIngestionLinks, extractFromText } from "@/lib/ai/fallback";
 import { buildCorpus, searchCorpus, snippetFor } from "@/lib/ai/retrieval";
-import { askArchives, extractDocument, generateEventReport } from "@/lib/ai/service";
+import { ADMIN_ASK_ACCESS, askArchives, extractDocument, generateEventReport } from "@/lib/ai/service";
 import { FIXTURE_COMMUNITIES, FIXTURE_CONVENTIONS, FIXTURE_DOCUMENTS, FIXTURE_EVENTS } from "./fixtures";
 import { MemoryRepository } from "@/lib/repository/memory";
 import { askRequestSchema, eventReportSchema, extractedDataSchema, extractRequestSchema } from "@/lib/schemas";
@@ -48,7 +48,7 @@ describe("recherche sourcée", () => {
 
   it("répond sans clé configurée via le service", async () => {
     const repo = await new MemoryRepository({ seed: createFixtureSnapshot }).init();
-    const r = await askArchives(repo, "Quels événements avec le Ciné-Club de Lomé ?");
+    const r = await askArchives(repo, "Quels événements avec le Ciné-Club de Lomé ?", ADMIN_ASK_ACCESS);
     expect(r.engine).toBe("modele");
     expect(r.citations.some((c) => c.id === "com-cine-club" || c.id === "EVT-2026-0034")).toBe(true);
   });

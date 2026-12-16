@@ -16,7 +16,10 @@ function fakeStream(answer: string) {
 }
 vi.mock("@/lib/ai/model", () => ({ getLanguageModel: () => ({ model: {}, label: "test", provider: "xai" }) }));
 
-import { askArchives, askArchivesStream } from "@/lib/ai/service";
+import { ADMIN_ASK_ACCESS, askArchives as askScoped, askArchivesStream as streamScoped } from "@/lib/ai/service";
+
+const askArchives = (repo: MemoryRepository, question: string) => askScoped(repo, question, ADMIN_ASK_ACCESS);
+const askArchivesStream = (repo: MemoryRepository, question: string) => streamScoped(repo, question, ADMIN_ASK_ACCESS);
 
 describe("renumérotation des renvois", () => {
   it("numérote les fiches dans l'ordre de leur première mention", () => {

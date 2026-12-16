@@ -1,16 +1,11 @@
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/auth", async (orig) => ({ ...(await orig<typeof import("@/lib/auth")>()), requireAdmin: async () => null, isAdmin: async () => true }));
-
-process.env.REPERES_STORE = "file";
-process.env.REPERES_DATA_FILE = join(mkdtempSync(join(tmpdir(), "reperes-horaires-")), "data.json");
+vi.mock("next/headers", async () => (await import("./helpers/session")).nextHeadersMock);
 
 import { MemoryRepository } from "@/lib/repository/memory";
 import { EVENT_TIME_ERROR, sameDayEndFollowsStart } from "@/lib/schedule";
 import { eventInputSchema } from "@/lib/schemas";
+import { actAs, createAccount, request, resetWorld } from "./helpers/session";
 
 const base = {
   title: "Soirée de clôture",
@@ -45,8 +40,10 @@ describe("horaires d'un événement", () => {
   it("refuse l'enregistrement et une mise à jour incohérente", async () => {
     const { POST } = await import("@/app/api/events/route");
     const item = await import("@/app/api/events/[id]/route");
-    const send = (body: unknown, method = "POST") =>
-      new Request("http://localhost/api/events", { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const world = await resetWorld({ seed: "portail" });
+    const admin = await createAccount(world, "ADMIN_IFT");
+    actAs(admin);
+    const send = (body: unknown, method = "POST") => request("/api/events", { method, body }, admin);
 
     const refused = await POST(send(base));
     expect(refused.status).toBe(400);

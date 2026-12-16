@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildOverview, listKinds, selectSources } from "@/lib/ai/context";
 import { buildCorpus, searchCorpus } from "@/lib/ai/retrieval";
-import { askArchives } from "@/lib/ai/service";
+import { ADMIN_ASK_ACCESS, askArchives as askScoped } from "@/lib/ai/service";
 import { MemoryRepository } from "@/lib/repository/memory";
 import { normalize } from "@/lib/text";
 
@@ -62,7 +62,7 @@ describe("questions de référence (moteur intégré)", () => {
   const timed = async (question: string) => {
     const { repo } = await data();
     const t0 = performance.now();
-    const r = await askArchives(repo, question);
+    const r = await askScoped(repo, question, ADMIN_ASK_ACCESS);
     return { r, ms: performance.now() - t0 };
   };
 

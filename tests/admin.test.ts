@@ -1,13 +1,14 @@
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Ces tests exercent les routes avec une session administrateur valide (la protection est testée dans auth.test.ts).
-vi.mock("@/lib/auth", async (orig) => ({ ...(await orig<typeof import("@/lib/auth")>()), requireAdmin: async () => null, isAdmin: async () => true }));
-import { askArchives, extractDocument } from "@/lib/ai/service";
+// Les routes sont exercées avec la session d'un vrai compte ADMIN_IFT (les refus sont testés dans rbac.test.ts).
+vi.mock("next/headers", async () => (await import("./helpers/session")).nextHeadersMock);
+import { ADMIN_ASK_ACCESS, askArchives as askScoped, extractDocument } from "@/lib/ai/service";
 import { computeImpact } from "@/lib/impact";
 import { MemoryRepository } from "@/lib/repository/memory";
+import { actAs, auditTrail, createAccount, params, request, resetWorld } from "./helpers/session";
+
+/** Recherche avec l'accès de l'administration : conventions comprises. */
+const askArchives = (repo: MemoryRepository, question: string) => askScoped(repo, question, ADMIN_ASK_ACCESS);
 
 const NOW = () => new Date("2026-12-12T10:00:00.000Z");
 let repo: MemoryRepository;
@@ -109,26 +110,30 @@ describe("communautés", () => {
 
 describe("API REST des conventions", () => {
   it("crée, met à jour et supprime une convention via les routes", async () => {
-    process.env.REPERES_DATA_FILE = join(mkdtempSync(join(tmpdir(), "reperes-api-")), "data.json");
+    const world = await resetWorld({ seed: "portail" });
+    const admin = await createAccount(world, "ADMIN_IFT");
+    actAs(admin);
     const list = await import("@/app/api/conventions/route");
     const item = await import("@/app/api/conventions/[id]/route");
-    const json = (body: unknown) => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const send = (path: string, method: string, body?: unknown) => request(path, { method, body }, admin);
 
-    const bad = await list.POST(new Request("http://localhost/api/conventions", json({ communityId: "com-lpt", title: "x", status: "signee" })));
+    const bad = await list.POST(send("/api/conventions", "POST", { communityId: "com-lpt", title: "x", status: "signee" }));
     expect(bad.status).toBe(400);
 
-    const created = await list.POST(new Request("http://localhost/api/conventions", json({ communityId: "com-lpt", title: "Convention API", status: "en-cours" })));
+    const created = await list.POST(send("/api/conventions", "POST", { communityId: "com-lpt", title: "Convention API", status: "en-cours" }));
     expect(created.status).toBe(201);
     const { convention } = await created.json();
-    const ctx = { params: Promise.resolve({ id: convention.id }) };
+    const ctx = params({ id: convention.id as string });
 
-    const patched = await item.PATCH(new Request(`http://localhost/api/conventions/${convention.id}`, { ...json({ status: "signee" }), method: "PATCH" }), ctx);
+    const patched = await item.PATCH(send(`/api/conventions/${convention.id}`, "PATCH", { status: "signee" }), ctx);
     expect((await patched.json()).convention.status).toBe("signee");
 
-    const listed = await list.GET(new Request("http://localhost/api/conventions?status=signee"));
+    const listed = await list.GET(send("/api/conventions?status=signee", "GET"));
     expect((await listed.json()).total).toBe(1);
 
-    expect((await item.DELETE(new Request("http://localhost"), ctx)).status).toBe(200);
-    expect((await item.GET(new Request("http://localhost"), ctx)).status).toBe(404);
+    expect((await item.DELETE(send(`/api/conventions/${convention.id}`, "DELETE"), ctx)).status).toBe(200);
+    expect((await item.GET(send(`/api/conventions/${convention.id}`, "GET"), ctx)).status).toBe(404);
+    const trail = (await auditTrail(world, { userId: admin.id })).map((e) => e.action);
+    expect(trail).toEqual(expect.arrayContaining(["convention.create", "convention.update", "convention.list", "convention.delete"]));
   });
 });
