@@ -114,6 +114,12 @@ export interface Community {
 
 export type DocumentType = "convention" | "compte-rendu" | "bilan" | "fiche";
 
+/**
+ * Niveau de diffusion d'un document : « public » (tout visiteur), « interne » (administration et
+ * responsables de la communauté concernée), « confidentiel » (administration seule).
+ */
+export type DocumentVisibility = "public" | "interne" | "confidentiel";
+
 /** Données structurées extraites d'une convention ou d'un compte rendu. */
 export interface ExtractedData {
   objet: string;
@@ -138,6 +144,8 @@ export interface DocumentRecord {
   date: string;
   rawText: string;
   extractedData?: ExtractedData;
+  /** Absent : « confidentiel » pour une convention, « interne » sinon. Une convention reste toujours confidentielle. */
+  visibility?: DocumentVisibility;
 }
 
 export type SyncDirection = "import" | "export";

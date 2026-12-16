@@ -164,12 +164,23 @@ export const conventionFiltersSchema = z.object({
   communityId: z.string().trim().optional(),
 });
 
+/**
+ * Autorisation d'envoyer un document confidentiel (convention) au modèle de langage externe :
+ * accord explicite et justification, conservés au journal d'audit.
+ */
+export const externalAiSchema = z.object({
+  authorized: z.literal(true, "Cochez l'autorisation d'envoi au modèle externe."),
+  justification: z.string().trim().min(10, "Justifiez l'envoi en 10 caractères au moins.").max(300),
+});
+
 /** Texte déjà extrait d'une convention : la proposition ne crée aucune fiche. */
 export const conventionProposeSchema = z.object({
   text: z.string().trim().min(40, "40 caractères minimum.").max(40000),
+  externalAi: externalAiSchema.optional(),
 });
 
 export const documentTypeSchema = z.enum(["convention", "compte-rendu", "bilan", "fiche"]);
+export const documentVisibilitySchema = z.enum(["public", "interne", "confidentiel"]);
 
 export const extractedDataSchema = z.object({
   objet: z.string().describe("Objet du document, recopié tel qu'il est écrit, sans point final ajouté."),
@@ -201,6 +212,7 @@ export const documentRecordSchema = z.object({
   date: isoDate,
   rawText: z.string().min(1).max(40000),
   extractedData: extractedDataSchema.optional(),
+  visibility: documentVisibilitySchema.optional(),
 }) satisfies z.ZodType<DocumentRecord>;
 
 export const documentInputSchema = documentRecordSchema.omit({ id: true, extractedData: true });
@@ -240,6 +252,8 @@ export const extractRequestSchema = z
     /** Rattache le document à un événement existant. */
     eventId: z.string().trim().min(1).optional(),
     title: z.string().trim().max(200).optional(),
+    visibility: documentVisibilitySchema.optional(),
+    externalAi: externalAiSchema.optional(),
   })
   .refine((v) => Boolean(v.text && v.text.length >= 40) || Boolean(v.documentId), {
     message: "Collez un texte d'au moins 40 caractères ou choisissez un document.",

@@ -1,10 +1,10 @@
 import { getExpiringConventions } from "../alerts";
 import { todayIso } from "../dates";
 import { createSeedSnapshot, type Snapshot } from "../seed";
-import { computeImpact } from "../impact";
+import { computeStats } from "../stats";
 import { EVENT_TIME_ERROR, sameDayEndFollowsStart } from "../schedule";
 import { communitySchema, conventionInputSchema, conventionPatchSchema, conventionSchema, documentRecordSchema, eventSchema, syncLogSchema } from "../schemas";
-import { normalize, slugify } from "../text";
+import { slugify } from "../text";
 import type { Community, Convention, Event } from "../types";
 import type {
   CommunityFilters,
@@ -23,6 +23,7 @@ import type {
   Repository,
   SyncLogInput,
 } from "./types";
+import { filterCommunities, filterDocuments, filterEvents } from "./filters";
 
 /** Version du jeu de données persisté : tout fichier d'une autre version est ignoré. */
 const DATA_VERSION = 3;
@@ -101,26 +102,7 @@ export class MemoryRepository implements Repository {
   /* Événements */
 
   async listEvents(filters: EventFilters = {}): Promise<Event[]> {
-    const q = filters.q ? normalize(filters.q).trim() : "";
-    let list = this.data.events.filter((e) => {
-      if (filters.category && e.category !== filters.category) return false;
-      if (filters.status && e.status !== filters.status) return false;
-      if (filters.space && e.space !== filters.space) return false;
-      if (filters.communityId && !e.communityIds.includes(filters.communityId)) return false;
-      if (filters.from && e.endDate < filters.from) return false;
-      if (filters.to && e.startDate > filters.to) return false;
-      if (filters.year && !(e.startDate.startsWith(String(filters.year)) || e.endDate.startsWith(String(filters.year))))
-        return false;
-      if (filters.hasReport !== undefined && Boolean(e.report) !== filters.hasReport) return false;
-      if (q) {
-        const hay = normalize([e.id, e.title, e.summary, e.notes, e.venue].join(" "));
-        if (!q.split(/\s+/).every((w) => hay.includes(w))) return false;
-      }
-      return true;
-    });
-    const dir = filters.sort === "date-asc" ? 1 : -1;
-    list = list.sort((a, b) => dir * a.startDate.localeCompare(b.startDate) || a.id.localeCompare(b.id));
-    return structuredClone(filters.limit ? list.slice(0, filters.limit) : list);
+    return structuredClone(filterEvents(this.data.events, filters));
   }
 
   async getEvent(idOrSlug: string) {
@@ -180,16 +162,7 @@ export class MemoryRepository implements Repository {
   }
 
   async listCommunities(filters: CommunityFilters = {}) {
-    const q = filters.q ? normalize(filters.q).trim() : "";
-    const list = this.data.communities
-      .filter((c) => {
-        if (filters.domain && normalize(c.domain) !== normalize(filters.domain)) return false;
-        if (q && !normalize([c.name, c.domain, c.description].join(" ")).includes(q)) return false;
-        return true;
-      })
-      .map((c) => this.withCounts(c))
-      .sort((a, b) => b.eventsCount - a.eventsCount || a.name.localeCompare(b.name, "fr"));
-    return structuredClone(list);
+    return structuredClone(filterCommunities(this.data.communities.map((c) => this.withCounts(c)), filters));
   }
 
   async getCommunity(idOrSlug: string) {
@@ -277,17 +250,7 @@ export class MemoryRepository implements Repository {
   /* Documents */
 
   async listDocuments(filters: DocumentFilters = {}) {
-    const q = filters.q ? normalize(filters.q).trim() : "";
-    const list = this.data.documents
-      .filter((d) => {
-        if (filters.type && d.type !== filters.type) return false;
-        if (filters.eventId && d.eventId !== filters.eventId) return false;
-        if (filters.communityId && d.communityId !== filters.communityId) return false;
-        if (q && !normalize(`${d.title} ${d.rawText}`).includes(q)) return false;
-        return true;
-      })
-      .sort((a, b) => b.date.localeCompare(a.date));
-    return structuredClone(list);
+    return structuredClone(filterDocuments(this.data.documents, filters));
   }
 
   async getDocument(id: string) {
@@ -356,24 +319,7 @@ export class MemoryRepository implements Repository {
   }
 
   async getStats(today = todayIso(this.now())): Promise<DashboardStats> {
-    const impact = computeImpact(this.data.events, this.data.communities, this.data.documents);
-    const events = this.data.events.filter((e) => e.status !== "a-valider");
-    return {
-      communitiesTotal: this.data.communities.length,
-      eventsTotal: impact.eventsCount,
-      eventsPast: events.filter((e) => e.endDate < today).length,
-      eventsUpcoming: events.filter((e) => e.endDate >= today && e.status !== "annule").length,
-      eventsToValidate: impact.eventsToValidate,
-      conventionsTotal: this.data.conventions.length,
-      conventionsSigned: this.data.conventions.filter((c) => c.status === "signee").length,
-      conventionAlerts: (await this.getConventionAlerts({ today })).length,
-      reportsTotal: impact.reportsCount,
-      documentsTotal: impact.documentsCount,
-      eventsDocumented: impact.documentedCount,
-      documentedRate: impact.documentedRate,
-      attendeesTotal: impact.attendeesTotal,
-      eventsWithAttendance: impact.eventsWithAttendance,
-    };
+    return computeStats({ ...this.data, alerts: await this.getConventionAlerts({ today }) }, today);
   }
 
   async reset() {

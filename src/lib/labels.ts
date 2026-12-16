@@ -1,6 +1,7 @@
 import type {
   ConventionStatus,
   DocumentType,
+  DocumentVisibility,
   EventCategory,
   EventStatus,
   IftSpace,
@@ -52,6 +53,12 @@ export const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = {
   "compte-rendu": "Compte rendu",
   bilan: "Bilan",
   fiche: "Fiche technique",
+};
+
+export const DOCUMENT_VISIBILITY: Record<DocumentVisibility, { label: string; hint: string; tone: Tone }> = {
+  public: { label: "Public", hint: "lisible par tout visiteur", tone: "ok" },
+  interne: { label: "Interne", hint: "administration et responsables de la communauté concernée", tone: "info" },
+  confidentiel: { label: "Confidentiel", hint: "administration de l'IFT uniquement", tone: "warn" },
 };
 
 export const SYNC_STATUS: Record<SyncStatus, { label: string; tone: Tone }> = {
