@@ -1,21 +1,23 @@
 import { redirect } from "next/navigation";
 import { ConnexionForm } from "@/components/connexion-form";
 import { Page, PageIntro } from "@/components/ui";
-import { isAdmin } from "@/lib/auth";
+import { getSessionInfo } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Connexion administrateur" };
+export const metadata = { title: "Connexion" };
 
 export default async function ConnexionPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { retour } = await searchParams;
-  const target = typeof retour === "string" && retour.startsWith("/") && !retour.startsWith("//") ? retour : "/";
-  if (await isAdmin()) redirect(target);
+  // Retour vers une page du portail uniquement : ni adresse externe, ni « //hôte », ni barre oblique inversée.
+  const target = typeof retour === "string" && /^\/(?![/\\])[^\\\s]*$/.test(retour) ? retour : "/";
+  const session = await getSessionInfo();
+  if (session.user) redirect(session.pending ? "/compte" : target);
   return (
     <Page>
       <PageIntro
-        eyebrow="Espace administrateur"
+        eyebrow="Espace réservé"
         title="Connexion"
-        lead="La consultation du portail est libre. Créer, modifier, supprimer, importer ou générer un bilan est réservé à l'équipe de l'Institut Français du Togo."
+        lead="La consultation des informations publiques est libre. Les conventions, les documents internes et toute modification sont réservés aux comptes attribués par l'Institut Français du Togo : administration et responsables de communauté."
       />
       <div className="max-w-[520px] pb-16">
         <ConnexionForm target={target} />

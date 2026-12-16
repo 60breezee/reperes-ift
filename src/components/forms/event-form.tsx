@@ -1,9 +1,10 @@
 "use client";
 
-import { AdminGate, AdminSheet } from "../admin";
+import { AdminGate, AdminSheet, useAdmin } from "../admin";
 import { Pencil, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
+import { MANAGER_EVENT_STATUSES } from "@/lib/access/policy";
 import { CATEGORY_LABELS, EVENT_STATUS, OFFICIAL_SPACES, SPACES } from "@/lib/labels";
 import { EVENT_TIME_ERROR, sameDayEndFollowsStart } from "@/lib/schedule";
 import type { Event, EventCategory, EventStatus, IftSpace } from "@/lib/types";
@@ -19,8 +20,8 @@ const STATUS_OPTIONS: EventStatus[] = ["planifie", "confirme", "termine", "annul
 
 export type CommunityOption = { id: string; name: string };
 
-function emptyState(today: string) {
-  return { title: "", category: "numerique" as EventCategory, startDate: today, endDate: "", startTime: "", endTime: "", space: "salle-conference" as IftSpace, venue: "", status: "planifie" as EventStatus, expected: "", actual: "", impactNote: "", summary: "", communityIds: [] as string[] };
+function emptyState(today: string, status: EventStatus = "planifie") {
+  return { title: "", category: "numerique" as EventCategory, startDate: today, endDate: "", startTime: "", endTime: "", space: "salle-conference" as IftSpace, venue: "", status, expected: "", actual: "", impactNote: "", summary: "", communityIds: [] as string[] };
 }
 
 function fromView(e: EventView) {
@@ -46,7 +47,12 @@ function fromView(e: EventView) {
 export function EventForm({ event, communities, today, onSaved, onDeleted }: { event?: EventView | null; communities: CommunityOption[]; today: string; onSaved: (e: Event) => void; onDeleted?: () => void }) {
   const router = useRouter();
   const id = useId();
-  const [v, setV] = useState(() => (event ? fromView(event) : emptyState(today)));
+  const { manager, session } = useAdmin();
+  const own = session.user?.communityIds ?? [];
+  const [v, setV] = useState(() => (event ? fromView(event) : emptyState(today, manager ? "a-valider" : "planifie")));
+  // Responsable de communauté : la publication d'une fiche revient à l'administration.
+  const statusLocked = manager && Boolean(event) && !MANAGER_EVENT_STATUSES.includes(event!.status);
+  const statusOptions = manager ? (statusLocked ? [v.status] : [...MANAGER_EVENT_STATUSES]) : STATUS_OPTIONS;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = <K extends keyof typeof v>(k: K, value: (typeof v)[K]) => setV((s) => ({ ...s, [k]: value }));
@@ -62,6 +68,8 @@ export function EventForm({ event, communities, today, onSaved, onDeleted }: { e
     const problem =
       v.title.trim().length < 3
         ? "Titre : 3 caractères minimum."
+        : manager && !v.communityIds.some((c) => own.includes(c))
+          ? "Rattachez l'événement à l'une de vos communautés."
         : dateInvalid
           ? "Date de fin : elle doit être postérieure ou égale à la date de début."
           : timeInvalid
@@ -143,9 +151,9 @@ export function EventForm({ event, communities, today, onSaved, onDeleted }: { e
             {(Object.keys(CATEGORY_LABELS) as EventCategory[]).map((c) => <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>)}
           </select>
         </Field>
-        <Field label="Statut" htmlFor={`${id}-statut`}>
-          <select id={`${id}-statut`} name="status" value={v.status} onChange={(e) => set("status", e.target.value as EventStatus)} className="field">
-            {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{EVENT_STATUS[s].label}</option>)}
+        <Field label="Statut" hint={manager ? "La publication d'une fiche revient à l'administration de l'IFT." : undefined} htmlFor={`${id}-statut`}>
+          <select id={`${id}-statut`} name="status" value={v.status} disabled={statusLocked} onChange={(e) => set("status", e.target.value as EventStatus)} className="field">
+            {statusOptions.map((s) => <option key={s} value={s}>{EVENT_STATUS[s].label}</option>)}
           </select>
         </Field>
       </div>
@@ -201,7 +209,7 @@ export function EventForm({ event, communities, today, onSaved, onDeleted }: { e
 /** Feuille de saisie d'un événement, ouverte par le bouton « Nouvel événement » ou par « Modifier ». */
 export function EventFormSheet({ open, onClose, event, communities, today }: { open: boolean; onClose: () => void; event?: EventView | null; communities: CommunityOption[]; today: string }) {
   return (
-    <AdminSheet open={open} onClose={onClose} eyebrow={event ? "Événements · mise à jour" : "Événements"} title={event ? "Modifier l'événement" : "Nouvel événement"}>
+    <AdminSheet open={open} onClose={onClose} scope="manager" communityIds={event?.communityIds} eyebrow={event ? "Événements · mise à jour" : "Événements"} title={event ? "Modifier l'événement" : "Nouvel événement"}>
       <EventForm key={event?.id ?? "nouveau"} event={event} communities={communities} today={today} onSaved={onClose} onDeleted={onClose} />
     </AdminSheet>
   );
@@ -210,7 +218,7 @@ export function EventFormSheet({ open, onClose, event, communities, today }: { o
 /** Bouton d'en-tête : demande à l'explorateur d'ouvrir le formulaire de création. */
 export function NewEventButton() {
   return (
-    <AdminGate>
+    <AdminGate scope="manager">
       <button type="button" onClick={() => window.dispatchEvent(new Event(NEW_EVENT_EVENT))} className={buttonClass.primary}>
         <Plus aria-hidden className="size-4" strokeWidth={2} /> Nouvel événement
       </button>
@@ -223,7 +231,7 @@ export function EditEventButton({ event, communities, today }: { event: EventVie
   const [open, setOpen] = useState(false);
   return (
     <>
-      <AdminGate>
+      <AdminGate scope="manager" communityIds={event.communityIds}>
         <button type="button" onClick={() => setOpen(true)} className={buttonClass.secondary}>
           <Pencil aria-hidden className="size-4" strokeWidth={1.6} /> Modifier
         </button>

@@ -5,8 +5,9 @@ import { ExtractButton, IngestionForm } from "@/components/extraction";
 import { EditDocumentButton } from "@/components/forms/document-form";
 import { formatDate } from "@/lib/dates";
 import { computeImpact, REPORT_TYPES, type ImpactRow } from "@/lib/impact";
-import { DOCUMENT_TYPE_LABELS } from "@/lib/labels";
-import { getRepository } from "@/lib/repository";
+import { DOCUMENT_TYPE_LABELS, DOCUMENT_VISIBILITY } from "@/lib/labels";
+import { documentVisibility, isAdmin } from "@/lib/access/policy";
+import { getScopedData } from "@/lib/auth";
 import { formatNumber, neutralCurrency } from "@/lib/text";
 
 export const dynamic = "force-dynamic";
@@ -43,8 +44,12 @@ function Breakdown({ rows, empty }: { rows: ImpactRow[]; empty: string }) {
 
 export default async function ImpactPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
-  const repo = await getRepository();
-  const [events, communities, documents] = await Promise.all([repo.listEvents({ sort: "date-desc" }), repo.listCommunities(), repo.listDocuments()]);
+  // Indicateurs et documents du périmètre du demandeur : un visiteur ne lit que les documents explicitement publics.
+  const data = await getScopedData();
+  const admin = isAdmin(data.actor);
+  const manager = data.actor.role === "COMMUNITY_MANAGER";
+  const account = admin || manager;
+  const [events, communities, documents] = await Promise.all([data.listEvents({ sort: "date-desc" }), data.listCommunities(), data.listDocuments()]);
   const impact = computeImpact(events, communities, documents);
   const eventById = new Map(events.map((e) => [e.id, e]));
   const communityById = new Map(communities.map((c) => [c.id, c]));
@@ -55,7 +60,11 @@ export default async function ImpactPage({ searchParams }: { searchParams: Promi
       <PageIntro
         eyebrow="Impact & comptes rendus"
         title="Impact auprès de la jeunesse"
-        lead="Indicateurs calculés uniquement à partir des fiches enregistrées : participants relevés, événements documentés par un compte rendu, notes d’impact saisies par l’équipe."
+        lead={
+          manager
+            ? "Indicateurs de vos communautés, calculés à partir des fiches enregistrées : participants relevés, événements documentés par un compte rendu, notes d’impact."
+            : "Indicateurs calculés uniquement à partir des fiches enregistrées : participants relevés, événements documentés par un compte rendu, notes d’impact saisies par l’équipe."
+        }
         actions={
           <a href="/impact.csv" className={buttonClass.secondary}>
             Exporter le tableau
@@ -131,7 +140,9 @@ export default async function ImpactPage({ searchParams }: { searchParams: Promi
         <section id="depot" aria-labelledby="depot-titre" className="scroll-mt-28 min-w-0">
           <h2 id="depot-titre" className="pb-2 text-[20px] font-bold leading-[28px] tracking-[-0.01em]">Déposer un compte rendu</h2>
           <p className="mb-5 max-w-[62ch] text-[14.5px] leading-[23px] text-ink-2">
-            Déposez le fichier (PDF, Word ou texte) ou collez son texte : il est analysé, archivé et rattaché à l’événement choisi. Sans événement, une fiche « À valider » peut être créée.
+            {manager
+              ? "Déposez le compte rendu d’un événement de vos communautés (PDF, Word ou texte) : il est analysé, archivé et rattaché à l’événement choisi."
+              : "Déposez le fichier (PDF, Word ou texte) ou collez son texte : il est analysé, archivé et rattaché à l’événement choisi. Sans événement, une fiche « À valider » peut être créée."}
           </p>
           <IngestionForm events={options} autoFocus={params.depot === "1"} />
         </section>
@@ -145,7 +156,10 @@ export default async function ImpactPage({ searchParams }: { searchParams: Promi
                   <li key={d.id} id={d.id} className="scroll-mt-28 border-b border-line py-5">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <p className="mono-label">{formatDate(d.date)}</p>
-                      <Status tone={REPORT_TYPES.includes(d.type) ? "ok" : "neutral"}>{DOCUMENT_TYPE_LABELS[d.type]}</Status>
+                      <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                        {account ? <Status tone={DOCUMENT_VISIBILITY[documentVisibility(d)].tone}>{DOCUMENT_VISIBILITY[documentVisibility(d)].label}</Status> : null}
+                        <Status tone={REPORT_TYPES.includes(d.type) ? "ok" : "neutral"}>{DOCUMENT_TYPE_LABELS[d.type]}</Status>
+                      </span>
                     </div>
                     <h3 className="mt-1.5 text-[17px] font-bold leading-[25px]">{d.title}</h3>
                     {event || community ? (
@@ -159,7 +173,7 @@ export default async function ImpactPage({ searchParams }: { searchParams: Promi
                       <summary className="cursor-pointer text-[13.5px] text-ink-2">Lire le texte</summary>
                       <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded-card bg-surface p-4 font-sans text-[13.5px] leading-[21px] text-ink-2">{neutralCurrency(d.rawText)}</pre>
                     </details>
-                    {d.extractedData ? null : <div className="mt-3"><ExtractButton documentId={d.id} /></div>}
+                    {admin && !d.extractedData ? <div className="mt-3"><ExtractButton documentId={d.id} /></div> : null}
                     <div className="mt-3 flex flex-wrap items-center gap-5">
                       <EditDocumentButton document={d} events={options} />
                       <ConfirmDeleteButton
@@ -174,7 +188,7 @@ export default async function ImpactPage({ searchParams }: { searchParams: Promi
               })}
             </ol>
           ) : (
-            <Empty>Aucun compte rendu n’est archivé pour le moment.</Empty>
+            <Empty>{account ? "Aucun compte rendu n’est archivé pour le moment." : "Aucun document public n’est diffusé pour le moment."}</Empty>
           )}
         </Panel>
       </div>

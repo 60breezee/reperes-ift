@@ -1,16 +1,32 @@
 import { ConventionsBoard } from "@/components/conventions-board";
+import { Restricted } from "@/components/restricted";
 import { Page, PageIntro } from "@/components/ui";
 import { CONVENTION_ALERT_WINDOW_DAYS } from "@/lib/alerts";
+import { audit, authorizePage, getScopedData } from "@/lib/auth";
 import { todayIso } from "@/lib/dates";
-import { getRepository } from "@/lib/repository";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Conventions" };
+export const metadata = { title: "Conventions", robots: { index: false, follow: false } };
 
+/** Conventions : rubrique strictement réservée à ADMIN_IFT ; chaque consultation est consignée. */
 export default async function ConventionsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const target = { action: "convention.list", resourceType: "convention" };
+  const { actor, granted } = await authorizePage("conventions:read", target);
+  if (!granted) {
+    return (
+      <Restricted
+        actor={actor}
+        eyebrow="Conventions"
+        title="Conventions"
+        lead="Le suivi des conventions signées avec les communautés partenaires est confidentiel : il est réservé à l'administration de l'Institut Français du Togo."
+        path="/conventions"
+      />
+    );
+  }
   const params = await searchParams;
-  const repo = await getRepository();
-  const [conventions, communities, alerts] = await Promise.all([repo.listConventions(), repo.listCommunities(), repo.getConventionAlerts()]);
+  const data = await getScopedData(actor);
+  const [conventions, communities, alerts] = await Promise.all([data.listConventions(), data.listCommunities(), data.getConventionAlerts()]);
+  await audit(actor, { ...target, detail: { total: conventions.length, via: "page" } });
   const options = communities.map((c) => ({ id: c.id, name: c.name, slug: c.slug })).sort((a, b) => a.name.localeCompare(b.name, "fr"));
   return (
     <Page>

@@ -3,8 +3,9 @@
 import { Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import { DOCUMENT_TYPE_LABELS } from "@/lib/labels";
-import type { DocumentRecord, DocumentType } from "@/lib/types";
+import { documentVisibility } from "@/lib/access/policy";
+import { DOCUMENT_TYPE_LABELS, DOCUMENT_VISIBILITY } from "@/lib/labels";
+import type { DocumentRecord, DocumentType, DocumentVisibility } from "@/lib/types";
 import { AdminGate, AdminSheet } from "../admin";
 import { buttonClass } from "../ui";
 import { Field, FormError, sendJson } from "./fields";
@@ -15,7 +16,7 @@ export type DocumentEventOption = { id: string; title: string; startDate: string
 export function DocumentForm({ document, events, onSaved }: { document: DocumentRecord; events: DocumentEventOption[]; onSaved: () => void }) {
   const router = useRouter();
   const id = useId();
-  const [v, setV] = useState({ title: document.title, type: document.type, date: document.date, eventId: document.eventId ?? "" });
+  const [v, setV] = useState({ title: document.title, type: document.type, date: document.date, eventId: document.eventId ?? "", visibility: documentVisibility(document) });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,6 +30,7 @@ export function DocumentForm({ document, events, onSaved }: { document: Document
         type: v.type,
         date: v.date,
         eventId: v.eventId,
+        visibility: v.type === "convention" ? "confidentiel" : v.visibility,
       });
       router.refresh();
       onSaved();
@@ -54,6 +56,21 @@ export function DocumentForm({ document, events, onSaved }: { document: Document
           <input id={`${id}-date`} type="date" required value={v.date} onChange={(e) => setV((s) => ({ ...s, date: e.target.value }))} className="field" />
         </Field>
       </div>
+      <Field
+        label="Diffusion"
+        htmlFor={`${id}-diffusion`}
+        hint={v.type === "convention" ? "Une convention reste toujours confidentielle." : `${DOCUMENT_VISIBILITY[v.visibility].label} : ${DOCUMENT_VISIBILITY[v.visibility].hint}.`}
+      >
+        <select
+          id={`${id}-diffusion`}
+          value={v.type === "convention" ? "confidentiel" : v.visibility}
+          disabled={v.type === "convention"}
+          onChange={(e) => setV((s) => ({ ...s, visibility: e.target.value as DocumentVisibility }))}
+          className="field"
+        >
+          {(Object.keys(DOCUMENT_VISIBILITY) as DocumentVisibility[]).map((x) => <option key={x} value={x}>{DOCUMENT_VISIBILITY[x].label}</option>)}
+        </select>
+      </Field>
       <Field label="Événement concerné" htmlFor={`${id}-evt`}>
         <select id={`${id}-evt`} value={v.eventId} onChange={(e) => setV((s) => ({ ...s, eventId: e.target.value }))} className="field">
           <option value="">Aucun (document général)</option>

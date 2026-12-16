@@ -7,10 +7,12 @@ import { SYNC_STATUS } from "@/lib/labels";
 import { describeNotionError } from "@/lib/notion/client";
 import { previewNotionImport, type ImportPreview } from "@/lib/notion/sync";
 import { getActiveNotion, testConnectionCached } from "@/lib/notion/server";
+import { Restricted } from "@/components/restricted";
+import { authorizePage, getScopedData } from "@/lib/auth";
 import { getRepository } from "@/lib/repository";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Notion" };
+export const metadata = { title: "Notion", robots: { index: false, follow: false } };
 
 const FIELD_LABELS: Record<string, string> = {
   title: "Titre",
@@ -124,8 +126,19 @@ function NotionSkeleton() {
 }
 
 export default async function NotionPage() {
-  const repo = await getRepository();
-  const [active, logs] = await Promise.all([getActiveNotion(), repo.listSyncLogs(30)]);
+  const { actor, granted } = await authorizePage("notion:manage", { action: "notion.status", resourceType: "notion" });
+  if (!granted) {
+    return (
+      <Restricted
+        actor={actor}
+        eyebrow="Notion"
+        title="Synchronisation Notion"
+        lead="La connexion à Notion, l'import et l'export des fiches sont réservés à l'administration de l'Institut Français du Togo."
+        path="/notion"
+      />
+    );
+  }
+  const [active, logs] = await Promise.all([getActiveNotion(), (await getScopedData(actor)).listSyncLogs(30)]);
 
   return (
     <Page>

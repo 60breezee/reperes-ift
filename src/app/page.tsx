@@ -7,7 +7,9 @@ import { CONVENTION_ALERT_WINDOW_DAYS } from "@/lib/alerts";
 import { PHOTOS } from "@/lib/brand";
 import { formatDate, todayIso } from "@/lib/dates";
 import { OFFICIAL_SPACES, SPACES } from "@/lib/labels";
-import { getRepository } from "@/lib/repository";
+import { isAdmin } from "@/lib/access/policy";
+import { ROLE_LABELS } from "@/lib/access/roles";
+import { getScopedData } from "@/lib/auth";
 import { formatNumber } from "@/lib/text";
 import { isTechCommunity, techCommunityIds, techFirst } from "@/lib/tech";
 import { toEventViews } from "@/lib/views";
@@ -47,14 +49,21 @@ function Kpi({ label, value, icon: Icon, href, children }: { label: string; valu
 const pill = "whitespace-nowrap rounded-[2px] bg-[#EEF2FA] px-1.5 py-0.5 text-[10.5px] font-semibold text-blue";
 
 export default async function DashboardPage() {
-  const repo = await getRepository();
+  // Chaque rôle voit le tableau de bord de son périmètre : aucun chiffre de convention hors administration.
+  const data = await getScopedData();
+  const admin = isAdmin(data.actor);
   const today = todayIso();
   const [stats, events, communities, documents] = await Promise.all([
-    repo.getStats(today),
-    repo.listEvents({ sort: "date-asc", from: today }),
-    repo.listCommunities(),
-    repo.listDocuments(),
+    data.getStats(today),
+    data.listEvents({ sort: "date-asc", from: today }),
+    data.listCommunities(),
+    data.listDocuments(),
   ]);
+  const conventionsDetail = stats.conventionAlerts
+    ? `${stats.conventionAlerts} échéance${stats.conventionAlerts > 1 ? "s" : ""} sous ${CONVENTION_ALERT_WINDOW_DAYS} j`
+    : stats.conventionsTotal
+      ? "Aucune échéance proche"
+      : "Aucune convention saisie";
   // Rendez-vous tech d'abord (numérique ou communauté tech), puis le reste de la programmation, chacun par date.
   const techIds = techCommunityIds(communities);
   const upcomingEvents = techFirst(events.filter((e) => e.status !== "annule" && e.status !== "a-valider"), techIds);
@@ -72,17 +81,21 @@ export default async function DashboardPage() {
             <div className="relative grid h-full overflow-hidden rounded-[2px] bg-[linear-gradient(135deg,#3D62B0_0%,#3558A2_42%,#243F7A_100%)] text-white shadow-[0_14px_30px_-18px_rgba(36,63,122,.55)] md:grid-cols-[minmax(0,1fr)_292px]">
               <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(255,255,255,.06)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.06)_1px,transparent_1px)] bg-[size:36px_36px] [mask-image:linear-gradient(110deg,#000_0%,transparent_70%)]" />
               <div className="relative flex flex-col p-6 md:py-[30px] md:pl-8 md:pr-2.5">
-                <p className="tabular-nums text-[10.5px] font-medium uppercase leading-[16px] tracking-[0.12em] text-white/80 sm:text-[11px]">Institut Français du Togo · Espace administrateur</p>
+                <p className="tabular-nums text-[10.5px] font-medium uppercase leading-[16px] tracking-[0.12em] text-white/80 sm:text-[11px]">
+                  Institut Français du Togo · {admin ? "Espace administrateur" : data.actor.role === "COMMUNITY_MANAGER" ? `Espace ${ROLE_LABELS.COMMUNITY_MANAGER.toLowerCase()}` : "Portail public"}
+                </p>
                 <h1 className="mt-3.5 text-balance text-[30px] font-bold leading-[36px] tracking-[-0.03em] md:text-[38px] md:leading-[44px]">Portail des communautés</h1>
-                <p className="mt-2.5 max-w-[380px] text-[15px] leading-[23px] text-white/85">Communautés tech de Lomé, événements, conventions et impact jeunesse.</p>
+                <p className="mt-2.5 max-w-[380px] text-[15px] leading-[23px] text-white/85">
+                  {admin ? "Communautés tech de Lomé, événements, conventions et impact jeunesse." : "Communautés tech de Lomé, événements et impact jeunesse."}
+                </p>
                 <p className="mt-3 text-[12px] leading-[16px] text-white/75 tabular-nums">Situation au {formatDate(today)}</p>
                 <div className="mt-6 flex flex-wrap gap-2.5 md:mt-auto">
-                  <AdminGate>
+                  <AdminGate scope="manager">
                   <Link href="/evenements?nouveau=1" className="inline-flex h-10 items-center gap-[7px] whitespace-nowrap rounded-[2px] bg-white px-4 text-[13.5px] font-semibold text-[#243F7A] transition-transform duration-150 hover:-translate-y-px active:scale-[0.98]">
                     <Plus aria-hidden className="size-4" strokeWidth={1.9} /> Nouvel événement
                   </Link>
                   </AdminGate>
-                  <AdminGate>
+                  <AdminGate scope="manager">
                   <Link href="/impact?depot=1" className="inline-flex h-10 items-center gap-[7px] whitespace-nowrap rounded-[2px] border border-white/30 bg-white/10 px-4 text-[13.5px] font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-white/20 active:scale-[0.98]">
                     <FileUp aria-hidden className="size-4" strokeWidth={1.75} /> Déposer un compte rendu
                   </Link>
@@ -103,15 +116,15 @@ export default async function DashboardPage() {
               {techUpcoming ? <span className={pill}>{techUpcoming} tech à venir</span> : null}
               {stats.eventsToValidate ? <span className={pill}>{stats.eventsToValidate} à valider</span> : null}
             </Kpi>
-            <Kpi label="Conventions suivies" value={formatNumber(stats.conventionsTotal)} icon={FileCheck} href="/conventions">
-              {stats.conventionAlerts ? (
-                <span className="font-semibold text-warn">{stats.conventionAlerts} échéance{stats.conventionAlerts > 1 ? "s" : ""} sous {CONVENTION_ALERT_WINDOW_DAYS} j</span>
-              ) : stats.conventionsTotal ? (
-                "Aucune échéance proche"
-              ) : (
-                "Aucune convention saisie"
-              )}
-            </Kpi>
+            {stats.conventionsTotal !== undefined ? (
+              <Kpi label="Conventions suivies" value={formatNumber(stats.conventionsTotal)} icon={FileCheck} href="/conventions">
+                {stats.conventionAlerts ? <span className="font-semibold text-warn">{conventionsDetail}</span> : conventionsDetail}
+              </Kpi>
+            ) : (
+              <Kpi label="Événements passés" value={formatNumber(stats.eventsPast)} icon={FileCheck} href="/evenements?programme=tout">
+                {`sur ${stats.eventsTotal} ${plural(stats.eventsTotal, "fiche", "fiches")}`}
+              </Kpi>
+            )}
             <Kpi label="Participants relevés" value={formatNumber(stats.attendeesTotal)} icon={UserCheck} href="/impact">
               {stats.eventsWithAttendance ? `sur ${stats.eventsWithAttendance} ${plural(stats.eventsWithAttendance, "événement", "événements")}` : "Aucun relevé saisi"}
             </Kpi>
@@ -140,18 +153,24 @@ export default async function DashboardPage() {
             <div className={`${card} flex h-full flex-col`}>
               <div className="px-5 pb-3 pt-[18px]"><h2 className="text-[16px] font-bold tracking-[-0.01em]">Suivi &amp; impact jeunesse</h2></div>
               <div className="flex flex-1 flex-col gap-[18px] px-5 pt-1.5">
-                <div>
-                  <div className="flex items-baseline justify-between gap-3 text-[13px]">
-                    <span className="font-medium text-[#475569]">Documentation</span>
-                    <b className="text-[12px] font-semibold tabular-nums">{stats.eventsDocumented} / {stats.eventsTotal} événements · {stats.documentedRate} %</b>
+                {stats.documentedRate !== undefined && stats.eventsDocumented !== undefined ? (
+                  <div>
+                    <div className="flex items-baseline justify-between gap-3 text-[13px]">
+                      <span className="font-medium text-[#475569]">Documentation</span>
+                      <b className="text-[12px] font-semibold tabular-nums">{stats.eventsDocumented} / {stats.eventsTotal} événements · {stats.documentedRate} %</b>
+                    </div>
+                    <ProgressBar percent={stats.documentedRate} label="Part des événements documentés par un compte rendu" />
                   </div>
-                  <ProgressBar percent={stats.documentedRate} label="Part des événements documentés par un compte rendu" />
-                </div>
+                ) : null}
                 <ul className="flex flex-1 flex-col justify-between border-t border-[#F1F4F8] pt-1">
                   {[
-                    { icon: FileText, label: "Comptes rendus archivés", detail: `${stats.eventsDocumented} ${plural(stats.eventsDocumented, "événement documenté", "événements documentés")} sur ${stats.eventsTotal}`, value: stats.reportsTotal, href: "/impact" },
+                    ...(stats.reportsTotal !== undefined && stats.eventsDocumented !== undefined
+                      ? [{ icon: FileText, label: "Comptes rendus archivés", detail: `${stats.eventsDocumented} ${plural(stats.eventsDocumented, "événement documenté", "événements documentés")} sur ${stats.eventsTotal}`, value: stats.reportsTotal, href: "/impact" }]
+                      : [{ icon: CalendarDays, label: "Événements passés", detail: `${stats.eventsUpcoming} à venir`, value: stats.eventsPast, href: "/evenements?programme=tout" }]),
                     { icon: UserCheck, label: "Participants cumulés", detail: stats.eventsWithAttendance ? `sur ${stats.eventsWithAttendance} ${plural(stats.eventsWithAttendance, "événement relevé", "événements relevés")}` : "Aucun relevé saisi", value: stats.attendeesTotal, href: "/impact" },
-                    { icon: FileCheck, label: "Conventions suivies", detail: stats.conventionAlerts ? `${stats.conventionAlerts} échéance${stats.conventionAlerts > 1 ? "s" : ""} sous ${CONVENTION_ALERT_WINDOW_DAYS} j` : stats.conventionsTotal ? "Aucune échéance proche" : "Aucune convention saisie", value: stats.conventionsTotal, href: "/conventions" },
+                    ...(stats.conventionsTotal !== undefined
+                      ? [{ icon: FileCheck, label: "Conventions suivies", detail: conventionsDetail, value: stats.conventionsTotal, href: "/conventions" }]
+                      : [{ icon: Users, label: "Organisations partenaires", detail: `${techCommunities} ${plural(techCommunities, "communauté tech", "communautés tech")}`, value: stats.communitiesTotal, href: "/communautes" }]),
                   ].map((r) => (
                     <li key={r.label} className="border-t border-[#F1F4F8] first:border-t-0">
                       <Link href={r.href} className="flex items-center gap-3 py-2.5">
@@ -172,9 +191,11 @@ export default async function DashboardPage() {
                   <FileCheck aria-hidden className="size-3.5" strokeWidth={1.75} /> Enregistrer une convention
                 </Link>
                 </AdminGate>
+                <AdminGate reason="La synchronisation Notion est réservée à l'administration de l'IFT.">
                 <Link href="/notion" className="inline-flex h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[2px] border border-[#DCE2EC] bg-white px-2 text-[12.5px] font-semibold text-ink transition-[border-color,color,transform] hover:border-blue hover:text-blue active:scale-[0.98]">
                   <RefreshCw aria-hidden className="size-3.5" strokeWidth={1.75} /> Synchroniser Notion
                 </Link>
+                </AdminGate>
               </div>
             </div>
           </Reveal>

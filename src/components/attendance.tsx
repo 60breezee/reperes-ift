@@ -17,11 +17,13 @@ export function AttendanceImport({ eventId, hasList }: { eventId: string; hasLis
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
+  const [consent, setConsent] = useState(false);
 
   async function onFile(file: File) {
     setError(null);
     setDone(null);
     setParsed(null);
+    setConsent(false);
     if (file.size > 2 * 1024 * 1024) return setError("Fichier trop volumineux : 2 Mo au maximum.");
     try {
       setParsed({ ...parseAttendanceCsv(await file.text()), fileName: file.name });
@@ -37,7 +39,11 @@ export function AttendanceImport({ eventId, hasList }: { eventId: string; hasLis
     setBusy(true);
     setError(null);
     try {
-      await sendJson(`/api/events/${encodeURIComponent(eventId)}`, "PATCH", { participants: parsed.participants, actualAttendees: parsed.participants.length });
+      await sendJson(`/api/events/${encodeURIComponent(eventId)}`, "PATCH", {
+        participants: parsed.participants,
+        actualAttendees: parsed.participants.length,
+        participantsConsent: consent,
+      });
       setDone(`${parsed.participants.length} participants enregistrés. Le nombre de participants de la fiche est mis à jour.`);
       setParsed(null);
       router.refresh();
@@ -72,8 +78,15 @@ export function AttendanceImport({ eventId, hasList }: { eventId: string; hasLis
               ))}
               {parsed.participants.length > 5 ? <li>… et {parsed.participants.length - 5} autres</li> : null}
             </ul>
+            <label className="flex items-start gap-2.5 text-[13px] leading-[19px] text-ink-2">
+              <input className="mt-0.5 accent-[var(--blue)]" type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+              <span>
+                J&apos;atteste que ces personnes ont été informées et ont consenti à l&apos;enregistrement de leur nom sur cette feuille de présence.
+                La liste nominative reste réservée à l&apos;administration de l&apos;IFT ; seul l&apos;effectif est diffusé.
+              </span>
+            </label>
             <div className="flex flex-wrap gap-3">
-              <button type="button" onClick={save} disabled={busy} className={buttonClass.primary}>
+              <button type="button" onClick={save} disabled={busy || !consent} className={buttonClass.primary}>
                 {busy ? <LoaderCircle aria-hidden className="spin size-4" strokeWidth={1.8} /> : null}
                 {busy ? "Enregistrement…" : `Enregistrer les ${parsed.participants.length} participants`}
               </button>

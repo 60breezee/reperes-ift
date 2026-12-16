@@ -8,25 +8,27 @@ import { Plus } from "lucide-react";
 import { BRAND } from "@/lib/brand";
 import { EASE_OUT } from "@/lib/motion";
 import { NEW_EVENT_EVENT } from "./forms/event-form";
-import { AdminGate, AdminStatus } from "./admin";
+import { AdminGate, AdminStatus, useAdmin } from "./admin";
 import { MemorySearch } from "./memory-search";
 
-const NAV = [
+/** Rubriques : celles marquées « admin » ne sont proposées qu'à l'administration (le serveur les protège de toute façon). */
+const NAV: { href: string; label: string; admin?: boolean }[] = [
   { href: "/", label: "Tableau de bord" },
   { href: "/evenements", label: "Événements" },
   { href: "/communautes", label: "Communautés" },
-  { href: "/conventions", label: "Conventions" },
+  { href: "/conventions", label: "Conventions", admin: true },
   { href: "/impact", label: "Impact & comptes rendus" },
-  { href: "/notion", label: "Notion" },
+  { href: "/notion", label: "Notion", admin: true },
 ];
 
 function isActive(pathname: string, href: string) {
   if (href === "/impact" && pathname.startsWith("/documents")) return true;
-  return href === "/" ? pathname === "/" : pathname.startsWith(href);
+  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
 function NavLinks({ pathname, id, compact }: { pathname: string; id: string; compact?: boolean }) {
-  return NAV.map((item) => {
+  const { admin } = useAdmin();
+  return NAV.filter((item) => admin || !item.admin).map((item) => {
     const active = isActive(pathname, item.href);
     return (
       <Link
@@ -48,7 +50,7 @@ function NavLinks({ pathname, id, compact }: { pathname: string; id: string; com
 function NewEventCta() {
   const pathname = usePathname();
   return (
-    <AdminGate>
+    <AdminGate scope="manager">
     <Link
       href="/evenements?nouveau=1"
       aria-label="Nouvel événement"
@@ -64,6 +66,19 @@ function NewEventCta() {
       <span className="hidden sm:inline">Nouvel événement</span>
     </Link>
     </AdminGate>
+  );
+}
+
+/** Rappel affiché tant que le compte n'a pas accepté les conditions ou remplacé son mot de passe provisoire. */
+function PendingBanner() {
+  const { session } = useAdmin();
+  const pathname = usePathname();
+  if (!session.pending || pathname === "/compte") return null;
+  return (
+    <p role="status" className="border-t border-[#E2E8F0] bg-[#EEF2FA] px-5 py-2 text-center text-[13px] leading-[19px] text-ink md:px-10">
+      {session.pending === "consent" ? "Votre compte attend votre accord sur les conditions d'utilisation." : "Votre mot de passe provisoire doit être remplacé."}{" "}
+      <Link href="/compte" className="font-semibold text-blue underline underline-offset-2">Activer mon compte</Link>
+    </p>
   );
 }
 
@@ -91,6 +106,7 @@ export function SiteHeader() {
         {/* Indice de défilement : les rubriques continuent à droite. */}
         <span aria-hidden className="pointer-events-none absolute inset-y-px right-0 w-12 bg-gradient-to-l from-white to-transparent" />
       </div>
+      <PendingBanner />
     </header>
   );
 }

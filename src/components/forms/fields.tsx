@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { apiFetch } from "@/lib/client-api";
 import { notifyLoginRequired } from "../admin";
 
 /** Champ de formulaire : libellé en petites capitales, aide facultative. */
@@ -18,7 +19,7 @@ export function FormError({ message }: { message: string | null }) {
 
 /** Envoie un JSON et renvoie la réponse, ou lève l'erreur rédigée par l'API. */
 export async function sendJson<T>(url: string, method: "POST" | "PATCH" | "DELETE", body?: unknown, signal?: AbortSignal): Promise<T> {
-  const res = await fetch(url, { method, signal, headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const res = await apiFetch(url, { method, signal, headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
   if (res.status === 401) notifyLoginRequired();
   if (!res.ok) throw new Error((data as { error?: string }).error ?? "Enregistrement impossible. Réessayez.");

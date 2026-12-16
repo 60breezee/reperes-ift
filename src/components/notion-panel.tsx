@@ -5,6 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { RefreshCw } from "lucide-react";
 import { formatDateRange } from "@/lib/dates";
+import { apiFetch } from "@/lib/client-api";
 import type { Tone } from "@/lib/labels";
 import type { ImportPreview, ImportState } from "@/lib/notion/sync";
 import { plural, summarizeImport } from "@/lib/notion/summary";
@@ -20,7 +21,7 @@ export function NotionConnectForm({ connected, source }: { connected: boolean; s
     setBusy(true);
     setMessage(null);
     try {
-      const res = await fetch("/api/notion/connect", {
+      const res = await apiFetch("/api/notion/connect", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -43,7 +44,7 @@ export function NotionConnectForm({ connected, source }: { connected: boolean; s
 
   async function disconnect() {
     setBusy(true);
-    const res = await fetch("/api/notion/connect", { method: "DELETE" });
+    const res = await apiFetch("/api/notion/connect", { method: "DELETE" });
     if (res.status === 401) notifyLoginRequired();
     setBusy(false);
     router.refresh();
@@ -114,7 +115,7 @@ export function NotionImportPanel({ preview }: { preview: ImportPreview }) {
     setBusy(true);
     setMessage(null);
     try {
-      const res = await fetch("/api/notion/import", { method: "POST" });
+      const res = await apiFetch("/api/notion/import", { method: "POST" });
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) notifyLoginRequired();
       if (!res.ok) throw new Error(data.error ?? "Action réservée à l'administrateur.");

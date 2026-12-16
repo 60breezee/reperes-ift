@@ -7,8 +7,8 @@ export function ConnexionForm({ target }: { target: string }) {
   const router = useRouter();
   return (
     <AdminLoginForm
-      onSuccess={() => {
-        router.replace(target);
+      onSuccess={(session) => {
+        router.replace(session.pending ? "/compte" : target);
         router.refresh();
       }}
     />

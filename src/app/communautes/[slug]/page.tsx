@@ -6,7 +6,9 @@ import { EditCommunityButton } from "@/components/forms/community-form";
 import { Empty, Eyebrow, Meta, Page, Panel, Status } from "@/components/ui";
 import { formatDate } from "@/lib/dates";
 import { CONVENTION_STATUS, DOCUMENT_TYPE_LABELS, PARTNERSHIP_STATUS } from "@/lib/labels";
-import { getRepository } from "@/lib/repository";
+import { Restricted } from "@/components/restricted";
+import { audit, getScopedData, recordPageDenial } from "@/lib/auth";
+import { PUBLIC_ACTOR } from "@/lib/access/roles";
 import { formatNumber } from "@/lib/text";
 import { toEventViews } from "@/lib/views";
 
@@ -14,23 +16,41 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const community = await (await getRepository()).getCommunity(decodeURIComponent(slug));
-  return community ? { title: community.name, description: community.description || undefined } : { title: "Communauté introuvable" };
+  // Les métadonnées n'exposent que la fiche publique, quel que soit le compte connecté.
+  const found = await (await getScopedData(PUBLIC_ACTOR)).findCommunity(decodeURIComponent(slug));
+  return found.status === "ok" ? { title: found.value.name, description: found.value.description || undefined } : { title: "Communauté introuvable" };
 }
 
 export default async function CommunityPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const repo = await getRepository();
-  const community = await repo.getCommunity(decodeURIComponent(slug));
-  if (!community) notFound();
+  const data = await getScopedData();
+  const found = await data.findCommunity(decodeURIComponent(slug));
+  if (found.status === "not_found") notFound();
+  if (found.status === "forbidden") {
+    // Un responsable ne consulte que les communautés qui lui sont attribuées.
+    await recordPageDenial(data.actor, { action: "community.read", resourceType: "community", resourceId: decodeURIComponent(slug) });
+    return (
+      <Restricted
+        actor={data.actor}
+        eyebrow="Communautés"
+        title="Communauté hors de votre périmètre"
+        lead="Votre compte donne accès aux seules communautés dont vous êtes responsable."
+        path={`/communautes/${slug}`}
+        exit={{ href: "/communautes", label: "Vos communautés" }}
+      />
+    );
+  }
+  const community = found.value;
+  const admin = found.access === "full";
   const [allEvents, documents, allDocuments, communities, conventions, alerts] = await Promise.all([
-    repo.listEvents({ communityId: community.id, sort: "date-desc" }),
-    repo.listDocuments({ communityId: community.id }),
-    repo.listDocuments(),
-    repo.listCommunities(),
-    repo.listConventions({ communityId: community.id }),
-    repo.getConventionAlerts(),
+    data.listEvents({ communityId: community.id, sort: "date-desc" }),
+    data.listDocuments({ communityId: community.id }),
+    data.listDocuments(),
+    data.listCommunities(),
+    data.listConventions({ communityId: community.id }),
+    data.getConventionAlerts(),
   ]);
+  if (admin) await audit(data.actor, { action: "convention.list", resourceType: "convention", detail: { communityId: community.id, total: conventions.length, via: "page" } });
   const events = allEvents.filter((e) => e.status !== "a-valider");
   const measured = events.filter((e) => typeof e.actualAttendees === "number");
   const attendees = measured.reduce((s, e) => s + (e.actualAttendees ?? 0), 0);
@@ -72,7 +92,7 @@ export default async function CommunityPage({ params }: { params: Promise<{ slug
       <div className="grid grid-cols-2 border-t border-line md:grid-cols-4">
         <Meta label="Événements">{events.length}</Meta>
         <Meta label="Participants relevés">{measured.length ? `${formatNumber(attendees)} sur ${measured.length} événement${measured.length > 1 ? "s" : ""}` : "Aucun relevé saisi"}</Meta>
-        <Meta label="Conventions">{conventions.length || "Aucune enregistrée"}</Meta>
+        {admin ? <Meta label="Conventions">{conventions.length || "Aucune enregistrée"}</Meta> : null}
         {community.contactName ? <Meta label="Référent">{community.contactName}{community.contactRole ? `, ${community.contactRole}` : ""}</Meta> : null}
       </div>
 
@@ -95,6 +115,7 @@ export default async function CommunityPage({ params }: { params: Promise<{ slug
           )}
         </Panel>
         <div className="flex min-w-0 flex-col gap-12">
+          {admin ? (
           <Panel title="Conventions" action={<Link href="/conventions?nouvelle=1" className="text-[13.5px] font-semibold text-blue hover:text-blue-hover">Enregistrer</Link>}>
             {conventions.length ? (
               <ul className="border-t border-line">
@@ -112,6 +133,7 @@ export default async function CommunityPage({ params }: { params: Promise<{ slug
               <Empty>Aucune convention n&apos;est enregistrée avec cette communauté.</Empty>
             )}
           </Panel>
+          ) : null}
           {documents.length ? (
             <Panel title="Comptes rendus et documents">
               <ul className="border-t border-line">

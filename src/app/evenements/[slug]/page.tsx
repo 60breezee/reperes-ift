@@ -6,7 +6,9 @@ import { AttendanceImport } from "@/components/attendance";
 import { AddToCalendarLink } from "@/components/calendar-links";
 import { ConfirmDeleteButton } from "@/components/confirm-delete";
 import { eventImage } from "@/lib/brand";
-import { isAdmin } from "@/lib/auth";
+import { Restricted } from "@/components/restricted";
+import { PUBLIC_ACTOR } from "@/lib/access/roles";
+import { getScopedData, recordPageDenial } from "@/lib/auth";
 import { attendanceBreakdown } from "@/lib/participants";
 import { ExportNotionButton } from "@/components/export-notion-button";
 import { EditEventButton } from "@/components/forms/event-form";
@@ -15,7 +17,6 @@ import { ReportView } from "@/components/report-view";
 import { Eyebrow, Meta, Page, Panel, Status } from "@/components/ui";
 import { formatDateRange, todayIso } from "@/lib/dates";
 import { DOCUMENT_TYPE_LABELS } from "@/lib/labels";
-import { getRepository } from "@/lib/repository";
 import { formatNumber } from "@/lib/text";
 import { toEventView } from "@/lib/views";
 
@@ -23,8 +24,10 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const event = await (await getRepository()).getEvent(decodeURIComponent(slug));
-  if (!event) return { title: "Événement introuvable" };
+  // Les métadonnées (titre, aperçu de partage) n'exposent que la fiche publique.
+  const found = await (await getScopedData(PUBLIC_ACTOR)).findEvent(decodeURIComponent(slug));
+  if (found.status !== "ok") return { title: "Événement introuvable" };
+  const event = found.value;
   const image = eventImage(event.slug, event.category, event.space);
   const description = event.summary || undefined;
   return {
@@ -37,14 +40,32 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function EventPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const repo = await getRepository();
-  const event = await repo.getEvent(decodeURIComponent(slug));
-  if (!event) notFound();
-  const [communities, documents] = await Promise.all([repo.listCommunities(), repo.listDocuments()]);
+  const data = await getScopedData();
+  const found = await data.findEvent(decodeURIComponent(slug));
+  if (found.status === "not_found") notFound();
+  if (found.status === "forbidden") {
+    await recordPageDenial(data.actor, { action: "event.read", resourceType: "event", resourceId: decodeURIComponent(slug) });
+    return (
+      <Restricted
+        actor={data.actor}
+        eyebrow="Événements"
+        title="Événement hors de votre périmètre"
+        lead="Votre compte donne accès aux seuls événements rattachés aux communautés dont vous êtes responsable."
+        path={`/evenements/${slug}`}
+        exit={{ href: "/evenements", label: "Vos événements" }}
+      />
+    );
+  }
+  const event = found.value;
+  const admin = found.access === "full";
+  // Fiche de travail (bilan, notes, dépôt) : administration et responsable de la communauté.
+  const internal = found.access !== "public";
+  const [communities, documents] = await Promise.all([data.listCommunities(), data.listDocuments()]);
   const v = toEventView(event, communities, documents);
   const partners = communities.filter((c) => event.communityIds.includes(c.id));
-  const admin = await isAdmin();
-  const list = event.participants ?? [];
+  // La liste nominative n'est transmise qu'à l'administration ; les autres rôles ne reçoivent que l'effectif.
+  const list = admin ? (event.participants ?? []) : [];
+  const listCount = admin ? list.length : (event.participantsCount ?? 0);
   const breakdown = attendanceBreakdown(list);
   const participants =
     v.actual !== null ? (v.expected !== null ? `${formatNumber(v.actual)} sur ${formatNumber(v.expected)}` : formatNumber(v.actual)) : v.expected !== null ? `${formatNumber(v.expected)} attendus` : null;
@@ -64,7 +85,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
           {event.summary ? <p className="mt-5 max-w-[620px] text-[16px] leading-[26px] text-ink-2">{event.summary}</p> : null}
           {event.status === "a-valider" ? (
             <p className="mt-6 border-l-2 border-warn pl-4 text-[14px] leading-[22px] text-warn">
-              Fiche à valider : créée depuis un document déposé, elle attend la relecture de l&apos;équipe.
+              Fiche à valider : elle attend la relecture de l&apos;équipe de l&apos;IFT avant publication.
             </p>
           ) : null}
           <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -100,12 +121,12 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
             </Panel>
           ) : null}
           <Panel title="Participants">
-            {list.length ? (
+            {listCount ? (
               <div className="flex flex-col gap-4">
                 <p className="text-[15px] leading-[25px] text-ink-2">
-                  Feuille de présence : <strong className="text-ink">{formatNumber(list.length)} participants</strong>.
+                  Feuille de présence : <strong className="text-ink">{formatNumber(listCount)} participants</strong>.
                 </p>
-                <ul className="max-w-[520px] border-t border-line">
+                <ul className="max-w-[520px] border-t border-line empty:hidden">
                   {breakdown.slice(0, 12).map((b) => (
                     <li key={b.label} className="flex items-baseline justify-between gap-4 border-b border-line py-2 text-[14px]">
                       <span className="min-w-0 truncate">{b.label}</span>
@@ -130,11 +151,13 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
               </p>
             )}
             <div className="mt-6">
-              <AttendanceImport eventId={event.id} hasList={list.length > 0} />
+              <AttendanceImport eventId={event.id} hasList={listCount > 0} />
             </div>
           </Panel>
           <Panel title="Bilan">
-            {event.report ? (
+            {!internal ? (
+              <p className="max-w-[68ch] text-[15px] leading-[25px] text-ink-2">Le bilan d&apos;un événement est un document de travail : il est consultable par l&apos;administration de l&apos;IFT et par les responsables des communautés concernées.</p>
+            ) : event.report ? (
               <ReportView report={event.report} />
             ) : (
               <p className="max-w-[68ch] text-[15px] leading-[25px] text-ink-2">Aucun bilan n&apos;a encore été rédigé pour cet événement. Il est établi à partir de la fiche, des participants et des documents liés.</p>

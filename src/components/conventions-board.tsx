@@ -7,6 +7,7 @@ import { FileUp, LoaderCircle, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useMemo, useRef, useState } from "react";
 import { getExpiringConventions } from "@/lib/alerts";
+import { apiFetch } from "@/lib/client-api";
 import { formatDate } from "@/lib/dates";
 import { CONVENTION_STATUS, CONVENTION_STATUSES } from "@/lib/labels";
 import { EASE_OUT } from "@/lib/motion";
@@ -26,6 +27,8 @@ function ConventionForm({ communities, onSaved }: { communities: CommunityRef[];
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [external, setExternal] = useState({ authorized: false, justification: "" });
+  const externalReady = external.authorized && external.justification.trim().length >= 10;
   const set = <K extends keyof typeof v>(k: K, value: (typeof v)[K]) => setV((s) => ({ ...s, [k]: value }));
 
   async function readConvention(file: File) {
@@ -39,11 +42,14 @@ function ConventionForm({ communities, onSaved }: { communities: CommunityRef[];
     try {
       const form = new FormData();
       form.append("fichier", file);
-      const extracted = await fetch("/api/documents/extract-text", { method: "POST", body: form });
+      const extracted = await apiFetch("/api/documents/extract-text", { method: "POST", body: form });
       const fileData = (await extracted.json().catch(() => ({}))) as { text?: string; error?: string };
       if (extracted.status === 401) notifyLoginRequired();
       if (!extracted.ok || !fileData.text) throw new Error(fileData.error ?? "Lecture du fichier impossible.");
-      const proposed = await sendJson<{ fields: ConventionDraft; filled: boolean; warning?: string }>("/api/conventions/propose", "POST", { text: fileData.text });
+      const proposed = await sendJson<{ fields: ConventionDraft; filled: boolean; warning?: string }>("/api/conventions/propose", "POST", {
+        text: fileData.text,
+        ...(externalReady ? { externalAi: { authorized: true, justification: external.justification.trim() } } : {}),
+      });
       if (proposed.warning || !proposed.filled) {
         setNotice(proposed.warning ?? "Aucun champ reconnu dans ce document. Renseignez la fiche à la main.");
         return;
@@ -111,6 +117,29 @@ function ConventionForm({ communities, onSaved }: { communities: CommunityRef[];
           <span className="text-[12.5px] text-stone">PDF ou Word · 4 Mo au maximum</span>
         </div>
         <p className="text-[12.5px] leading-[18px] text-stone">Les champs reconnus sont proposés pour relecture. La fiche n’est enregistrée qu’après confirmation.</p>
+        <label className="flex items-start gap-2.5 text-[13px] leading-[19px] text-ink-2">
+          <input
+            className="mt-0.5 accent-[var(--blue)]"
+            type="checkbox"
+            checked={external.authorized}
+            onChange={(e) => setExternal((s) => ({ ...s, authorized: e.target.checked }))}
+          />
+          <span>J’autorise l’envoi du texte de cette convention au modèle de langage externe pour préremplir la fiche. Sans cette autorisation, le document ne quitte pas le portail et la fiche se renseigne à la main.</span>
+        </label>
+        {external.authorized ? (
+          <label className="flex min-w-0 flex-col gap-1.5">
+            <span className="mono-label">Justification de l’envoi</span>
+            <input
+              name="justification"
+              maxLength={300}
+              value={external.justification}
+              onChange={(e) => setExternal((s) => ({ ...s, justification: e.target.value }))}
+              className="field"
+              placeholder="Ex. Saisie d’une convention de 30 pages, accord de la direction"
+            />
+            <span className="text-[12.5px] leading-[18px] text-stone">10 caractères au moins. L’autorisation et sa justification sont consignées au journal d’audit.</span>
+          </label>
+        ) : null}
         {notice ? <p role="status" className="border-l-2 border-blue pl-3 text-[13px] leading-[19px] text-ink-2">{notice}</p> : null}
       </div>
       <Field label="Communauté partenaire" htmlFor={`${id}-com`}>

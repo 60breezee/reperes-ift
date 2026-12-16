@@ -6,7 +6,7 @@ import Link from "next/link";
 import { AdminProvider } from "@/components/admin";
 import { MotionProvider } from "@/components/motion-provider";
 import { SiteHeader } from "@/components/site-header";
-import { isAdmin } from "@/lib/auth";
+import { getSessionInfo } from "@/lib/auth";
 import { BRAND, CONTACT, PHOTOS } from "@/lib/brand";
 import { originFromHeaders } from "@/lib/site";
 import "./globals.css";
@@ -44,14 +44,15 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const admin = await isAdmin();
+  const session = await getSessionInfo();
+  const admin = session.user?.role === "ADMIN_IFT" && !session.pending;
   return (
     <html lang="fr" className={jakarta.variable}>
       <body className="min-h-dvh overflow-x-clip bg-paper text-ink">
         <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-card focus:bg-paper-2 focus:px-3 focus:py-2">
           Aller au contenu
         </a>
-        <AdminProvider initialAdmin={admin}>
+        <AdminProvider session={session}>
           <MotionProvider>
             <SiteHeader />
             <main id="contenu">{children}</main>
@@ -69,7 +70,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <span>
                 <a href={CONTACT.phoneHref} className="hover:text-blue">{CONTACT.phone}</a> · <a href={`mailto:${CONTACT.email}`} className="hover:text-blue">{CONTACT.email}</a>
               </span>
-              <span className="mt-1.5 text-[12.5px] text-stone">{BRAND.photoCredit} · Open source</span>
+              {admin ? (
+                <nav aria-label="Administration du portail" className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-semibold md:justify-end">
+                  <Link href="/comptes" className="text-blue hover:text-blue-hover">Comptes et rôles</Link>
+                  <Link href="/journal" className="text-blue hover:text-blue-hover">Journal d&apos;audit</Link>
+                </nav>
+              ) : null}
+              <span className="mt-1.5 text-[12.5px] text-stone">
+                {BRAND.photoCredit} · Open source · <Link href="/confidentialite" className="underline underline-offset-2 hover:text-blue">Confidentialité et données personnelles</Link>
+              </span>
             </address>
           </div>
         </footer>
