@@ -1,6 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { AccessError } from "./access/service";
 
 export function ok<T>(data: T, init?: ResponseInit) {
   return NextResponse.json(data, init);
@@ -12,20 +13,28 @@ export function fail(status: number, message: string, details?: unknown) {
 
 export const notFound = (what = "Élément") => fail(404, `${what} introuvable.`);
 
-/** Lit et valide un corps JSON. Renvoie soit les données, soit une réponse 400 prête à retourner. */
-export async function readBody<S extends z.ZodType>(
-  request: Request,
-  schema: S,
-): Promise<{ data: z.infer<S>; error?: never } | { data?: never; error: NextResponse }> {
-  let json: unknown;
+type Parsed<S extends z.ZodType> = { data: z.infer<S>; error?: never } | { data?: never; error: NextResponse };
+
+/** Lit un corps JSON sans le valider. */
+export async function readJson(request: Request): Promise<{ json: unknown; error?: never } | { json?: never; error: NextResponse }> {
   try {
-    json = await request.json();
+    return { json: await request.json() };
   } catch {
     return { error: fail(400, "Corps de requête JSON invalide.") };
   }
+}
+
+export function parseBody<S extends z.ZodType>(json: unknown, schema: S): Parsed<S> {
   const parsed = schema.safeParse(json);
   if (!parsed.success) return { error: fail(400, firstIssue(parsed.error), z.flattenError(parsed.error)) };
   return { data: parsed.data };
+}
+
+/** Lit et valide un corps JSON. Renvoie soit les données, soit une réponse 400 prête à retourner. */
+export async function readBody<S extends z.ZodType>(request: Request, schema: S): Promise<Parsed<S>> {
+  const raw = await readJson(request);
+  if (raw.error) return { error: raw.error };
+  return parseBody(raw.json, schema);
 }
 
 export function readQuery<S extends z.ZodType>(
@@ -66,7 +75,13 @@ const FIELD_LABELS: Record<string, string> = {
   date: "Date",
   eventId: "Événement",
   question: "Question",
-  code: "Code d'accès",
+  email: "Adresse e-mail",
+  password: "Mot de passe",
+  current: "Mot de passe actuel",
+  next: "Nouveau mot de passe",
+  role: "Rôle",
+  justification: "Justification",
+  visibility: "Diffusion",
 };
 
 /** Message d'erreur lisible : remplace les formulations génériques de validation. */
@@ -93,6 +108,10 @@ export function firstIssue(error: z.ZodError): string {
 export function handleError(error: unknown) {
   if (error instanceof z.ZodError) return fail(400, firstIssue(error));
   if (error instanceof Error && error.message === "NOT_FOUND") return notFound();
+  if (error instanceof AccessError) {
+    const status = error.code === "NOT_FOUND" ? 404 : error.code === "EMAIL_TAKEN" || error.code === "LAST_ADMIN" || error.code === "SELF" ? 409 : 400;
+    return NextResponse.json({ error: error.message, code: error.code }, { status });
+  }
   if (error instanceof Error && /date de fin|heure de fin|déjà utilisé|échéance doit|introuvable\./.test(error.message)) return fail(400, error.message);
   console.error(error);
   return fail(500, "Erreur interne. Réessayez dans un instant.");

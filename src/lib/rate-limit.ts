@@ -2,15 +2,15 @@ import "server-only";
 import { NextResponse } from "next/server";
 
 /**
- * Limite de débit des routes de génération (fenêtre fixe d'une minute par adresse IP).
+ * Limite de débit des routes de génération et de la connexion (fenêtre fixe d'une minute par adresse IP).
  * En production, le compteur est partagé par toutes les instances via Postgres ;
  * en local, un compteur en mémoire suffit.
  */
 const memory = new Map<string, { window: number; count: number }>();
 
-export const AI_LIMITS = { ask: 20, bilan: 6, extract: 8 } as const;
+export const AI_LIMITS = { ask: 20, bilan: 6, extract: 8, login: 10 } as const;
 
-function clientIp(request: Request) {
+export function clientIp(request: { headers: Pick<Headers, "get"> }) {
   const fwd = request.headers.get("x-forwarded-for");
   return (fwd?.split(",")[0] ?? request.headers.get("x-real-ip") ?? "local").trim();
 }

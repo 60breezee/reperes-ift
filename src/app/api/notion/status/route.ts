@@ -1,5 +1,5 @@
 import { ok } from "@/lib/api";
-import { requireAdmin } from "@/lib/auth";
+import { authorize } from "@/lib/auth";
 import { describeNotionError } from "@/lib/notion/client";
 import { getActiveNotion } from "@/lib/notion/server";
 import { getRepository } from "@/lib/repository";
@@ -8,8 +8,8 @@ export const dynamic = "force-dynamic";
 
 /** État de la connexion Notion. ?check=1 interroge réellement l'API. Session administrateur requise. */
 export async function GET(request: Request) {
-  const denied = await requireAdmin();
-  if (denied) return denied;
+  const auth = await authorize(request, "notion:manage", { action: "notion.status", resourceType: "notion" });
+  if (auth.denied) return auth.denied;
   const check = new URL(request.url).searchParams.get("check") === "1";
   const repo = await getRepository();
   const logs = await repo.listSyncLogs(20);

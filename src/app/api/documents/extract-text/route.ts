@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/auth";
+import { authorize } from "@/lib/auth";
 import { fail, ok } from "@/lib/api";
 import { extractFileText, FileTextError, MAX_UPLOAD_BYTES } from "@/lib/file-text";
 import { rateLimit } from "@/lib/rate-limit";
@@ -7,10 +7,10 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
-/** Reçoit un fichier (multipart, champ « fichier ») et renvoie son texte, sans rien enregistrer. */
+/** Reçoit un fichier (multipart, champ « fichier ») et renvoie son texte, sans rien enregistrer ni rien transmettre à un service tiers. */
 export async function POST(request: Request) {
-  const denied = await requireAdmin();
-  if (denied) return denied;
+  const auth = await authorize(request, "ai:extract", { action: "document.extract-text", resourceType: "document" });
+  if (auth.denied) return auth.denied;
   const limited = await rateLimit(request, "extract");
   if (limited) return limited;
   const length = Number(request.headers.get("content-length") ?? 0);

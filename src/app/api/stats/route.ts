@@ -1,12 +1,15 @@
 import { ok, handleError } from "@/lib/api";
-import { getRepository } from "@/lib/repository";
+import { authorize, getScopedData } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+/** Indicateurs calculés sur le périmètre du demandeur : aucun chiffre de convention hors administration. */
+export async function GET(request: Request) {
+  const auth = await authorize(request, "stats:read", { action: "stats.read", resourceType: "stats" });
+  if (auth.denied) return auth.denied;
   try {
-    const repo = await getRepository();
-    return ok({ stats: await repo.getStats(), mode: repo.kind });
+    const data = await getScopedData(auth.actor);
+    return ok({ stats: await data.getStats(), mode: data.kind, scope: auth.actor.role }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return handleError(error);
   }
