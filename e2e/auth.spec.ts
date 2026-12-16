@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { E2E_ADMIN_CODE } from "../playwright.config";
-import { login } from "./helpers";
+import { E2E_ADMIN } from "./accounts";
+import { login, loginThroughForm } from "./helpers";
 
 /** Bloc 6 : écritures refusées sans session ; connexion, création, persistance et suppression avec session. */
 test.describe("espace administrateur", () => {
-  test("les écritures sont refusées sans session", async ({ request }) => {
+  test("les écritures et les lectures réservées sont refusées sans session", async ({ request }) => {
     for (const [method, url] of [
       ["POST", "/api/events"],
       ["PATCH", "/api/events/EVT-2026-0001"],
@@ -22,28 +22,33 @@ test.describe("espace administrateur", () => {
       ["GET", "/api/notion/records"],
       ["GET", "/api/notion/status"],
       ["GET", "/api/notion/status?check=1"],
+      ["GET", "/api/conventions"],
+      ["GET", "/api/conventions/CONV-2026-001"],
+      ["GET", "/api/alerts/conventions"],
+      ["GET", "/api/users"],
+      ["GET", "/api/audit"],
     ] as const) {
-      const res = await request.fetch(url, { method, data: {} });
+      const res = await request.fetch(url, { method, ...(method === "GET" ? {} : { data: {} }) });
       expect(res.status(), `${method} ${url}`).toBe(401);
-      expect((await res.json()).error).toMatch(/administrateur/);
+      expect(await res.json(), `${method} ${url}`).toEqual({ error: expect.stringMatching(/Connectez-vous/), code: "AUTH_REQUIRED" });
     }
   });
 
-  test("un bouton d'écriture propose la connexion, un mauvais code est refusé", async ({ page }) => {
+  test("un bouton d'écriture propose la connexion, de mauvais identifiants sont refusés", async ({ page }) => {
     await page.goto("/evenements");
     await page.getByRole("button", { name: "Nouvel événement" }).first().click();
     const dialog = page.getByRole("dialog", { name: "Connexion requise" });
     await expect(dialog).toBeVisible();
-    await dialog.getByLabel("Code d'accès administrateur").fill("MAUVAIS-CODE");
+    // Une adresse inconnue et un mauvais mot de passe reçoivent la même réponse.
+    await dialog.getByLabel("Adresse e-mail").fill("inconnu@exemple.tg");
+    await dialog.getByLabel("Mot de passe").fill("mauvais mot de passe");
     await dialog.getByRole("button", { name: "Se connecter" }).click();
-    await expect(dialog.getByRole("alert")).toContainText("Code d'accès incorrect");
+    await expect(dialog.getByRole("alert")).toContainText("Adresse e-mail ou mot de passe incorrect");
   });
 
   test("créer, relire et supprimer une fiche en tant qu'administrateur", async ({ page }) => {
     test.skip(test.info().project.name !== "bureau-1440", "écriture testée une seule fois");
-    await page.goto("/connexion");
-    await page.getByLabel("Code d'accès administrateur").fill(E2E_ADMIN_CODE.toLowerCase());
-    await page.getByRole("button", { name: "Se connecter" }).click();
+    await loginThroughForm(page, { ...E2E_ADMIN, email: E2E_ADMIN.email.toUpperCase() });
     await expect(page.getByRole("button", { name: /Déconnexion|Se déconnecter/ })).toBeVisible();
 
     const title = `Essai automatique ${Date.now()}`;
@@ -77,7 +82,7 @@ test.describe("espace administrateur", () => {
     await expect(page).toHaveURL(/\/evenements$/);
     expect((await page.request.get(`/api/events/${id}`)).status()).toBe(404);
 
-    await login(page, E2E_ADMIN_CODE);
+    await login(page);
     expect((await page.request.get("/api/notion/status")).status()).toBe(200);
     expect((await page.request.get("/api/notion/status?check=1")).status()).toBe(200);
     expect((await page.request.get("/api/notion/records")).status()).toBe(409);

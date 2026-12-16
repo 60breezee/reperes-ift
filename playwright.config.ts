@@ -2,19 +2,22 @@ import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
+import { E2E_ADMIN } from "./e2e/accounts";
 
 /**
  * Suite de bout en bout (navigateur réel) : « npm run test:e2e ».
- * Par défaut, un serveur de production local est lancé avec un stockage fichier jetable et un code
- * administrateur d'essai. E2E_BASE_URL permet de viser un autre serveur (lecture seule conseillée).
+ * Par défaut, un serveur de production local est lancé avec un stockage fichier jetable et un compte
+ * administrateur initial, activé par `e2e/global-setup.ts`. E2E_BASE_URL permet de viser un autre
+ * serveur (lecture seule conseillée ; fournir alors E2E_ADMIN_EMAIL et E2E_ADMIN_PASSWORD).
  */
 const PORT = 3100;
 const external = process.env.E2E_BASE_URL;
-export const E2E_ADMIN_CODE = process.env.E2E_ADMIN_CODE ?? "ESSAI-E2E-2026";
+const run = Date.now();
 const chrome = process.env.CHROME_PATH ?? (existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : undefined);
 
 export default defineConfig({
   testDir: "./e2e",
+  globalSetup: "./e2e/global-setup.ts",
   timeout: 45_000,
   expect: { timeout: 10_000 },
   fullyParallel: false,
@@ -42,8 +45,11 @@ export default defineConfig({
         timeout: 120_000,
         env: {
           REPERES_STORE: "file",
-          REPERES_DATA_FILE: join(tmpdir(), `reperes-e2e-${Date.now()}.json`),
-          ADMIN_ACCESS_CODE: E2E_ADMIN_CODE,
+          REPERES_DATA_FILE: join(tmpdir(), `reperes-e2e-${run}.json`),
+          REPERES_ACCESS_FILE: join(tmpdir(), `reperes-e2e-acces-${run}.json`),
+          ADMIN_EMAIL: E2E_ADMIN.email,
+          ADMIN_INITIAL_PASSWORD: E2E_ADMIN.initialPassword,
+          ADMIN_NAME: E2E_ADMIN.name,
           SESSION_SECRET: "secret-de-session-pour-les-essais-de-bout-en-bout",
           REPERES_RATE_LIMIT: "off",
           XAI_API_KEY: "",

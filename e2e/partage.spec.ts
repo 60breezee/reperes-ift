@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { E2E_ADMIN_CODE } from "../playwright.config";
 import { expectNoBannedText, login } from "./helpers";
 
 test.describe("calendrier, export et partage", () => {
@@ -82,9 +81,13 @@ test.describe("calendrier, export et partage", () => {
     const denied = await page.request.post("/api/conventions/propose", { data: { text: "x".repeat(80) } });
     expect(denied.status()).toBe(401);
 
-    await login(page, E2E_ADMIN_CODE);
+    const csrf = await login(page);
+    const text = "x".repeat(80);
+    // Une session ouverte ne suffit pas : sans jeton CSRF, l'écriture est refusée.
+    expect((await page.request.post("/api/conventions/propose", { data: { text } })).status()).toBe(403);
     const before = (await (await page.request.get("/api/conventions")).json()).total as number;
     const proposed = await page.request.post("/api/conventions/propose", {
+      headers: csrf,
       data: { text: "Convention de mise à disposition de la salle de conférence, signée avec une organisation partenaire de l'Institut Français du Togo, pour l'année en cours." },
     });
     expect(proposed.status()).toBe(200);
