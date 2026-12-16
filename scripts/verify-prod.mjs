@@ -1,14 +1,12 @@
 #!/usr/bin/env node
 /**
  * Vérification du site en production, sans rien modifier par défaut.
- *   npm run verify:prod                    → pages, chaînes interdites, refus sans session, redirection, questions de référence
- *   npm run verify:prod -- --persistence   → en plus : connexion administrateur, création d'une fiche d'essai, 20 relectures, suppression
+ *   npm run verify:prod                    → pages, chaînes interdites, refus sans session (écritures, conventions, comptes, journal), redirection, questions de référence
+ *   npm run verify:prod -- --persistence   → en plus : connexion d'un compte ADMIN_IFT, création d'une fiche d'essai, 20 relectures, suppression
  * Adresse : REPERES_PROD_URL (par défaut https://reperes-ift.vercel.app).
- * Code administrateur (mode --persistence) : lu dans ADMIN_ACCESS_CODE ou dans le fichier ADMIN_CODE_FILE
- * (par défaut ../.secrets/admin-code.txt). Il n'est jamais affiché.
+ * Compte utilisé en mode --persistence : VERIFY_ADMIN_EMAIL et VERIFY_ADMIN_PASSWORD (un compte ADMIN_IFT déjà activé).
+ * Le mot de passe n'est jamais affiché.
  */
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 
 const BASE = (process.env.REPERES_PROD_URL || "https://reperes-ift.vercel.app").replace(/\/$/, "");
 const PERSISTENCE = process.argv.includes("--persistence");
@@ -16,7 +14,9 @@ const SKIP_AI = process.argv.includes("--sans-ia");
 const AI_CEILING_MS = Number(process.env.AI_CEILING_MS || 15000);
 
 const BANNED = ["Mode démonstration", "Données de démonstration", "Illustration", "Projet étudiant", "Hackathon", "Auditorium", "FEF Création", "non affilié", "Insérer un exemple", "Données JSON", "FCFA", "F CFA", "budgetFcfa", "Nous écrire"];
-const ROUTES = ["/", "/evenements", "/evenements?programme=tout", "/communautes", "/conventions", "/impact", "/notion", "/recherche", "/connexion"];
+const ROUTES = ["/", "/evenements", "/evenements?programme=tout", "/communautes", "/conventions", "/impact", "/notion", "/recherche", "/connexion", "/confidentialite", "/comptes", "/journal"];
+/** Pages réservées : elles répondent, mais n'affichent à un visiteur que le panneau « accès réservé ». */
+const RESERVED = ["/conventions", "/notion", "/comptes", "/journal"];
 
 let failures = 0;
 const ok = (msg) => console.log("  ✓ " + msg);
@@ -41,27 +41,33 @@ async function pages() {
     const text = visible(html);
     const found = BANNED.filter((s) => text.includes(s) || ((s === "FCFA" || s === "budgetFcfa") && html.includes(s)));
     check(res.status === 200 && found.length === 0, path + " → " + res.status + (found.length ? " (interdit : " + found.join(", ") + ")" : ""));
+    if (RESERVED.includes(path)) check(html.includes('data-testid="acces-reserve"'), path + " affiche le panneau « accès réservé » à un visiteur");
   }
   const redirect = await get("/documents");
   check(redirect.status === 308 && (redirect.headers.get("location") || "").endsWith("/impact"), "/documents redirige vers /impact (" + redirect.status + ")");
 }
 
 async function auth() {
-  console.log("Écritures sans session");
+  console.log("Accès sans session");
   const writes = [["POST", "/api/events"], ["PATCH", "/api/events/EVT-2026-0001"], ["DELETE", "/api/events/EVT-2026-0001"], ["POST", "/api/communities"], ["POST", "/api/documents"], ["POST", "/api/conventions"], ["POST", "/api/notion/import"], ["POST", "/api/notion/export"], ["POST", "/api/ai/bilan"], ["POST", "/api/ai/extract"], ["POST", "/api/documents/extract-text"]];
   for (const [method, path] of writes) {
     const res = await get(path, { method, headers: { "Content-Type": "application/json" }, body: "{}" });
     check(res.status === 401, method + " " + path + " → " + res.status);
   }
+  for (const path of ["/api/conventions", "/api/conventions/CONV-2026-001", "/api/alerts/conventions", "/api/users", "/api/audit", "/api/notion/status"]) {
+    const res = await get(path);
+    check(res.status === 401, "GET " + path + " → " + res.status);
+  }
+  const stats = await get("/api/stats").then((r) => r.json());
+  check(!Object.keys(stats.stats || {}).some((k) => /convention/i.test(k)), "indicateurs publics sans chiffre de convention");
   const session = await get("/api/auth/session").then((r) => r.json());
-  check(session.admin === false, "session anonyme non administrateur");
+  check(session.user === null && session.csrfToken === null, "session anonyme sans compte");
 }
 
 async function ai() {
   console.log("Questions de référence (plafond " + AI_CEILING_MS + " ms)");
   const golden = [
     ["Quelles communautés sont partenaires de l'IFT ?", (a) => ["Les Pros de la Tech", "Notion Togo", "Friends of Figma"].every((n) => a.toLowerCase().includes(n.toLowerCase()))],
-    ["Où en sont les conventions ?", (a) => /aucune convention/i.test(a)],
     ["Combien de communautés tech sont partenaires de l'IFT ?", (a) => /\b5\b|cinq/i.test(a)],
   ];
   for (const [question, expected] of golden) {
@@ -72,21 +78,25 @@ async function ai() {
     const answer = body.answer || "";
     check(res.status === 200 && body.engine === "ia" && ms < AI_CEILING_MS && expected(answer) && !/FCFA|F CFA/.test(answer), "« " + question + " » → " + res.status + ", " + ms + " ms, moteur " + body.engine);
   }
-}
-
-function adminCode() {
-  if (process.env.ADMIN_ACCESS_CODE) return process.env.ADMIN_ACCESS_CODE.trim();
-  const file = process.env.ADMIN_CODE_FILE || resolve(process.cwd(), "../.secrets/admin-code.txt");
-  return readFileSync(file, "utf8").trim();
+  const reserved = await get("/api/ai/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: "Où en sont les conventions ?" }) });
+  const refused = await reserved.json().catch(() => ({}));
+  check(reserved.status === 200 && refused.restricted === true && (refused.citations || []).length === 0, "« Où en sont les conventions ? » → refusée à un visiteur");
 }
 
 async function persistence() {
   console.log("Persistance réelle (fiche d'essai créée puis supprimée)");
-  const login = await get("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: adminCode() }) });
-  check(login.status === 200, "connexion administrateur → " + login.status);
+  const email = process.env.VERIFY_ADMIN_EMAIL;
+  const password = process.env.VERIFY_ADMIN_PASSWORD;
+  if (!email || !password) return ko("VERIFY_ADMIN_EMAIL et VERIFY_ADMIN_PASSWORD sont requis pour --persistence");
+  const login = await get("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
+  check(login.status === 200, "connexion ADMIN_IFT → " + login.status);
   const cookie = (login.headers.get("set-cookie") || "").split(";")[0];
-  if (!cookie) return ko("aucun cookie de session reçu");
-  const headers = { "Content-Type": "application/json", Cookie: cookie };
+  const session = await login.json().catch(() => ({}));
+  if (!cookie || !session.csrfToken) return ko("aucune session reçue");
+  if (session.pending) return ko("le compte doit d'abord être activé (accord et mot de passe personnel)");
+  const headers = { "Content-Type": "application/json", Cookie: cookie, "X-CSRF-Token": session.csrfToken };
+  const forged = await get("/api/events", { method: "POST", headers: { "Content-Type": "application/json", Cookie: cookie }, body: "{}" });
+  check(forged.status === 403, "écriture sans jeton CSRF → " + forged.status);
   const title = "Vérification de persistance " + new Date().toISOString().slice(0, 19).replace("T", " ");
   const created = await get("/api/events", {
     method: "POST",
