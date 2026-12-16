@@ -11,7 +11,8 @@ export interface AskData {
   events: Event[];
   communities: Community[];
   documents: DocumentRecord[];
-  conventions: Convention[];
+  /** null : les conventions ne font pas partie des données transmises. */
+  conventions: Convention[] | null;
   alerts: ConventionAlert[];
 }
 
@@ -25,6 +26,11 @@ export const CONTEXT_CHARS = 900;
 const OVERVIEW_EVENTS = 80;
 
 type ListKind = "communaute" | "convention" | "document";
+
+/** Vrai si la question porte sur les conventions, leurs échéances ou leurs engagements. */
+export function asksAboutConventions(question: string): boolean {
+  return /convention|contrat|accord de partenariat|accord.?cadre/.test(normalize(question));
+}
 
 /** Collections entières visées par une question de liste ou de comptage. */
 export function listKinds(question: string): Set<ListKind> {
@@ -52,7 +58,9 @@ export function buildOverview(data: AskData, today: string): string {
   lines.push(`Communautés partenaires : ${data.communities.length} au total, dont ${techCommunities.length} communautés tech.`);
   for (const c of data.communities) lines.push(`- ${c.name} (${c.domain}${isTechCommunity(c) ? ", communauté tech" : ", partenaire hors tech"})`);
 
-  if (data.conventions.length) {
+  if (!data.conventions) {
+    // Conventions hors périmètre : la vue d'ensemble n'en dit rien, pas même leur nombre.
+  } else if (data.conventions.length) {
     lines.push(`Conventions : ${data.conventions.length} enregistrée${data.conventions.length > 1 ? "s" : ""}.`);
     for (const c of data.conventions)
       lines.push(`- ${c.title} avec ${names.get(c.communityId) ?? "une communauté"} : ${CONVENTION_STATUS[c.status].label.toLowerCase()}${c.endDate ? `, échéance le ${formatDate(c.endDate)}` : ""}`);
@@ -109,17 +117,17 @@ export function formatSources(sources: SearchHit[]): string {
   return sources.map((h, i) => "[" + (i + 1) + "] (" + h.item.type + ") " + h.item.title + "\n" + h.item.text.slice(0, CONTEXT_CHARS)).join("\n\n");
 }
 
-export function formatAlerts(alerts: ConventionAlert[]): string {
-  return alerts.map((a) => "- " + a.conventionTitle + " (" + a.communityName + ") : échéance le " + formatDate(a.endDate) + " (" + a.daysLeft + " jours)").join("\n");
-}
-
-/** Consignes de réponse (texte brut, renvois, listes complètes, réponses négatives sans renvoi). */
+/**
+ * Consignes de réponse (texte brut, renvois, listes complètes, réponses négatives sans renvoi).
+ * Les conventions ne sont jamais transmises au modèle : il doit le dire plutôt que les supposer absentes.
+ */
 export function askInstructions(today: string): string {
   return [
     "Réponds à la question en texte brut (ni Markdown, ni gras), de façon concise.",
-    "La « vue d'ensemble » est complète et exacte : utilise-la pour tout comptage ou toute énumération (communautés, conventions, comptes rendus, événements). Un total se lit dans la vue d'ensemble, jamais dans le seul nombre de fiches numérotées.",
+    "La « vue d'ensemble » est complète et exacte pour les données fournies : utilise-la pour tout comptage ou toute énumération (communautés, comptes rendus, événements). Un total se lit dans la vue d'ensemble, jamais dans le seul nombre de fiches numérotées.",
     "Pour une question de liste, énumère TOUS les éléments correspondants de la vue d'ensemble, une ligne par élément, par ordre chronologique pour les événements (titre et date en toutes lettres, jamais au format AAAA-MM-JJ), sans en omettre et sans détail superflu.",
-    "Quand une collection est vide, dis-le simplement (par exemple « Aucune convention n'est encore enregistrée. ») sans aucun renvoi ; n'écris jamais « au nombre de 0 ».",
+    "Quand une collection est vide, dis-le simplement (par exemple « Aucun compte rendu n'est archivé pour le moment. ») sans aucun renvoi ; n'écris jamais « au nombre de 0 ».",
+    "Les conventions et les documents confidentiels ne figurent pas dans les données fournies : si la question les concerne, réponds que cette information n'est pas disponible ici, sans rien supposer ni affirmer qu'il n'en existe pas.",
     "Cite par son numéro entre crochets, par exemple [2], seulement une fiche numérotée qui appuie réellement la phrase ; un seul numéro par crochet, placé en fin de phrase ou d'élément (jamais en début de ligne). Ne cite pas de fiche hors sujet.",
     "Si les données ne permettent pas de répondre, dis-le simplement.",
     "Nous sommes le " + formatDate(today) + ".",

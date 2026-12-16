@@ -1,3 +1,4 @@
+import { apiFetch } from "./client-api";
 import type { AskResult } from "./types";
 
 export type AskAnswer = AskResult & { warning?: string };
@@ -32,7 +33,7 @@ export async function askMemory(question: string, onText: (text: string) => void
 }
 
 async function askMemoryInner(question: string, onText: (text: string) => void, signal: AbortSignal): Promise<AskAnswer> {
-  const res = await fetch("/api/ai/ask", {
+  const res = await apiFetch("/api/ai/ask", {
     method: "POST",
     signal,
     headers: { "Content-Type": "application/json" },

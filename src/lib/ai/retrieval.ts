@@ -16,7 +16,11 @@ export interface CorpusItem {
   titleIndex: string;
 }
 
-export function buildCorpus(events: Event[], communities: Community[], documents: DocumentRecord[], conventions: Convention[] = []): CorpusItem[] {
+/**
+ * Index de recherche. `conventions` à null : les conventions sont hors du périmètre du demandeur
+ * (ou du destinataire), aucune fiche ni aucun décompte de convention n'est alors produit.
+ */
+export function buildCorpus(events: Event[], communities: Community[], documents: DocumentRecord[], conventions: Convention[] | null = []): CorpusItem[] {
   const communityName = new Map(communities.map((c) => [c.id, c.name]));
   const items: Omit<CorpusItem, "index" | "titleIndex">[] = [
     ...events.map((e) => ({
@@ -50,7 +54,7 @@ export function buildCorpus(events: Event[], communities: Community[], documents
       date: null,
       text: [
         `${c.name} (${c.domain}). ${c.description}`,
-        `Conventions enregistrées : ${conventions.filter((x) => x.communityId === c.id).length}.`,
+        conventions ? `Conventions enregistrées : ${conventions.filter((x) => x.communityId === c.id).length}.` : "",
         c.contactName ? `Référent : ${c.contactName}${c.contactRole ? `, ${c.contactRole}` : ""}.` : "",
       ]
         .filter(Boolean)
@@ -72,7 +76,7 @@ export function buildCorpus(events: Event[], communities: Community[], documents
       date: d.date,
       text: `${DOCUMENT_TYPE_LABELS[d.type]}. ${d.rawText}`,
     })),
-    ...conventions.map((c) => ({
+    ...(conventions ?? []).map((c) => ({
       type: "convention" as const,
       id: c.id,
       title: c.title,
