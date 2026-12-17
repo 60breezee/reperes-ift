@@ -6,7 +6,7 @@ import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { AttendanceImport } from "@/components/attendance";
 import { AddToCalendarLink, ShareWhatsAppLink, shareText } from "@/components/calendar-links";
 import { ConfirmDeleteButton } from "@/components/confirm-delete";
-import { CONTACT, eventImage } from "@/lib/brand";
+import { CONTACT } from "@/lib/brand";
 import { Restricted } from "@/components/restricted";
 import { PUBLIC_EVENT_STATUSES } from "@/lib/access/policy";
 import { PUBLIC_ACTOR } from "@/lib/access/roles";
@@ -21,7 +21,7 @@ import { formatDateRange, todayIso } from "@/lib/dates";
 import { DOCUMENT_TYPE_LABELS, OFFICIAL_SPACES } from "@/lib/labels";
 import { originFromHeaders } from "@/lib/site";
 import { formatNumber } from "@/lib/text";
-import { toEventView } from "@/lib/views";
+import { eventVisual, toEventView } from "@/lib/views";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const found = await (await getScopedData(PUBLIC_ACTOR)).findEvent(decodeURIComponent(slug));
   if (found.status !== "ok") return { title: "Événement introuvable" };
   const event = found.value;
-  const image = eventImage(event.slug, event.category, event.space);
+  const image = eventVisual(event);
   const description = event.summary || undefined;
   return {
     title: event.title,
@@ -125,9 +125,16 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
             </div>
           ) : null}
         </div>
-        <div className="relative aspect-[3/2] overflow-hidden rounded-card border border-line">
-          <Image src={v.image.src} alt={v.image.alt} fill priority sizes="(min-width: 1024px) 460px, 100vw" className="photo object-cover" />
-        </div>
+        {v.poster ? (
+          // Affiche envoyée par l'équipe : montrée en entier, à ses proportions, et ouvrable en grand.
+          <a href={v.poster.src} target="_blank" rel="noopener noreferrer" aria-label="Ouvrir l'affiche en grand" className="block self-start overflow-hidden rounded-card border border-line bg-surface">
+            <Image src={v.poster.src} alt={v.image.alt} width={v.poster.width} height={v.poster.height} priority sizes="(min-width: 1024px) 460px, 100vw" className="mx-auto h-auto max-h-[680px] w-auto max-w-full" />
+          </a>
+        ) : (
+          <div className="relative aspect-[3/2] overflow-hidden rounded-card border border-line">
+            <Image src={v.image.src} alt={v.image.alt} fill priority sizes="(min-width: 1024px) 460px, 100vw" className="photo object-cover" />
+          </div>
+        )}
       </div>
 
       <div className="mt-10 grid grid-cols-2 border-t border-line md:grid-cols-4">

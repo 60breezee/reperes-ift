@@ -123,7 +123,7 @@ export function EventDrawer({ event, onClose, onEdit }: { event: EventView | nul
               </button>
               <motion.div layoutId={reduce ? undefined : `photo-${event.id}`} transition={{ duration: reduce ? 0 : DUR.fiche, ease: EASE_OUT }} className="relative overflow-hidden">
                 <Image src={event.image.src} alt={event.image.alt} fill sizes="(min-width: 768px) 420px, 100vw" className="object-cover photo" />
-                <p className="absolute bottom-3 left-3 bg-white px-2 py-0.5 tabular-nums text-[10px] tracking-[0.04em] text-ink-2">{event.image.credit}</p>
+                {event.image.credit ? <p className="absolute bottom-3 left-3 bg-white px-2 py-0.5 tabular-nums text-[10px] tracking-[0.04em] text-ink-2">{event.image.credit}</p> : null}
               </motion.div>
               <motion.div
                 initial={{ opacity: 0 }}

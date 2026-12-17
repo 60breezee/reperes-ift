@@ -12,6 +12,7 @@ import type { EventView } from "@/lib/views";
 import { buttonClass } from "../ui";
 import { ConfirmDeleteButton } from "../confirm-delete";
 import { Field, FormError, sendJson } from "./fields";
+import { PosterField, type PosterChoice } from "./poster-field";
 
 export const NEW_EVENT_EVENT = "reperes:nouvel-evenement";
 
@@ -58,6 +59,7 @@ export function EventForm({ event, communities, today, onSaved, onDeleted }: { e
   // Responsable de communauté : la publication d'une fiche revient à l'administration.
   const statusLocked = manager && Boolean(event) && !MANAGER_EVENT_STATUSES.includes(event!.status);
   const statusOptions = manager ? (statusLocked ? [v.status] : [...MANAGER_EVENT_STATUSES]) : STATUS_OPTIONS;
+  const [poster, setPoster] = useState<PosterChoice>({ kind: "keep" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = <K extends keyof typeof v>(k: K, value: (typeof v)[K]) => setV((s) => ({ ...s, [k]: value }));
@@ -114,6 +116,7 @@ export function EventForm({ event, communities, today, onSaved, onDeleted }: { e
       speakers: speakers.length ? speakers : null,
       practicalInfo: v.practicalInfo.trim() || null,
       infoUrl: infoUrl || null,
+      ...(poster.kind === "new" ? { posterUpload: poster.poster.base64 } : poster.kind === "remove" ? { poster: null } : {}),
     };
     try {
       const res = event
@@ -205,6 +208,7 @@ export function EventForm({ event, communities, today, onSaved, onDeleted }: { e
           <h3 id={`${id}-publique`} className="text-[15px] font-semibold leading-[22px]">Page publique de l&apos;événement</h3>
           <p className="mt-1 text-[12.5px] leading-[19px] text-stone">Ces informations paraissent sur la page de l&apos;événement, visible sans compte.</p>
         </div>
+        <PosterField id={id} current={event?.poster ?? null} value={poster} onChange={setPoster} />
         <fieldset className="flex flex-col gap-3">
           <legend className="mono-label mb-1.5">Intervenants</legend>
           {v.speakers.map((p, i) => (
