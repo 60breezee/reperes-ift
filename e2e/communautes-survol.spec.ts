@@ -53,6 +53,8 @@ test.describe("communautés : image au survol", () => {
     const card = page.locator("a.community-card").first();
     await expect(card).toBeVisible();
     await page.waitForLoadState("networkidle");
+    // La carte est d'abord amenée entière à l'écran : le survol ne fait alors plus défiler la page.
+    await card.scrollIntoViewIfNeeded();
     const before = await card.boundingBox();
     await card.hover();
     await page.waitForTimeout(450);

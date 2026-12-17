@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { detailRoutes, expectNoBannedText, ROUTES } from "./helpers";
+import { detailRoutes, expectNoBannedText, login, ROUTES } from "./helpers";
 
 /** Bloc 1 et 5 : chaque page répond, s'affiche sans erreur ni débordement, sans chaîne interdite. */
 test.describe("pages et boutons principaux", () => {
@@ -25,8 +25,14 @@ test.describe("pages et boutons principaux", () => {
     await expect(page).toHaveURL(/\/impact$/);
   });
 
-  test("l'accueil met les rendez-vous tech en premier et compte les communautés tech", async ({ page }) => {
-    await page.goto("/");
+  test("le tableau de bord, réservé aux comptes, compte les communautés tech", async ({ page }) => {
+    await page.goto("/gestion");
+    await expect(page.getByTestId("acces-reserve")).toContainText(/Connectez-vous avec un compte autorisé/);
+    await expect(page.getByText("Communautés tech", { exact: true })).toHaveCount(0);
+
+    await login(page);
+    await page.goto("/gestion");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tableau de bord");
     await expect(page.getByText("Communautés tech", { exact: true })).toBeVisible();
     await expect(page.getByText(/sur 7 organisations partenaires/)).toBeVisible();
   });

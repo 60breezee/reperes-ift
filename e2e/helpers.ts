@@ -19,7 +19,7 @@ export const BANNED = [
   "Nous écrire",
 ];
 
-export const ROUTES = ["/", "/evenements", "/evenements?programme=tout", "/communautes", "/conventions", "/impact", "/notion", "/recherche", "/connexion", "/confidentialite", "/comptes", "/journal"];
+export const ROUTES = ["/", "/a-propos", "/gestion", "/evenements", "/evenements?programme=tout", "/communautes", "/conventions", "/impact", "/notion", "/recherche", "/connexion", "/confidentialite", "/comptes", "/journal"];
 
 /** Adresses de fiches réelles (première fiche événement et communauté). */
 export async function detailRoutes(page: Page): Promise<string[]> {

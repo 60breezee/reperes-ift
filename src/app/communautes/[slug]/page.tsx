@@ -173,7 +173,7 @@ export default async function CommunityPage({ params }: { params: Promise<{ slug
               <ul className="border-t border-line">
                 {community.website ? (
                   <li>
-                    <a href={community.website} target="_blank" rel="noreferrer" className={contact}>
+                    <a href={community.website} target="_blank" rel="noopener noreferrer" className={contact}>
                       <span className="flex min-w-0 items-center gap-2.5"><Globe aria-hidden className="size-4 shrink-0 text-blue" strokeWidth={1.7} /> <span className="truncate">Site ou page publique</span></span>
                       <ArrowUpRight aria-hidden className="size-4 shrink-0 text-blue" strokeWidth={1.8} />
                     </a>
@@ -188,7 +188,7 @@ export default async function CommunityPage({ params }: { params: Promise<{ slug
                 ) : null}
                 {links.map((l) => (
                   <li key={`${l.kind}-${l.url}`}>
-                    <a href={l.url} target="_blank" rel="noreferrer" className={contact}>
+                    <a href={l.url} target="_blank" rel="noopener noreferrer" className={contact}>
                       <span className="min-w-0 truncate">{COMMUNITY_LINK_LABELS[l.kind]}</span>
                       <ArrowUpRight aria-hidden className="size-4 shrink-0 text-blue" strokeWidth={1.8} />
                     </a>

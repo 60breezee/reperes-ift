@@ -42,7 +42,7 @@ test.describe("accès par rôle", () => {
     await page.goto("/");
     const nav = page.getByRole("navigation").first();
     await expect(nav.getByRole("link", { name: "Événements" })).toBeVisible();
-    for (const label of ["Conventions", "Notion"]) await expect(nav.getByRole("link", { name: label, exact: true })).toHaveCount(0);
+    for (const label of ["Conventions", "Notion", "Tableau de bord"]) await expect(nav.getByRole("link", { name: label, exact: true })).toHaveCount(0);
     await expect(page.getByRole("navigation", { name: "Administration du portail" })).toHaveCount(0);
 
     for (const route of RESERVED) {
@@ -54,7 +54,7 @@ test.describe("accès par rôle", () => {
     await expect(page).toHaveURL(/\/connexion\?retour=(%2F|\/)compte$/);
 
     // La fiche de la communauté, le tableau de bord et l'assistant ne laissent rien paraître de la convention.
-    for (const route of ["/", "/communautes", "/communautes/les-pros-de-la-tech", "/impact"]) {
+    for (const route of ["/", "/gestion", "/a-propos", "/communautes", "/communautes/les-pros-de-la-tech", "/impact"]) {
       await page.goto(route);
       const html = await page.content();
       expect(html, route).not.toContain(CONVENTION);

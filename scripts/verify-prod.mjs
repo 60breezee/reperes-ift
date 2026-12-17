@@ -14,7 +14,7 @@ const SKIP_AI = process.argv.includes("--sans-ia");
 const AI_CEILING_MS = Number(process.env.AI_CEILING_MS || 15000);
 
 const BANNED = ["Mode démonstration", "Données de démonstration", "Illustration", "Projet étudiant", "Hackathon", "Auditorium", "FEF Création", "non affilié", "Insérer un exemple", "Données JSON", "FCFA", "F CFA", "budgetFcfa", "Nous écrire"];
-const ROUTES = ["/", "/evenements", "/evenements?programme=tout", "/communautes", "/conventions", "/impact", "/notion", "/recherche", "/connexion", "/confidentialite", "/comptes", "/journal"];
+const ROUTES = ["/", "/a-propos", "/gestion", "/evenements", "/evenements?programme=tout", "/communautes", "/conventions", "/impact", "/notion", "/recherche", "/connexion", "/confidentialite", "/comptes", "/journal"];
 /** Pages réservées : elles répondent, mais n'affichent à un visiteur que le panneau « accès réservé ». */
 const RESERVED = ["/conventions", "/notion", "/comptes", "/journal"];
 

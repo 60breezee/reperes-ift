@@ -4,13 +4,27 @@ Portail de l'Institut français du Togo (IFT), à accès par rôles (administrat
 
 Projet open source, publié sous licence MIT (voir `LICENSE`).
 
+## Vitrine publique et espace de gestion
+
+Le portail a deux faces. La **vitrine publique** se consulte sans compte : page d'accueil, annuaire des communautés, agenda et pages d'événement, impact, Mémoire IA, à propos. L'**espace de gestion** (tableau de bord, conventions, comptes rendus internes, Notion, comptes, journal) n'est accessible qu'aux comptes autorisés ; un visiteur n'y voit ni bouton d'écriture, ni rubrique réservée.
+
+| Page publique | Route | Contenu |
+|---|---|---|
+| Accueil | `/` | présentation de l'écosystème, communautés, chiffres calculés sur les fiches publiées (aucun chiffre n'est affiché s'il vaut zéro), prochains événements, impact, recherche en langage naturel, rôle de l'IFT |
+| Annuaire | `/communautes` | recherche par nom, domaine ou thématique ; filtres `?domaine=`, `?theme=`, `?q=` reflétés dans l'adresse |
+| Fiche communauté | `/communautes/{slug}` | présentation, thématiques, contacts publics et réseaux, rendez-vous à venir, activités passées, réalisations ; la mention « Partenaire de l'IFT » n'apparaît que si l'administration a coché le partenariat validé |
+| Page événement | `/evenements/{slug}` | affiche, description, date, horaire, lieu, communautés organisatrices, intervenants ayant donné leur accord, informations pratiques, ajout au calendrier (`.ics`) et partage WhatsApp |
+| À propos | `/a-propos` | ce que montre le portail, rôle de l'IFT, ce qui reste réservé, comment participer |
+
+Les informations publiques d'une communauté (thématiques, site, adresse de contact, réseaux, réalisations, partenariat validé) sont saisies par l'administration dans la rubrique « Présentation publique » de la fiche. Les intervenants d'un événement se saisissent avec une case d'accord par personne : sans accord explicite, le nom reste dans la fiche de travail et n'est ni affiché, ni renvoyé par l'API publique.
+
 ## Les six modules
 
 | Module | Route | Rôle |
 |---|---|---|
-| Tableau de bord | `/` | indicateurs calculés en direct (communautés recensées, événements historisés, conventions suivies et échéances, comptes rendus archivés, participants cumulés), actions rapides, prochains rendez-vous, référentiel des six espaces de l'IFT |
+| Tableau de bord | `/gestion` | réservé aux comptes ; indicateurs calculés en direct (communautés recensées, événements historisés, conventions suivies et échéances, comptes rendus archivés, participants cumulés), actions rapides, prochains rendez-vous, référentiel des six espaces de l'IFT |
 | Événements et dates | `/evenements` | vues cartes, liste et calendrier ; filtres par discipline, espace, année, communauté, statut, mois et texte ; création (`?nouveau=1`) et mise à jour : dates, horaires, espace, communautés, statut, participants réels, note d'impact jeunesse |
-| Communautés | `/communautes` | organisations partenaires, ajout d'une communauté ; pour chacune : événements liés, participants relevés, conventions |
+| Communautés | `/communautes` | annuaire des organisations partenaires, ajout d'une communauté ; pour chacune : présentation publique, événements liés, participants relevés, conventions (administration) |
 | Conventions | `/conventions` | réservé à l'administration de l'IFT ; suivi des conventions signées : enregistrement (`?nouvelle=1`), filtres `Signée`, `En cours`, `À renouveler`, `Expirée`, changement de statut en un clic, alerte 60 jours avant l'échéance |
 | Impact et comptes rendus | `/impact` | participants par événement, par communauté et par discipline, taux d'événements documentés, notes d'impact ; dépôt d'un compte rendu (`?depot=1`) analysé puis rattaché à un événement ou à une fiche « À valider ». `/documents` redirige ici. |
 | Participants | sur chaque fiche | le nombre réel de participants se saisit sur l'événement et alimente le tableau de bord et `/impact` |
@@ -37,8 +51,8 @@ npm run dev
 | `npm run build` / `npm start` | build et serveur de production |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | génération des types de routes puis `tsc --noEmit` |
-| `npm test` | tests Vitest : contrôle d'accès par rôle à travers les routes réelles (`tests/rbac.test.ts`), politique, comptes, sessions et journal d'audit (mémoire et Postgres embarqué), cloisonnement de l'assistant (`tests/ai-access.test.ts`), questions de référence de la Mémoire IA (contexte et réponses), import/export Notion contre un faux serveur Notion local (aucun doublon), lecture des fichiers, liste de présence ; persistance Postgres si `DATABASE_URL` est défini (espace de noms jetable, nettoyé à la fin) |
-| `npm run test:e2e` | Playwright à 1440 px et 375 px : toutes les pages sans erreur, sans débordement ni chaîne interdite, programme tech par défaut, refus des écritures et des lectures réservées sans session, connexion, création, 20 relectures et suppression d'une fiche, vues du visiteur, du responsable et de l'administration, activation d'un compte (`e2e/roles.spec.ts`). Le build doit exister (`npm run build`) ; le serveur d'essai utilise des fichiers temporaires et des comptes d'essai créés au démarrage (`e2e/global-setup.ts`), jamais la base de production |
+| `npm test` | tests Vitest : contrôle d'accès par rôle à travers les routes réelles (`tests/rbac.test.ts`), politique, comptes, sessions et journal d'audit (mémoire et Postgres embarqué), cloisonnement de l'assistant (`tests/ai-access.test.ts`), questions de référence de la Mémoire IA (contexte et réponses), import/export Notion contre un faux serveur Notion local (aucun doublon), lecture des fichiers, liste de présence, vitrine publique (`tests/vitrine.test.ts`) ; persistance Postgres si `DATABASE_URL` est défini (espace de noms jetable, nettoyé à la fin) |
+| `npm run test:e2e` | Playwright à 1440 px et 375 px : toutes les pages sans erreur, sans débordement ni chaîne interdite, programme tech par défaut, refus des écritures et des lectures réservées sans session, connexion, création, 20 relectures et suppression d'une fiche, vues du visiteur, du responsable et de l'administration, activation d'un compte (`e2e/roles.spec.ts`), vitrine publique : accueil, filtres de l'annuaire, informations publiques d'une communauté, accord des intervenants, partage (`e2e/vitrine.spec.ts`). Le build doit exister (`npm run build`) ; le serveur d'essai utilise des fichiers temporaires et des comptes d'essai créés au démarrage (`e2e/global-setup.ts`), jamais la base de production |
 | `REPERES_LIVE_URL=https://… npm run test:ai-live` | questions de référence contre le modèle réel, via le site déployé, avec un plafond de latence |
 | `npm run verify:prod` | vérification du site en ligne sans rien modifier : pages, chaînes interdites, refus sans session (conventions, comptes, journal, Notion), indicateurs publics sans chiffre de convention, redirection `/documents`, questions de référence. `-- --persistence` ajoute une fiche d'essai créée, relue 20 fois puis supprimée, avec un compte administrateur déjà activé (`VERIFY_ADMIN_EMAIL`, `VERIFY_ADMIN_PASSWORD`, jamais affichés). Adresse : `REPERES_PROD_URL` |
 
@@ -56,10 +70,11 @@ Chaque personne a son propre compte. Les droits sont décidés à un seul endroi
 
 | | Public (sans compte) | Responsable de communauté | Administration IFT |
 |---|---|---|---|
-| Événements | événements publiés, sans budget ni liste nominative | ceux de ses communautés ; création et mise à jour (statuts `Brouillon` et `À valider`, sans budget) | tout |
-| Communautés | fiche publique, sans coordonnées de référent | ses communautés uniquement (403 pour les autres) | tout, y compris création et suppression |
+| Événements | événements publiés, sans budget, note interne ni liste nominative ; intervenants ayant donné leur accord | ceux de ses communautés ; création et mise à jour (statuts `Brouillon` et `À valider`, sans budget) | tout |
+| Communautés | présentation publique validée, sans référent ni suivi du partenariat | ses communautés uniquement (403 pour les autres) | tout, y compris création et suppression |
 | Conventions | aucun accès | aucun accès | lecture et gestion |
 | Documents | documents marqués « public » | ceux de ses communautés, hors « confidentiel » ; dépôt de comptes rendus | tout, y compris « confidentiel » |
+| Tableau de bord (`/gestion`) | aucun accès | ses communautés | tout |
 | Indicateurs, export | totaux publics | ceux de ses communautés | tout |
 | Mémoire IA | données publiques | données de ses communautés | tout ; bilans |
 | Notion, comptes, journal d'audit | aucun accès | aucun accès | gestion |
@@ -98,7 +113,7 @@ Propriétés Notion reconnues (insensibles à la casse et aux accents) : titre (
 |---|---|---|
 | GET, POST | `/api/events` | liste filtrée selon le rôle, création (compte) |
 | GET, PATCH, DELETE | `/api/events/{id}` | fiche (identifiant ou slug) |
-| GET, POST | `/api/communities` · `/api/communities/{id}` | communautés |
+| GET, POST | `/api/communities` · `/api/communities/{id}` | communautés (`q`, `domain`, `theme`) ; écriture réservée à l'administration |
 | GET, POST | `/api/conventions` | administration : liste (`status`, `communityId`), enregistrement |
 | GET, PATCH, DELETE | `/api/conventions/{id}` | administration : convention |
 | POST | `/api/conventions/propose` | administration : texte d'une convention → champs proposés (`externalAi: { authorized, justification }` pour un modèle externe) |

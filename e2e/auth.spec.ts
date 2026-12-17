@@ -35,8 +35,12 @@ test.describe("espace administrateur", () => {
   });
 
   test("un bouton d'écriture propose la connexion, de mauvais identifiants sont refusés", async ({ page }) => {
+    // La vitrine ne montre aucun bouton d'écriture à un visiteur…
     await page.goto("/evenements");
-    await page.getByRole("button", { name: "Nouvel événement" }).first().click();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Nouvel événement" })).toHaveCount(0);
+    // … et l'adresse directe du formulaire demande d'abord la connexion.
+    await page.goto("/evenements?nouveau=1");
     const dialog = page.getByRole("dialog", { name: "Connexion requise" });
     await expect(dialog).toBeVisible();
     // Une adresse inconnue et un mauvais mot de passe reçoivent la même réponse.
