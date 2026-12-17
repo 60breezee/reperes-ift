@@ -49,7 +49,7 @@ test.describe("espace de gestion", () => {
       await expect(total).toHaveText(String(before + 1));
       const feed = page.getByRole("list", { name: "Dernières opérations consignées" });
       await expect(feed.getByText("Création d'un événement").first()).toBeVisible();
-      await expect(feed.getByRole("link", { name: EVENT_TITLE })).toHaveAttribute("href", `/evenements/${created.slug}`);
+      await expect(feed.getByRole("link", { name: EVENT_TITLE }).first()).toHaveAttribute("href", `/evenements/${created.slug}`);
       expect(await page.evaluate(() => (window as unknown as { __sameDocument?: boolean }).__sameDocument)).toBe(true);
     } finally {
       await asAdmin(browser, info.project.use.baseURL, async (admin, csrf) => {

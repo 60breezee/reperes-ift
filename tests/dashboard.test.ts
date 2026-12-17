@@ -149,6 +149,11 @@ describe("fil d'activité", () => {
     expect(lines.every((l) => l.subject === null && l.href === null)).toBe(true);
   });
 
+  it("ne rattache pas une suppression à une fiche qui aurait repris le même identifiant", () => {
+    const [line] = recentActivity([entry("1", { action: "event.delete" })], lookup, now);
+    expect(line).toMatchObject({ what: "Suppression d'un événement", subject: null, href: null });
+  });
+
   it("se limite aux dernières lignes demandées", () => {
     const many = Array.from({ length: 12 }, (_, i) => entry(String(i), {}));
     expect(recentActivity(many, lookup, now)).toHaveLength(5);

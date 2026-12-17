@@ -181,8 +181,10 @@ export function recentActivity(
     .filter((e) => e.outcome !== "succes" || !ROUTINE.test(e.action))
     .slice(0, limit)
     .map((e) => {
-      const event = e.resourceType === "event" && e.resourceId ? lookup.events.get(e.resourceId) : undefined;
-      const community = e.resourceType === "community" && e.resourceId ? lookup.communities.get(e.resourceId) : undefined;
+      // Une fiche supprimée n'a plus de titre : son identifiant peut avoir été repris par une fiche plus récente.
+      const named = e.resourceId && !e.action.endsWith(".delete") ? e.resourceId : null;
+      const event = e.resourceType === "event" && named ? lookup.events.get(named) : undefined;
+      const community = e.resourceType === "community" && named ? lookup.communities.get(named) : undefined;
       return {
         id: e.id,
         at: e.at,
