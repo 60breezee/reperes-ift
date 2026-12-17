@@ -1,33 +1,62 @@
 "use client";
 
-import { AdminSheet } from "../admin";
-import { Pencil, Plus } from "lucide-react";
-import { AdminGate } from "../admin";
+import { Pencil, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import type { Community } from "@/lib/types";
+import { COMMUNITY_LINK_LABELS } from "@/lib/labels";
+import { COMMUNITY_LINK_KINDS, type Community, type CommunityLink, type CommunityLinkKind } from "@/lib/types";
+import { AdminGate, AdminSheet } from "../admin";
 import { buttonClass } from "../ui";
 import { Field, FormError, sendJson } from "./fields";
 
-/** Ajout ou mise à jour d'une communauté : nom, secteur, description et lien facultatif. */
+const splitList = (text: string, separator: RegExp) => [...new Set(text.split(separator).map((x) => x.trim()).filter(Boolean))];
+
+function initialState(community?: Community) {
+  return {
+    name: community?.name ?? "",
+    domain: community?.domain ?? "",
+    description: community?.description ?? "",
+    website: community?.website ?? "",
+    themes: (community?.themes ?? []).join(", "),
+    publicEmail: community?.publicEmail ?? "",
+    links: (community?.links ?? []).map((l) => ({ ...l })) as CommunityLink[],
+    highlights: (community?.highlights ?? []).join("\n"),
+    iftPartner: community?.iftPartner === true,
+  };
+}
+
+/**
+ * Ajout ou mise à jour d'une communauté. La partie « Présentation publique » alimente l'annuaire
+ * et la fiche visibles de tous : elle est saisie par l'administration, qui en valide ainsi le contenu.
+ */
 export function CommunityForm({ community, onSaved }: { community?: Community; onSaved: (c: Community) => void }) {
   const router = useRouter();
   const id = useId();
-  const [v, setV] = useState(() =>
-    community
-      ? { name: community.name, domain: community.domain, description: community.description, website: community.website ?? "" }
-      : { name: "", domain: "", description: "", website: "" },
-  );
+  const [v, setV] = useState(() => initialState(community));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const set = (k: keyof typeof v, value: string) => setV((s) => ({ ...s, [k]: value }));
+  const set = <K extends keyof typeof v>(k: K, value: (typeof v)[K]) => setV((s) => ({ ...s, [k]: value }));
+  const setLink = (i: number, patch: Partial<CommunityLink>) => set("links", v.links.map((l, j) => (j === i ? { ...l, ...patch } : l)));
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      const body = { name: v.name.trim(), domain: v.domain.trim(), description: v.description.trim(), website: v.website.trim() || null };
+      const themes = splitList(v.themes, /[,;\n]/);
+      const highlights = splitList(v.highlights, /\n/);
+      const links = v.links.map((l) => ({ kind: l.kind, url: l.url.trim() })).filter((l) => l.url);
+      const body = {
+        name: v.name.trim(),
+        domain: v.domain.trim(),
+        description: v.description.trim(),
+        website: v.website.trim() || null,
+        themes: themes.length ? themes : null,
+        publicEmail: v.publicEmail.trim() || null,
+        links: links.length ? links : null,
+        highlights: highlights.length ? highlights : null,
+        iftPartner: v.iftPartner,
+      };
       const res = community
         ? await sendJson<{ community: Community }>(`/api/communities/${encodeURIComponent(community.id)}`, "PATCH", body)
         : await sendJson<{ community: Community }>("/api/communities", "POST", body);
@@ -51,9 +80,49 @@ export function CommunityForm({ community, onSaved }: { community?: Community; o
       <Field label="Description" htmlFor={`${id}-desc`}>
         <textarea id={`${id}-desc`} name="description" rows={4} maxLength={2000} value={v.description} onChange={(e) => set("description", e.target.value)} className="field text-[14px]" />
       </Field>
-      <Field label="Site ou page publique (facultatif)" htmlFor={`${id}-lien`}>
-        <input id={`${id}-lien`} name="website" type="url" value={v.website} onChange={(e) => set("website", e.target.value)} className="field" placeholder="https://" />
-      </Field>
+
+      <div role="group" aria-labelledby={`${id}-public`} className="flex flex-col gap-5 border-t border-line pt-5">
+        <h3 id={`${id}-public`} className="text-[15px] font-bold leading-[22px] text-ink">Présentation publique</h3>
+        <p className="-mt-3 text-[12.5px] leading-[18px] text-stone">Ces informations paraissent dans l&apos;annuaire et sur la fiche, visibles de tous. N&apos;y portez que ce que la communauté publie elle-même : aucune coordonnée personnelle.</p>
+        <Field label="Technologies et thématiques (facultatif)" hint="Séparées par des virgules. Elles servent de filtres dans l'annuaire. Ex. No-code, Design, IA générative." htmlFor={`${id}-themes`}>
+          <input id={`${id}-themes`} name="themes" maxLength={500} value={v.themes} onChange={(e) => set("themes", e.target.value)} className="field" />
+        </Field>
+        <Field label="Site ou page publique (facultatif)" htmlFor={`${id}-lien`}>
+          <input id={`${id}-lien`} name="website" type="url" value={v.website} onChange={(e) => set("website", e.target.value)} className="field" placeholder="https://" />
+        </Field>
+        <Field label="Adresse de contact publique (facultatif)" hint="Adresse générique de la communauté, distincte de celle de son référent." htmlFor={`${id}-mail`}>
+          <input id={`${id}-mail`} name="publicEmail" type="email" maxLength={200} value={v.publicEmail} onChange={(e) => set("publicEmail", e.target.value)} className="field" />
+        </Field>
+        <div className="flex flex-col gap-2">
+          <span className="mono-label">Réseaux sociaux (facultatif)</span>
+          {v.links.map((link, i) => (
+            <div key={i} className="grid grid-cols-[minmax(0,140px)_minmax(0,1fr)_auto] items-center gap-2">
+              <select aria-label={`Réseau ${i + 1}`} value={link.kind} onChange={(e) => setLink(i, { kind: e.target.value as CommunityLinkKind })} className="field">
+                {COMMUNITY_LINK_KINDS.map((k) => <option key={k} value={k}>{COMMUNITY_LINK_LABELS[k]}</option>)}
+              </select>
+              <input aria-label={`Adresse du réseau ${i + 1}`} type="url" required value={link.url} onChange={(e) => setLink(i, { url: e.target.value })} className="field" placeholder="https://" />
+              <button type="button" aria-label={`Retirer le réseau ${i + 1}`} onClick={() => set("links", v.links.filter((_, j) => j !== i))} className="grid size-11 place-items-center rounded-card border border-line text-ink-2 transition-colors hover:border-err hover:text-err">
+                <X aria-hidden className="size-4" strokeWidth={1.8} />
+              </button>
+            </div>
+          ))}
+          {v.links.length < 10 ? (
+            <button type="button" onClick={() => set("links", [...v.links, { kind: "linkedin", url: "" }])} className="inline-flex h-10 items-center gap-2 self-start text-[13.5px] font-semibold text-blue hover:text-blue-hover">
+              <Plus aria-hidden className="size-4" strokeWidth={2} /> Ajouter un réseau
+            </button>
+          ) : null}
+        </div>
+        <Field label="Réalisations et collaborations confirmées (facultatif)" hint="Une par ligne. N'indiquez que des faits confirmés." htmlFor={`${id}-faits`}>
+          <textarea id={`${id}-faits`} name="highlights" rows={4} maxLength={4000} value={v.highlights} onChange={(e) => set("highlights", e.target.value)} className="field text-[14px]" />
+        </Field>
+        <label className="flex items-start gap-2.5 text-[13.5px] leading-[20px] text-ink-2">
+          <input type="checkbox" name="iftPartner" className="mt-0.5 accent-[var(--blue)]" checked={v.iftPartner} onChange={(e) => set("iftPartner", e.target.checked)} />
+          <span>
+            <strong className="text-ink">Partenariat avec l&apos;IFT officiellement validé.</strong> Cochée, la mention « Partenaire de l&apos;IFT » paraît sur la fiche publique ; sinon, aucun statut de partenariat n&apos;est affiché au public.
+          </span>
+        </label>
+      </div>
+
       <FormError message={error} />
       <div className="border-t border-line pt-5">
         <button type="submit" disabled={busy || v.name.trim().length < 2 || v.domain.trim().length < 2} className={buttonClass.primary}>

@@ -318,6 +318,7 @@ export const eventFiltersSchema = z.object({
 export const communityFiltersSchema = z.object({
   q: optionalText,
   domain: optionalText,
+  theme: optionalText,
 });
 
 export const documentFiltersSchema = z.object({

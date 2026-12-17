@@ -35,7 +35,8 @@ export function filterCommunities<T extends Community>(communities: T[], filters
   return communities
     .filter((c) => {
       if (filters.domain && normalize(c.domain) !== normalize(filters.domain)) return false;
-      if (q && !normalize([c.name, c.domain, c.description].join(" ")).includes(q)) return false;
+      if (filters.theme && !(c.themes ?? []).some((t) => normalize(t) === normalize(filters.theme!))) return false;
+      if (q && !normalize([c.name, c.domain, c.description, ...(c.themes ?? [])].join(" ")).includes(q)) return false;
       return true;
     })
     .sort((a, b) => b.eventsCount - a.eventsCount || a.name.localeCompare(b.name, "fr"));

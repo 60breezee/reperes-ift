@@ -52,6 +52,8 @@ export interface EventFilters {
 export interface CommunityFilters {
   q?: string;
   domain?: string;
+  /** Technologie ou thématique (comparaison insensible à la casse et aux accents). */
+  theme?: string;
 }
 
 export interface ConventionFilters {
