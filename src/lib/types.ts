@@ -42,6 +42,17 @@ export interface EventReport {
   source: "ia" | "modele" | "manuel";
 }
 
+/**
+ * Intervenant d'un événement. Son nom et sa fonction ne sont publiés que si `consent` est vrai :
+ * la personne a donné son accord explicite à cette publication.
+ */
+export interface Speaker {
+  name: string;
+  /** Fonction, organisation ou sujet de l'intervention. */
+  role?: string | null;
+  consent: boolean;
+}
+
 export interface Event {
   id: string;
   slug: string;
@@ -67,6 +78,12 @@ export interface Event {
   budget?: number | null;
   /** Note d'impact auprès de la jeunesse, saisie par l'équipe. */
   impactNote?: string | null;
+  /** Intervenants annoncés. Seuls ceux qui ont consenti à la publication sont visibles du public. */
+  speakers?: Speaker[] | null;
+  /** Informations pratiques publiques : accès, public visé, matériel, modalités de participation. */
+  practicalInfo?: string | null;
+  /** Page publique d'information ou d'inscription tenue par l'organisateur. */
+  infoUrl?: string | null;
   summary: string;
   notes: string;
   report: EventReport | null;
@@ -94,6 +111,15 @@ export interface Convention {
 
 export type PartnershipStatus = "actif" | "en-pause" | "a-relancer";
 
+export const COMMUNITY_LINK_KINDS = ["linkedin", "facebook", "instagram", "x", "youtube", "whatsapp", "telegram", "github", "autre"] as const;
+export type CommunityLinkKind = (typeof COMMUNITY_LINK_KINDS)[number];
+
+/** Réseau social ou page publique d'une communauté. */
+export interface CommunityLink {
+  kind: CommunityLinkKind;
+  url: string;
+}
+
 export interface Community {
   id: string;
   slug: string;
@@ -110,6 +136,19 @@ export interface Community {
   partnershipStatus?: PartnershipStatus | null;
   /** Site ou page publique de la communauté. */
   website?: string | null;
+  /**
+   * Vitrine publique : informations saisies et validées par l'administration de l'IFT avant
+   * publication. Elles ne contiennent aucune coordonnée privée.
+   */
+  /** Technologies et thématiques, pour les filtres de l'annuaire. */
+  themes?: string[] | null;
+  /** Adresse de contact publique de la communauté (distincte de celle du référent). */
+  publicEmail?: string | null;
+  links?: CommunityLink[] | null;
+  /** Réalisations et collaborations confirmées. */
+  highlights?: string[] | null;
+  /** Partenariat avec l'IFT officiellement validé : seul ce champ autorise sa mention publique. */
+  iftPartner?: boolean | null;
 }
 
 export type DocumentType = "convention" | "compte-rendu" | "bilan" | "fiche";

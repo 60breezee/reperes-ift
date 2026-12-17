@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { EVENT_TIME_ERROR, sameDayEndFollowsStart } from "./schedule";
+import { COMMUNITY_LINK_KINDS } from "./types";
 import type {
   Community,
   Convention,
@@ -21,6 +22,10 @@ const slug = z
   .min(2)
   .max(120)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Identifiant d'URL invalide (minuscules, chiffres et tirets).");
+
+/** Adresse web publique : http(s) uniquement, pour qu'aucun autre schéma d'URL ne soit rendu en lien. */
+const httpUrl = z.string().max(500).regex(/^https?:\/\/[^\s<>"']+$/i, "Adresse web invalide (https://…).");
+const optionalHttpUrl = z.union([z.literal(""), httpUrl]).nullable().optional();
 
 export const eventCategorySchema = z.enum([
   "spectacle",
@@ -86,6 +91,13 @@ export const eventSchema = z.object({
     .optional(),
   budget: z.number().int().nonnegative().nullable().optional(),
   impactNote: z.string().max(2000).nullable().optional(),
+  speakers: z
+    .array(z.object({ name: z.string().trim().min(2).max(120), role: z.string().trim().max(200).nullable().optional(), consent: z.boolean() }))
+    .max(40)
+    .nullable()
+    .optional(),
+  practicalInfo: z.string().max(2000).nullable().optional(),
+  infoUrl: optionalHttpUrl,
   summary: z.string().max(2000),
   notes: z.string().max(8000),
   report: eventReportSchema.nullable(),
@@ -129,7 +141,12 @@ export const communitySchema = z.object({
   notionPageId: z.string().nullable(),
   partnershipStatus: partnershipStatusSchema.nullable().optional(),
   contactEmail: z.union([z.literal(""), z.string().email("Adresse e-mail invalide.")]).nullable().optional(),
-  website: z.union([z.literal(""), z.string().url("Adresse web invalide (https://…).")]).nullable().optional(),
+  website: optionalHttpUrl,
+  themes: z.array(z.string().trim().min(2).max(40)).max(12).nullable().optional(),
+  publicEmail: z.union([z.literal(""), z.string().email("Adresse e-mail invalide.")]).nullable().optional(),
+  links: z.array(z.object({ kind: z.enum(COMMUNITY_LINK_KINDS), url: httpUrl })).max(10).nullable().optional(),
+  highlights: z.array(z.string().trim().min(3).max(300)).max(20).nullable().optional(),
+  iftPartner: z.boolean().nullable().optional(),
 }) satisfies z.ZodType<Community>;
 
 export const communityInputSchema = communitySchema

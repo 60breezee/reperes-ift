@@ -82,6 +82,13 @@ const FIELD_LABELS: Record<string, string> = {
   role: "Rôle",
   justification: "Justification",
   visibility: "Diffusion",
+  speakers: "Intervenants",
+  practicalInfo: "Informations pratiques",
+  infoUrl: "Lien d'information ou d'inscription",
+  themes: "Thématiques",
+  publicEmail: "Adresse de contact publique",
+  links: "Réseaux sociaux",
+  highlights: "Réalisations et collaborations",
 };
 
 /** Message d'erreur lisible : remplace les formulations génériques de validation. */

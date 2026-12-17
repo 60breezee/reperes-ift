@@ -1,4 +1,5 @@
 import type {
+  CommunityLinkKind,
   ConventionStatus,
   DocumentType,
   DocumentVisibility,
@@ -46,6 +47,18 @@ export const PARTNERSHIP_STATUS: Record<PartnershipStatus, { label: string; tone
   actif: { label: "Actif", tone: "ok" },
   "en-pause": { label: "En pause", tone: "neutral" },
   "a-relancer": { label: "À relancer", tone: "warn" },
+};
+
+export const COMMUNITY_LINK_LABELS: Record<CommunityLinkKind, string> = {
+  linkedin: "LinkedIn",
+  facebook: "Facebook",
+  instagram: "Instagram",
+  x: "X (Twitter)",
+  youtube: "YouTube",
+  whatsapp: "WhatsApp",
+  telegram: "Telegram",
+  github: "GitHub",
+  autre: "Autre page",
 };
 
 export const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = {

@@ -1,5 +1,5 @@
 import type { DashboardStats } from "../repository/types";
-import type { Community, DocumentRecord, DocumentVisibility, Event, EventStatus } from "../types";
+import type { Community, DocumentRecord, DocumentVisibility, Event, EventStatus, Speaker } from "../types";
 import type { Actor, Role } from "./roles";
 
 /**
@@ -12,6 +12,7 @@ const ACCOUNTS: readonly Role[] = ["ADMIN_IFT", "COMMUNITY_MANAGER"];
 const EVERYONE: readonly Role[] = ["ADMIN_IFT", "COMMUNITY_MANAGER", "PUBLIC"];
 
 export const PERMISSIONS = {
+  "dashboard:read": ACCOUNTS,
   "events:read": EVERYONE,
   "events:create": ACCOUNTS,
   "events:update": ACCOUNTS,
@@ -61,7 +62,10 @@ export function communityAccess(actor: Pick<Actor, "role" | "communityIds">, com
   return "public";
 }
 
-/** Fiche communauté selon le niveau d'accès. Un visiteur ne reçoit aucune coordonnée de référent. */
+/**
+ * Fiche communauté selon le niveau d'accès. Un visiteur ne reçoit que la présentation publique,
+ * validée par l'administration : jamais le référent, ses coordonnées, l'effectif ni le suivi du partenariat.
+ */
 export function projectCommunity(community: Community, access: Access, eventsCount = community.eventsCount): Community {
   if (access === "full") return community;
   if (access === "manager") return { ...community, eventsCount, notionPageId: null };
@@ -74,6 +78,12 @@ export function projectCommunity(community: Community, access: Access, eventsCou
     eventsCount,
     notionPageId: null,
     website: community.website ?? null,
+    themes: community.themes ?? null,
+    publicEmail: community.publicEmail ?? null,
+    links: community.links ?? null,
+    highlights: community.highlights ?? null,
+    // Le partenariat n'est mentionné publiquement que s'il est officiellement validé.
+    iftPartner: community.iftPartner === true,
   };
 }
 
@@ -96,9 +106,15 @@ export function eventAccess(actor: Pick<Actor, "role" | "communityIds">, event: 
 
 export type ScopedEvent = Event & { participantsCount?: number };
 
+/** Intervenants publiables : ceux qui ont donné leur accord explicite, réduits à leur nom et à leur fonction. */
+export function publishedSpeakers(event: Pick<Event, "speakers">): Speaker[] {
+  return (event.speakers ?? []).filter((s) => s.consent === true).map((s) => ({ name: s.name, role: s.role ?? null, consent: true }));
+}
+
 /**
  * Fiche événement selon le niveau d'accès.
- * - Visiteur : informations de programmation uniquement (ni notes internes, ni budget, ni bilan, ni liste nominative).
+ * - Visiteur : informations de programmation uniquement (ni notes internes, ni budget, ni bilan, ni liste nominative) ;
+ *   un intervenant n'y figure que s'il a consenti à la publication de son nom.
  * - Responsable : fiche de travail de ses événements, sans budget ni liste nominative (seul l'effectif est conservé).
  */
 export function projectEvent(event: Event, access: Access): ScopedEvent {
@@ -121,6 +137,9 @@ export function projectEvent(event: Event, access: Access): ScopedEvent {
     expectedAttendees: event.expectedAttendees ?? null,
     actualAttendees: event.actualAttendees ?? null,
     ...counted,
+    speakers: publishedSpeakers(event),
+    practicalInfo: event.practicalInfo ?? null,
+    infoUrl: event.infoUrl ?? null,
     summary: event.summary,
     notes: "",
     report: null,
@@ -144,6 +163,9 @@ export const MANAGER_EVENT_FIELDS = [
   "expectedAttendees",
   "actualAttendees",
   "impactNote",
+  "speakers",
+  "practicalInfo",
+  "infoUrl",
   "summary",
   "notes",
   "communityIds",
