@@ -117,7 +117,7 @@ export default async function DashboardPage() {
     <div className="bg-[#F8F9FC] px-5 pb-14 pt-6 md:px-10">
       <div className="mx-auto grid w-full max-w-[1360px] gap-[18px]">
         {/* Rangée haute : héro (7) + indicateurs (5) */}
-        <section aria-label="Présentation et indicateurs" className="grid gap-[18px] xl:grid-cols-12 xl:grid-rows-[318px]">
+        <section aria-label="Présentation et indicateurs" className="grid gap-[18px] xl:grid-cols-12 xl:grid-rows-[minmax(318px,auto)]">
           <Reveal className="xl:col-span-7">
             <div className="relative grid h-full overflow-hidden rounded-[2px] bg-[linear-gradient(135deg,#3D62B0_0%,#3558A2_42%,#243F7A_100%)] text-white shadow-[0_14px_30px_-18px_rgba(36,63,122,.55)] md:grid-cols-[minmax(0,1fr)_292px]">
               <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(255,255,255,.06)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.06)_1px,transparent_1px)] bg-[size:36px_36px] [mask-image:linear-gradient(110deg,#000_0%,transparent_70%)]" />
@@ -131,7 +131,7 @@ export default async function DashboardPage() {
                 </p>
                 <p className="mt-3 text-[12px] leading-[16px] text-white/75 tabular-nums">Situation au {formatDate(today)}</p>
                 <LiveStatus updatedAt={formatTime(now)} />
-                <div className="mt-6 flex flex-wrap gap-2.5 md:mt-auto">
+                <div className="mt-6 flex flex-wrap gap-2.5 md:mt-auto md:pt-5">
                   <AdminGate scope="manager">
                   <Link href="/evenements?nouveau=1" className="inline-flex h-10 items-center gap-[7px] whitespace-nowrap rounded-[2px] bg-white px-4 text-[13.5px] font-semibold text-[#243F7A] transition-transform duration-150 hover:-translate-y-px active:scale-[0.98]">
                     <Plus aria-hidden className="size-4" strokeWidth={1.9} /> Nouvel événement

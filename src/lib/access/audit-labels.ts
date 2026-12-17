@@ -18,6 +18,7 @@ export const AUDIT_RESOURCES: Record<string, string> = {
   ai: "Assistant IA",
   notion: "Notion",
   stats: "Indicateurs",
+  dashboard: "Tableau de bord",
   export: "Export",
 };
 
@@ -66,6 +67,7 @@ const ACTIONS: Record<string, string> = {
   "notion.records": "Lecture des fiches Notion",
   "notion.status": "État de la connexion Notion",
   "stats.read": "Consultation des indicateurs",
+  "dashboard.read": "Consultation du tableau de bord",
   "export.impact": "Export du tableau d'impact",
 };
 
