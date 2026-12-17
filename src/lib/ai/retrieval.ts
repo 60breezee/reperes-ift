@@ -54,6 +54,7 @@ export function buildCorpus(events: Event[], communities: Community[], documents
       date: null,
       text: [
         `${c.name} (${c.domain}). ${c.description}`,
+        c.themes?.length ? `Thématiques : ${c.themes.join(", ")}.` : "",
         conventions ? `Conventions enregistrées : ${conventions.filter((x) => x.communityId === c.id).length}.` : "",
         c.contactName ? `Référent : ${c.contactName}${c.contactRole ? `, ${c.contactRole}` : ""}.` : "",
       ]
@@ -64,7 +65,7 @@ export function buildCorpus(events: Event[], communities: Community[], documents
       type: "espace" as const,
       id: s,
       title: SPACES[s].label,
-      href: "/#lieux",
+      href: `/evenements?espace=${s}`,
       date: null,
       text: `Espace de l'IFT : ${SPACES[s].label}. Capacité : ${SPACES[s].detail}.`,
     })),

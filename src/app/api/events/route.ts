@@ -1,4 +1,4 @@
-import { managerEventCreateIssue, managerEventFields, isManager, projectEvent } from "@/lib/access/policy";
+import { managerEventCreateIssue, managerEventFields, isManager, projectEvent, speakersDetail } from "@/lib/access/policy";
 import { audit, authorize, deny, getScopedData } from "@/lib/auth";
 import { handleError, ok, readBody, readQuery } from "@/lib/api";
 import { getRepository } from "@/lib/repository";
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     }
     const repo = await getRepository();
     const event = await repo.createEvent(input);
-    await audit(actor, { ...target, resourceId: event.id });
+    await audit(actor, { ...target, resourceId: event.id, ...(input.speakers?.length ? { detail: speakersDetail(input.speakers) } : {}) });
     return ok({ event: projectEvent(event, isManager(actor) ? "manager" : "full") }, { status: 201 });
   } catch (error) {
     return handleError(error);

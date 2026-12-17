@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isManager, managerEventFields, managerEventUpdateIssue, projectEvent } from "@/lib/access/policy";
+import { isManager, managerEventFields, managerEventUpdateIssue, projectEvent, speakersDetail } from "@/lib/access/policy";
 import { audit, authorize, deny, getScopedData } from "@/lib/auth";
 import { fail, handleError, notFound, ok, parseBody, readJson } from "@/lib/api";
 import { getRepository } from "@/lib/repository";
@@ -54,11 +54,11 @@ export async function PATCH(request: Request, { params }: Context) {
     }
     const event = await repo.updateEvent(current.id, patch);
     if (!event) return notFound("Événement");
-    await audit(actor, {
-      ...target,
-      resourceId: event.id,
-      ...(patch.participants !== undefined ? { detail: { listeNominative: named ? "importée" : "retirée", consentementAtteste: named } } : {}),
-    });
+    const detail = {
+      ...(patch.participants !== undefined ? { listeNominative: named ? "importée" : "retirée", consentementAtteste: named } : {}),
+      ...(patch.speakers !== undefined ? speakersDetail(patch.speakers) : {}),
+    };
+    await audit(actor, { ...target, resourceId: event.id, ...(Object.keys(detail).length ? { detail } : {}) });
     return ok({ event: projectEvent(event, isManager(actor) ? "manager" : "full") });
   } catch (error) {
     return handleError(error);

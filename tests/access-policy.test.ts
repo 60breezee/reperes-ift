@@ -67,7 +67,8 @@ describe("communautés et événements", () => {
     const [community] = await repo.listCommunities({ q: "Pros de la Tech" });
     const withContact = { ...community, contactName: "Ama Référente", contactRole: "Présidente", partnershipStatus: "actif" as const };
     const publicCard = projectCommunity(withContact, "public");
-    expect(Object.keys(publicCard).sort()).toEqual(["description", "domain", "eventsCount", "id", "name", "notionPageId", "slug", "website"]);
+    expect(Object.keys(publicCard).sort()).toEqual(["description", "domain", "eventsCount", "highlights", "id", "iftPartner", "links", "name", "notionPageId", "publicEmail", "slug", "themes", "website"]);
+    expect(publicCard.iftPartner).toBe(false);
     expect(JSON.stringify(publicCard)).not.toContain("Ama Référente");
     expect(projectCommunity(withContact, "manager").contactName).toBe("Ama Référente");
 

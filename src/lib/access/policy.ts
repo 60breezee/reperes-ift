@@ -111,6 +111,12 @@ export function publishedSpeakers(event: Pick<Event, "speakers">): Speaker[] {
   return (event.speakers ?? []).filter((s) => s.consent === true).map((s) => ({ name: s.name, role: s.role ?? null, consent: true }));
 }
 
+/** Trace d'audit d'une liste d'intervenants : des effectifs, jamais de noms. */
+export function speakersDetail(speakers: Speaker[] | null | undefined): { intervenants: number; accordPublication: number } {
+  const list = speakers ?? [];
+  return { intervenants: list.length, accordPublication: list.filter((s) => s.consent === true).length };
+}
+
 /**
  * Fiche événement selon le niveau d'accès.
  * - Visiteur : informations de programmation uniquement (ni notes internes, ni budget, ni bilan, ni liste nominative) ;

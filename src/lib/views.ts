@@ -2,7 +2,7 @@ import { isTechCommunity } from "./tech";
 import { eventImage } from "./brand";
 import { formatShortDate, todayIso } from "./dates";
 import { CATEGORY_LABELS, EVENT_STATUS, SPACES, type Tone } from "./labels";
-import type { Community, DocumentRecord, Event, EventReport } from "./types";
+import type { Community, DocumentRecord, Event, EventReport, Speaker } from "./types";
 
 export interface EventView {
   id: string;
@@ -35,6 +35,10 @@ export interface EventView {
   actual: number | null;
   summary: string;
   impactNote: string;
+  /** Intervenants transmis au rôle connecté : le public ne reçoit que ceux qui ont donné leur accord. */
+  speakers: Speaker[];
+  practicalInfo: string;
+  infoUrl: string;
   communityIds: string[];
   communities: { id: string; name: string; slug: string }[];
   /** Événement numérique ou porté par une communauté tech. */
@@ -101,6 +105,9 @@ export function toEventView(event: Event, communities: Community[], documents: D
     actual: event.actualAttendees ?? null,
     summary: event.summary,
     impactNote: event.impactNote ?? "",
+    speakers: event.speakers ?? [],
+    practicalInfo: event.practicalInfo ?? "",
+    infoUrl: event.infoUrl ?? "",
     communityIds: event.communityIds,
     communities: partners.map((c) => ({ id: c.id, name: c.name, slug: c.slug })),
     isTech: event.category === "numerique" || partners.some(isTechCommunity),

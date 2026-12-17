@@ -33,7 +33,7 @@ const MONTH_LABELS = ["janvier", "février", "mars", "avril", "mai", "juin", "ju
 
 function spaceCitation(space: IftSpace): Citation {
   const s = SPACES[space];
-  return { type: "espace", id: space, title: s.label, href: "/#lieux", extrait: s.detail || s.label };
+  return { type: "espace", id: space, title: s.label, href: `/evenements?espace=${space}`, extrait: s.detail || s.label };
 }
 
 /** « 12 décembre 2026, 16:00 – 18:00 ». */

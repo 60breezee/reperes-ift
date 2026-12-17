@@ -1,7 +1,7 @@
 "use client";
 
 import { AdminGate, AdminSheet, useAdmin } from "../admin";
-import { Pencil, Plus } from "lucide-react";
+import { Pencil, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { MANAGER_EVENT_STATUSES } from "@/lib/access/policy";
@@ -20,8 +20,10 @@ const STATUS_OPTIONS: EventStatus[] = ["planifie", "confirme", "termine", "annul
 
 export type CommunityOption = { id: string; name: string };
 
+type SpeakerRow = { name: string; role: string; consent: boolean };
+
 function emptyState(today: string, status: EventStatus = "planifie") {
-  return { title: "", category: "numerique" as EventCategory, startDate: today, endDate: "", startTime: "", endTime: "", space: "salle-conference" as IftSpace, venue: "", status, expected: "", actual: "", impactNote: "", summary: "", communityIds: [] as string[] };
+  return { speakers: [] as SpeakerRow[], practicalInfo: "", infoUrl: "", title: "", category: "numerique" as EventCategory, startDate: today, endDate: "", startTime: "", endTime: "", space: "salle-conference" as IftSpace, venue: "", status, expected: "", actual: "", impactNote: "", summary: "", communityIds: [] as string[] };
 }
 
 function fromView(e: EventView) {
@@ -40,6 +42,9 @@ function fromView(e: EventView) {
     impactNote: e.impactNote,
     summary: e.summary,
     communityIds: e.communityIds,
+    speakers: e.speakers.map((p) => ({ name: p.name, role: p.role ?? "", consent: p.consent === true })),
+    practicalInfo: e.practicalInfo,
+    infoUrl: e.infoUrl,
   };
 }
 
@@ -56,6 +61,7 @@ export function EventForm({ event, communities, today, onSaved, onDeleted }: { e
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = <K extends keyof typeof v>(k: K, value: (typeof v)[K]) => setV((s) => ({ ...s, [k]: value }));
+  const setSpeaker = (index: number, patch: Partial<SpeakerRow>) => setV((s) => ({ ...s, speakers: s.speakers.map((p, i) => (i === index ? { ...p, ...patch } : p)) }));
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -65,9 +71,15 @@ export function EventForm({ event, communities, today, onSaved, onDeleted }: { e
     const expected = v.expected.trim() === "" ? null : Number(v.expected);
     const dateInvalid = Boolean(v.endDate && v.endDate < v.startDate);
     const timeInvalid = !sameDayEndFollowsStart(v);
+    const speakers = v.speakers.map((p) => ({ name: p.name.trim(), role: p.role.trim() || null, consent: p.consent })).filter((p) => p.name || p.role);
+    const infoUrl = v.infoUrl.trim();
     const problem =
       v.title.trim().length < 3
         ? "Titre : 3 caractères minimum."
+        : speakers.some((p) => p.name.length < 2)
+          ? "Intervenants : indiquez le nom de chaque personne."
+        : infoUrl && !/^https?:\/\/\S+$/i.test(infoUrl)
+          ? "Lien d'information : une adresse web complète (https://…)."
         : manager && !v.communityIds.some((c) => own.includes(c))
           ? "Rattachez l'événement à l'une de vos communautés."
         : dateInvalid
@@ -99,6 +111,9 @@ export function EventForm({ event, communities, today, onSaved, onDeleted }: { e
       impactNote: v.impactNote.trim() || null,
       summary: v.summary.trim(),
       communityIds: v.communityIds,
+      speakers: speakers.length ? speakers : null,
+      practicalInfo: v.practicalInfo.trim() || null,
+      infoUrl: infoUrl || null,
     };
     try {
       const res = event
@@ -185,6 +200,42 @@ export function EventForm({ event, communities, today, onSaved, onDeleted }: { e
       <Field label="Résumé" htmlFor={`${id}-resume`}>
         <textarea id={`${id}-resume`} name="summary" rows={3} maxLength={2000} value={v.summary} onChange={(e) => set("summary", e.target.value)} className="field text-[14px]" />
       </Field>
+      <div role="group" aria-labelledby={`${id}-publique`} className="flex flex-col gap-5 border-t border-line pt-5">
+        <div>
+          <h3 id={`${id}-publique`} className="text-[15px] font-semibold leading-[22px]">Page publique de l&apos;événement</h3>
+          <p className="mt-1 text-[12.5px] leading-[19px] text-stone">Ces informations paraissent sur la page de l&apos;événement, visible sans compte.</p>
+        </div>
+        <fieldset className="flex flex-col gap-3">
+          <legend className="mono-label mb-1.5">Intervenants</legend>
+          {v.speakers.map((p, i) => (
+            <div key={i} className="flex flex-col gap-2 border border-line p-3">
+              <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+                <input aria-label={`Nom de l'intervenant ${i + 1}`} maxLength={120} value={p.name} onChange={(e) => setSpeaker(i, { name: e.target.value })} className="field" placeholder="Nom" />
+                <input aria-label={`Fonction de l'intervenant ${i + 1}`} maxLength={200} value={p.role} onChange={(e) => setSpeaker(i, { role: e.target.value })} className="field" placeholder="Fonction, sujet (facultatif)" />
+                <button type="button" onClick={() => set("speakers", v.speakers.filter((_, x) => x !== i))} aria-label={`Retirer l'intervenant ${i + 1}`} className="inline-flex size-11 items-center justify-center border border-line text-ink-2 hover:border-err hover:text-err">
+                  <X aria-hidden className="size-4" strokeWidth={1.6} />
+                </button>
+              </div>
+              <label className="flex items-start gap-2.5 text-[13px] leading-[20px] text-ink-2">
+                <input type="checkbox" className="mt-0.5 accent-[var(--blue)]" checked={p.consent} onChange={(e) => setSpeaker(i, { consent: e.target.checked })} />
+                <span>Cette personne a donné son accord explicite pour que son nom et sa fonction soient publiés.</span>
+              </label>
+            </div>
+          ))}
+          <p className="text-[12.5px] leading-[19px] text-stone">Sans accord, l&apos;intervenant reste dans la fiche de travail et n&apos;apparaît pas sur la page publique.</p>
+          <div>
+            <button type="button" disabled={v.speakers.length >= 40} onClick={() => set("speakers", [...v.speakers, { name: "", role: "", consent: false }])} className={buttonClass.link2}>
+              <Plus aria-hidden className="size-4" strokeWidth={1.8} /> Ajouter un intervenant
+            </button>
+          </div>
+        </fieldset>
+        <Field label="Informations pratiques" hint="Accès, inscription, public visé, matériel à prévoir (facultatif)." htmlFor={`${id}-pratique`}>
+          <textarea id={`${id}-pratique`} name="practicalInfo" rows={3} maxLength={2000} value={v.practicalInfo} onChange={(e) => set("practicalInfo", e.target.value)} className="field text-[14px]" />
+        </Field>
+        <Field label="Lien d'information ou d'inscription" hint="Adresse web complète (facultatif)." htmlFor={`${id}-lien`}>
+          <input id={`${id}-lien`} name="infoUrl" type="url" inputMode="url" maxLength={500} value={v.infoUrl} onChange={(e) => set("infoUrl", e.target.value)} className="field" placeholder="https://…" />
+        </Field>
+      </div>
       <FormError message={error} />
       <div className="flex flex-wrap gap-3 border-t border-line pt-5">
         <button type="submit" disabled={busy || v.title.trim().length < 3 || dateInvalid || timeInvalid} className={buttonClass.primary}>
