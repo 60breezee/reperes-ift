@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { POSTER_ID_PATTERN, POSTER_MAX_DIMENSION } from "./poster";
 import { EVENT_TIME_ERROR, sameDayEndFollowsStart } from "./schedule";
 import { COMMUNITY_LINK_KINDS } from "./types";
 import type {
@@ -98,6 +99,14 @@ export const eventSchema = z.object({
     .optional(),
   practicalInfo: z.string().max(2000).nullable().optional(),
   infoUrl: optionalHttpUrl,
+  poster: z
+    .object({
+      id: z.string().regex(POSTER_ID_PATTERN),
+      width: z.number().int().positive().max(POSTER_MAX_DIMENSION),
+      height: z.number().int().positive().max(POSTER_MAX_DIMENSION),
+    })
+    .nullable()
+    .optional(),
   summary: z.string().max(2000),
   notes: z.string().max(8000),
   report: eventReportSchema.nullable(),

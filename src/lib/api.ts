@@ -2,6 +2,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { AccessError } from "./access/service";
+import { PosterError } from "./poster";
 
 export function ok<T>(data: T, init?: ResponseInit) {
   return NextResponse.json(data, init);
@@ -85,6 +86,7 @@ const FIELD_LABELS: Record<string, string> = {
   speakers: "Intervenants",
   practicalInfo: "Informations pratiques",
   infoUrl: "Lien d'information ou d'inscription",
+  poster: "Affiche",
   themes: "Thématiques",
   publicEmail: "Adresse de contact publique",
   links: "Réseaux sociaux",
@@ -114,6 +116,7 @@ export function firstIssue(error: z.ZodError): string {
 /** Convertit une erreur de validation levée par le dépôt en réponse 400. */
 export function handleError(error: unknown) {
   if (error instanceof z.ZodError) return fail(400, firstIssue(error));
+  if (error instanceof PosterError) return fail(400, error.message);
   if (error instanceof Error && error.message === "NOT_FOUND") return notFound();
   if (error instanceof AccessError) {
     const status = error.code === "NOT_FOUND" ? 404 : error.code === "EMAIL_TAKEN" || error.code === "LAST_ADMIN" || error.code === "SELF" ? 409 : 400;

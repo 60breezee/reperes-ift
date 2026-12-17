@@ -2,6 +2,7 @@ import { isTechCommunity } from "./tech";
 import { eventImage } from "./brand";
 import { formatShortDate, todayIso } from "./dates";
 import { CATEGORY_LABELS, EVENT_STATUS, SPACES, type Tone } from "./labels";
+import { posterAlt, posterUrl } from "./poster";
 import type { Community, DocumentRecord, Event, EventReport, Speaker } from "./types";
 
 export interface EventView {
@@ -47,7 +48,17 @@ export interface EventView {
   report: EventReport | null;
   notionPageId: string | null;
   syncedAt: string | null;
+  /** Visuel de la fiche : l'affiche envoyée par l'équipe, sinon une affiche officielle ou une photographie du lieu. */
   image: { src: string; alt: string; credit: string };
+  /** Affiche envoyée depuis le formulaire, avec ses dimensions, pour l'afficher en entier. */
+  poster: { src: string; width: number; height: number } | null;
+}
+
+/** Visuel d'un événement. Une affiche envoyée n'a pas de crédit : elle est fournie par l'organisateur. */
+export function eventVisual(event: Pick<Event, "slug" | "title" | "category" | "space" | "poster">): { src: string; alt: string; credit: string } {
+  if (event.poster) return { src: posterUrl(event.poster.id), alt: posterAlt(event.title), credit: "" };
+  const image = eventImage(event.slug, event.category, event.space);
+  return { src: image.src, alt: image.alt, credit: image.credit };
 }
 
 const MONTHS_SHORT = ["JANV", "FÉVR", "MARS", "AVR", "MAI", "JUIN", "JUIL", "AOÛT", "SEPT", "OCT", "NOV", "DÉC"];
@@ -77,7 +88,7 @@ export function toEventView(event: Event, communities: Community[], documents: D
     .map((id) => communities.find((c) => c.id === id))
     .filter((c): c is Community => Boolean(c));
   const docs = documents.filter((d) => d.eventId === event.id);
-  const image = eventImage(event.slug, event.category, event.space);
+  const image = eventVisual(event);
   return {
     id: event.id,
     slug: event.slug,
@@ -115,7 +126,8 @@ export function toEventView(event: Event, communities: Community[], documents: D
     report: event.report,
     notionPageId: event.notionPageId,
     syncedAt: event.syncedAt,
-    image: { src: image.src, alt: image.alt, credit: image.credit },
+    image,
+    poster: event.poster ? { src: image.src, width: event.poster.width, height: event.poster.height } : null,
   };
 }
 

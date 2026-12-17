@@ -53,6 +53,14 @@ export interface Speaker {
   consent: boolean;
 }
 
+/** Affiche d'un événement, envoyée depuis le formulaire et servie à l'adresse /affiches/{id}. */
+export interface EventPoster {
+  id: string;
+  /** Dimensions en pixels, lues dans le fichier. */
+  width: number;
+  height: number;
+}
+
 export interface Event {
   id: string;
   slug: string;
@@ -84,6 +92,8 @@ export interface Event {
   practicalInfo?: string | null;
   /** Page publique d'information ou d'inscription tenue par l'organisateur. */
   infoUrl?: string | null;
+  /** Affiche publique de l'événement. Absente : une photographie du lieu illustre la fiche. */
+  poster?: EventPoster | null;
   summary: string;
   notes: string;
   report: EventReport | null;
