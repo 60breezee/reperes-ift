@@ -142,7 +142,13 @@ export default async function CommunityPage({ params }: { params: Promise<{ slug
         <Meta label="Événements">{events.length}</Meta>
         <Meta label="Participants relevés">{measured.length ? `${formatNumber(attendees)} sur ${measured.length} événement${measured.length > 1 ? "s" : ""}` : "Aucun relevé saisi"}</Meta>
         {admin ? <Meta label="Conventions">{conventions.length || "Aucune enregistrée"}</Meta> : null}
-        {community.contactName ? <Meta label="Référent">{community.contactName}{community.contactRole ? `, ${community.contactRole}` : ""}</Meta> : null}
+        {community.contactName ? (
+          <Meta label="Référent">
+            {community.contactName}{community.contactRole ? `, ${community.contactRole}` : ""}
+            {community.contactEmail ? <a href={`mailto:${community.contactEmail}`} className="mt-0.5 block break-all text-[13.5px] font-medium text-blue hover:text-blue-hover">{community.contactEmail}</a> : null}
+          </Meta>
+        ) : null}
+        {typeof community.memberCount === "number" ? <Meta label="Membres déclarés">{formatNumber(community.memberCount)}</Meta> : null}
       </div>
 
       <div className={`mt-14 grid gap-14 ${aside ? "lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-16" : "max-w-[860px]"}`}>

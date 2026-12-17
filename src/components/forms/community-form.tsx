@@ -3,8 +3,8 @@
 import { Pencil, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import { COMMUNITY_LINK_LABELS } from "@/lib/labels";
-import { COMMUNITY_LINK_KINDS, type Community, type CommunityLink, type CommunityLinkKind } from "@/lib/types";
+import { COMMUNITY_LINK_LABELS, PARTNERSHIP_STATUS } from "@/lib/labels";
+import { COMMUNITY_LINK_KINDS, type Community, type CommunityLink, type CommunityLinkKind, type PartnershipStatus } from "@/lib/types";
 import { AdminGate, AdminSheet } from "../admin";
 import { buttonClass } from "../ui";
 import { Field, FormError, sendJson } from "./fields";
@@ -22,12 +22,18 @@ function initialState(community?: Community) {
     links: (community?.links ?? []).map((l) => ({ ...l })) as CommunityLink[],
     highlights: (community?.highlights ?? []).join("\n"),
     iftPartner: community?.iftPartner === true,
+    contactName: community?.contactName ?? "",
+    contactRole: community?.contactRole ?? "",
+    contactEmail: community?.contactEmail ?? "",
+    memberCount: typeof community?.memberCount === "number" ? String(community.memberCount) : "",
+    partnershipStatus: (community?.partnershipStatus ?? "") as PartnershipStatus | "",
   };
 }
 
 /**
  * Ajout ou mise à jour d'une communauté. La partie « Présentation publique » alimente l'annuaire
  * et la fiche visibles de tous : elle est saisie par l'administration, qui en valide ainsi le contenu.
+ * La partie « Suivi interne » (référent, effectif, état du partenariat) n'est jamais publiée.
  */
 export function CommunityForm({ community, onSaved }: { community?: Community; onSaved: (c: Community) => void }) {
   const router = useRouter();
@@ -56,6 +62,11 @@ export function CommunityForm({ community, onSaved }: { community?: Community; o
         links: links.length ? links : null,
         highlights: highlights.length ? highlights : null,
         iftPartner: v.iftPartner,
+        contactName: v.contactName.trim() || null,
+        contactRole: v.contactRole.trim() || null,
+        contactEmail: v.contactEmail.trim() || null,
+        memberCount: v.memberCount.trim() === "" ? null : Number(v.memberCount),
+        partnershipStatus: v.partnershipStatus || null,
       };
       const res = community
         ? await sendJson<{ community: Community }>(`/api/communities/${encodeURIComponent(community.id)}`, "PATCH", body)
@@ -121,6 +132,33 @@ export function CommunityForm({ community, onSaved }: { community?: Community; o
             <strong className="text-ink">Partenariat avec l&apos;IFT officiellement validé.</strong> Cochée, la mention « Partenaire de l&apos;IFT » paraît sur la fiche publique ; sinon, aucun statut de partenariat n&apos;est affiché au public.
           </span>
         </label>
+      </div>
+
+      <div role="group" aria-labelledby={`${id}-interne`} className="flex flex-col gap-5 border-t border-line pt-5">
+        <h3 id={`${id}-interne`} className="text-[15px] font-bold leading-[22px] text-ink">Suivi interne</h3>
+        <p className="-mt-3 text-[12.5px] leading-[18px] text-stone">
+          Réservé à l&apos;administration de l&apos;IFT et au responsable de la communauté : ces informations ne paraissent ni dans l&apos;annuaire ni sur la fiche publique. N&apos;enregistrez le référent qu&apos;avec son accord, et seulement ses coordonnées professionnelles.
+        </p>
+        <Field label="Nom du référent (facultatif)" htmlFor={`${id}-referent`}>
+          <input id={`${id}-referent`} name="contactName" maxLength={120} autoComplete="off" value={v.contactName} onChange={(e) => set("contactName", e.target.value)} className="field" />
+        </Field>
+        <Field label="Fonction du référent (facultatif)" hint="Ex. Présidente, Coordinateur." htmlFor={`${id}-fonction`}>
+          <input id={`${id}-fonction`} name="contactRole" maxLength={120} autoComplete="off" value={v.contactRole} onChange={(e) => set("contactRole", e.target.value)} className="field" />
+        </Field>
+        <Field label="Adresse e-mail du référent (facultatif)" htmlFor={`${id}-referent-mail`}>
+          <input id={`${id}-referent-mail`} name="contactEmail" type="email" maxLength={200} autoComplete="off" value={v.contactEmail} onChange={(e) => set("contactEmail", e.target.value)} className="field" />
+        </Field>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Field label="Nombre de membres (facultatif)" hint="Effectif déclaré par la communauté." htmlFor={`${id}-membres`}>
+            <input id={`${id}-membres`} name="memberCount" type="number" inputMode="numeric" min={0} step={1} value={v.memberCount} onChange={(e) => set("memberCount", e.target.value)} className="field" />
+          </Field>
+          <Field label="Suivi du partenariat (facultatif)" htmlFor={`${id}-suivi`}>
+            <select id={`${id}-suivi`} name="partnershipStatus" value={v.partnershipStatus} onChange={(e) => set("partnershipStatus", e.target.value as PartnershipStatus | "")} className="field">
+              <option value="">Non renseigné</option>
+              {(Object.keys(PARTNERSHIP_STATUS) as PartnershipStatus[]).map((k) => <option key={k} value={k}>{PARTNERSHIP_STATUS[k].label}</option>)}
+            </select>
+          </Field>
+        </div>
       </div>
 
       <FormError message={error} />
