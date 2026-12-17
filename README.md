@@ -163,7 +163,7 @@ Sur `/impact` (« Déposer un compte rendu »), un fichier PDF, DOCX, TXT ou Mar
 
 ## Génération et Notion
 
-Variables facultatives (voir `.env.example`). Fournisseur retenu par priorité : `GEMINI_API_KEY` (Gemini, modèle `gemini-3.6-flash` par défaut, modifiable avec `GEMINI_MODEL`), `XAI_API_KEY` (Grok), `AI_GATEWAY_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY`. Sans clé, ou si le service ne répond pas, un moteur déterministe intégré répond à partir des seules données enregistrées.
+Variables facultatives (voir `.env.example`). Fournisseur retenu par priorité : `GEMINI_API_KEY` (Gemini, modèle `gemini-3.5-flash-lite` par défaut, modifiable avec `GEMINI_MODEL`), `XAI_API_KEY` (Grok), `AI_GATEWAY_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY`. Sans clé, ou si le service ne répond pas, un moteur déterministe intégré répond à partir des seules données enregistrées.
 
 Notion : `NOTION_API_KEY`, `NOTION_EVENTS_DB_ID` (ou connexion saisie sur `/notion`, chiffrée en AES-256-GCM dans un cookie HttpOnly). API `2025-09-03`, pagination par curseur, 3 requêtes par seconde, reprises sur 429/529.
 

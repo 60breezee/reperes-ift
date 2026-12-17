@@ -24,12 +24,12 @@ describe("choix du fournisseur de génération", () => {
     expect(getLanguageModel()).toBeNull();
   });
 
-  it("utilise Gemini avec gemini-3.6-flash par défaut, réflexion au plus bas", () => {
+  it("utilise Gemini avec gemini-3.5-flash-lite par défaut, réflexion au plus bas", () => {
     process.env.GEMINI_API_KEY = "gemini-test";
-    expect(resolveProvider()).toEqual({ provider: "google", modelName: "gemini-3.6-flash", label: "Gemini (gemini-3.6-flash)" });
+    expect(resolveProvider()).toEqual({ provider: "google", modelName: "gemini-3.5-flash-lite", label: "Gemini (gemini-3.5-flash-lite)" });
     const resolved = getLanguageModel();
-    expect(resolved).toMatchObject({ provider: "google", label: "Gemini (gemini-3.6-flash)", reasoning: "minimal", outputTokenReserve: 1024 });
-    expect((resolved?.model as { modelId?: string }).modelId).toBe("gemini-3.6-flash");
+    expect(resolved).toMatchObject({ provider: "google", label: "Gemini (gemini-3.5-flash-lite)", reasoning: "minimal", outputTokenReserve: 1024, retry: { attempts: 3 } });
+    expect((resolved?.model as { modelId?: string }).modelId).toBe("gemini-3.5-flash-lite");
   });
 
   it("accepte aussi la clé sous le nom GOOGLE_GENERATIVE_AI_API_KEY", () => {
@@ -42,9 +42,9 @@ describe("choix du fournisseur de génération", () => {
     process.env.AI_MODEL = "google/gemini-3.8-flash";
     expect(resolveProvider()?.modelName).toBe("gemini-3.8-flash");
     process.env.AI_MODEL = "openai/gpt-5-mini";
-    expect(resolveProvider()?.modelName).toBe("gemini-3.6-flash");
-    process.env.GEMINI_MODEL = "gemini-3.5-flash-lite";
     expect(resolveProvider()?.modelName).toBe("gemini-3.5-flash-lite");
+    process.env.GEMINI_MODEL = "gemini-3.6-flash";
+    expect(resolveProvider()?.modelName).toBe("gemini-3.6-flash");
   });
 
   it("place Gemini en tête de priorité, devant xAI", () => {
@@ -55,11 +55,12 @@ describe("choix du fournisseur de génération", () => {
     expect(getLanguageModel()?.provider).toBe("google");
   });
 
-  it("n'ajoute ni réflexion ni réserve de jetons aux autres fournisseurs", () => {
+  it("n'ajoute ni réflexion, ni réserve de jetons, ni relance aux autres fournisseurs", () => {
     process.env.XAI_API_KEY = "xai-test";
     const resolved = getLanguageModel();
     expect(resolved?.reasoning).toBeUndefined();
     expect(resolved?.outputTokenReserve).toBeUndefined();
+    expect(resolved?.retry).toBeUndefined();
   });
 
   it("utilise xAI (Grok) avec grok-4.20-0309-non-reasoning par défaut", () => {

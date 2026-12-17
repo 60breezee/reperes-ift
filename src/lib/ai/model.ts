@@ -5,8 +5,12 @@ import { gateway, type LanguageModel } from "ai";
 
 /** Modèle par défaut de la passerelle et d'OpenAI (format « fournisseur/modèle » pour la passerelle). */
 export const DEFAULT_MODEL = "openai/gpt-5-mini";
-/** Modèle Gemini par défaut : modèle Flash stable, accessible avec une clé gratuite de Google AI Studio, et qui accepte une réflexion minimale. */
-export const DEFAULT_GEMINI_MODEL = "gemini-3.6-flash";
+/**
+ * Modèle Gemini par défaut : stable, rapide, accessible avec une clé gratuite de Google AI Studio.
+ * Mesuré le 17 décembre 2026 avec une clé gratuite : les modèles Flash plus grands (3.6, 3.8) ne répondaient
+ * pas en 30 secondes ; celui-ci répond le plus souvent en une seconde.
+ */
+export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 /** Modèle xAI (Grok) par défaut : sans phase de raisonnement, donc rapide (grok-3-mini et grok-4.3 raisonnent plusieurs secondes avant de répondre). */
 export const DEFAULT_XAI_MODEL = "grok-4.20-0309-non-reasoning";
 /** Modèle Groq par défaut. */
@@ -21,17 +25,35 @@ export const GROQ_BASE_URL = "https://api.groq.com/openai/v1";
  */
 export const GEMINI_OUTPUT_TOKEN_RESERVE = 1024;
 
+/**
+ * Relance d'un appel resté sans réponse. Avec une clé gratuite, Gemini laisse parfois une requête en attente
+ * plusieurs secondes (« high demand ») alors qu'une nouvelle requête aboutit aussitôt.
+ * La dernière tentative n'est pas écourtée : elle dispose de tout le temps restant.
+ */
+export interface RetryPolicy {
+  /** Nombre total de tentatives. */
+  attempts: number;
+  /** Délai accordé au premier mot d'une réponse diffusée au fil de l'eau, en millisecondes. */
+  firstChunkMs: number;
+  /** Délai accordé à une tentative non diffusée (bilan, extraction), en millisecondes. */
+  attemptMs: number;
+}
+
+export const GEMINI_RETRY: RetryPolicy = { attempts: 3, firstChunkMs: 3000, attemptMs: 10_000 };
+
 export type ModelProvider = "google" | "xai" | "gateway" | "groq" | "openai";
 
 export interface ResolvedModel {
   model: LanguageModel;
-  /** Libellé lisible, par exemple « Gemini (gemini-3.6-flash) ». */
+  /** Libellé lisible, par exemple « Gemini (gemini-3.5-flash-lite) ». */
   label: string;
   provider: ModelProvider;
   /** Niveau de réflexion demandé à chaque appel. Absent : celui du fournisseur. */
   reasoning?: "minimal";
   /** Jetons ajoutés au plafond de sortie de chaque appel. */
   outputTokenReserve?: number;
+  /** Absent : une seule tentative. */
+  retry?: RetryPolicy;
 }
 
 type Env = Record<string, string | undefined>;
@@ -111,6 +133,7 @@ export function getLanguageModel(): ResolvedModel | null {
         provider,
         reasoning: "minimal",
         outputTokenReserve: GEMINI_OUTPUT_TOKEN_RESERVE,
+        retry: GEMINI_RETRY,
       };
     case "xai":
       return { model: createOpenAI({ apiKey: clean(process.env.XAI_API_KEY), baseURL: XAI_BASE_URL, name: "xai" }).chat(modelName), label, provider };

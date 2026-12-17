@@ -11,13 +11,13 @@ const CEILING_MS = 15_000;
 
 type Answer = { answer: string; citations: { title: string }[]; engine: string; warning?: string };
 
-async function ask(question: string): Promise<Answer> {
+async function ask(question: string, engine: Answer["engine"] = "ia"): Promise<Answer> {
   const t0 = performance.now();
   const res = await fetch(BASE + "/api/ai/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question }) });
   const ms = performance.now() - t0;
   expect(res.status).toBe(200);
   const r = (await res.json()) as Answer;
-  expect(r.engine, r.warning).toBe("ia");
+  expect(r.engine, r.warning).toBe(engine);
   expect(ms, `latence ${Math.round(ms)} ms`).toBeLessThan(CEILING_MS);
   expect(r.answer).not.toMatch(/FCFA|F CFA|au nombre de 0/);
   return r;
@@ -30,9 +30,9 @@ describe.skipIf(!BASE)("questions de référence (modèle réel, site déployé)
       expect(normalize(r.answer)).toContain(normalize(name));
   }, 30_000);
 
-  it("dit qu'aucune convention n'est enregistrée, sans renvoi", async () => {
-    const r = await ask("Où en sont les conventions ?");
-    expect(normalize(r.answer)).toMatch(/aucune convention/);
+  it("réserve les conventions à l'administration : le visiteur reçoit un refus du moteur intégré, sans renvoi", async () => {
+    const r = await ask("Où en sont les conventions ?", "modele");
+    expect(normalize(r.answer)).toMatch(/reservees a l administration/);
     expect(r.citations).toHaveLength(0);
   }, 30_000);
 

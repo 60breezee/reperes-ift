@@ -4,7 +4,7 @@ import { normalize } from "../text";
 import { isTechCommunity, isTechEvent, techCommunityIds } from "../tech";
 import type { ConventionAlert } from "../alerts";
 import type { Community, Convention, DocumentRecord, Event } from "../types";
-import { monthEventHits } from "./month";
+import { monthEventHits, monthOfQuestion } from "./month";
 import { searchCorpus, snippetFor, type CorpusItem, type SearchHit } from "./retrieval";
 
 export interface AskData {
@@ -117,19 +117,28 @@ export function formatSources(sources: SearchHit[]): string {
   return sources.map((h, i) => "[" + (i + 1) + "] (" + h.item.type + ") " + h.item.title + "\n" + h.item.text.slice(0, CONTEXT_CHARS)).join("\n\n");
 }
 
+/** « 2026-12 » → « décembre 2026 ». */
+function monthLabel(month: string): string {
+  return new Date(month + "-01T00:00:00Z").toLocaleDateString("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" });
+}
+
 /**
  * Consignes de réponse (texte brut, renvois, listes complètes, réponses négatives sans renvoi).
  * Les conventions ne sont jamais transmises au modèle : il doit le dire plutôt que les supposer absentes.
  */
-export function askInstructions(today: string): string {
+export function askInstructions(today: string, question = ""): string {
+  const month = monthOfQuestion(question, today);
   return [
     "Réponds à la question en texte brut (ni Markdown, ni gras), de façon concise.",
     "La « vue d'ensemble » est complète et exacte pour les données fournies : utilise-la pour tout comptage ou toute énumération (communautés, comptes rendus, événements). Un total se lit dans la vue d'ensemble, jamais dans le seul nombre de fiches numérotées.",
-    "Pour une question de liste, énumère TOUS les éléments correspondants de la vue d'ensemble, une ligne par élément, par ordre chronologique pour les événements (titre et date en toutes lettres, jamais au format AAAA-MM-JJ), sans en omettre et sans détail superflu.",
+    "Pour une question de liste, énumère TOUS les éléments correspondants de la vue d'ensemble, une ligne par élément, par ordre chronologique pour les événements (titre et date écrite comme « 12 décembre 2026 », jamais au format AAAA-MM-JJ), sans en omettre et sans détail superflu.",
     "Quand une collection est vide, dis-le simplement (par exemple « Aucun compte rendu n'est archivé pour le moment. ») sans aucun renvoi ; n'écris jamais « au nombre de 0 ».",
     "Les conventions et les documents confidentiels ne figurent pas dans les données fournies : si la question les concerne, réponds que cette information n'est pas disponible ici, sans rien supposer ni affirmer qu'il n'en existe pas.",
     "Cite par son numéro entre crochets, par exemple [2], seulement une fiche numérotée qui appuie réellement la phrase ; un seul numéro par crochet, placé en fin de phrase ou d'élément (jamais en début de ligne). Ne cite pas de fiche hors sujet.",
     "Si les données ne permettent pas de répondre, dis-le simplement.",
+    ...(month
+      ? [`La question porte sur ${monthLabel(month)} : ne retiens que les événements dont la date tombe dans ce mois, et écarte ceux d'un autre mois même s'ils figurent dans les données.`]
+      : []),
     "Nous sommes le " + formatDate(today) + ".",
   ].join(" ");
 }

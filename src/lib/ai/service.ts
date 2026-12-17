@@ -15,6 +15,8 @@ import { askInstructions, asksAboutConventions, buildOverview, formatSources, SE
 import { buildCorpus, searchCorpus, toCitation, type SearchHit } from "./retrieval";
 
 const TIMEOUT_MS = 25_000;
+/** En deçà de ce temps restant, aucune nouvelle tentative n'est lancée. */
+const MIN_ATTEMPT_MS = 2_000;
 /** Longueur maximale d'un bilan ou d'une extraction structurés (en jetons). */
 const STRUCTURED_MAX_TOKENS = 1600;
 /** Longueur maximale d'une réponse (en jetons). */
@@ -27,10 +29,46 @@ const SYSTEM_BASE =
 function callSettings(resolved: ResolvedModel, maxTokens: number) {
   return {
     model: resolved.model,
-    timeout: TIMEOUT_MS,
     maxOutputTokens: maxTokens + (resolved.outputTokenReserve ?? 0),
     ...(resolved.reasoning ? { reasoning: resolved.reasoning } : {}),
   };
+}
+
+interface Attempt {
+  /** Temps restant avant le délai global, en millisecondes. */
+  remainingMs: number;
+  /** Vrai pour la dernière tentative : elle n'est pas écourtée et dispose de tout le temps restant. */
+  patient: boolean;
+}
+
+/** Tentatives successives, dans la limite du délai global. */
+function* attempts(resolved: ResolvedModel): Generator<Attempt> {
+  const total = resolved.retry?.attempts ?? 1;
+  const deadline = Date.now() + TIMEOUT_MS;
+  for (let n = 1; n <= total; n++) {
+    const remainingMs = deadline - Date.now();
+    if (n > 1 && remainingMs < MIN_ATTEMPT_MS) return;
+    yield { remainingMs, patient: n === total };
+  }
+}
+
+/** Vrai pour une erreur que le fournisseur déclare définitive (clé refusée, requête invalide) : la relancer ne sert à rien. */
+function isFinal(error: unknown): boolean {
+  return typeof error === "object" && error !== null && (error as { isRetryable?: unknown }).isRetryable === false;
+}
+
+/** Appel non diffusé (bilan, extraction), relancé s'il échoue ou reste sans réponse ; lève la dernière erreur. */
+async function withRetries<T>(resolved: ResolvedModel, run: (timeoutMs: number) => Promise<T>): Promise<T> {
+  let failure: unknown;
+  for (const { remainingMs, patient } of attempts(resolved)) {
+    try {
+      return await run(patient || !resolved.retry ? remainingMs : Math.min(remainingMs, resolved.retry.attemptMs));
+    } catch (error) {
+      failure = error;
+      if (isFinal(error)) break;
+    }
+  }
+  throw failure;
 }
 
 export interface WithEngine {
@@ -111,33 +149,53 @@ export async function* askArchivesStream(reader: AskReader, question: string, ac
   const sources = selectSources(question, safeCorpus, searchCorpus(question, safeCorpus, SEARCH_LIMIT), events, today);
   const context = formatSources(sources);
   const overview = buildOverview({ events, communities: safeCommunities, documents: safeDocuments, conventions: null, alerts: [] }, today);
-  try {
-    const run = streamText({
-      ...callSettings(resolved, ASK_MAX_TOKENS),
-      system: SYSTEM_BASE + " " + askInstructions(today),
-      prompt: "Vue d'ensemble :\n" + overview + "\n\nFiches numérotées :\n" + (context || "(aucune)") + "\n\nQuestion : " + question,
-    });
-    let raw = "";
-    let shown = "";
-    for await (const chunk of run.textStream) {
-      raw += chunk;
-      const visible = neutralCurrency(liveText(raw));
-      if (visible !== shown) {
-        shown = visible;
-        yield { type: "delta", text: visible };
+  let failure: unknown;
+  for (const { remainingMs, patient } of attempts(resolved)) {
+    // Sans premier mot dans le délai, la tentative est abandonnée et la question relancée.
+    const silence = new AbortController();
+    const firstWord = resolved.retry && !patient ? setTimeout(() => silence.abort(new Error("Aucun mot reçu du modèle dans le délai accordé.")), resolved.retry.firstChunkMs) : undefined;
+    let streamError: unknown;
+    try {
+      const run = streamText({
+        ...callSettings(resolved, ASK_MAX_TOKENS),
+        timeout: remainingMs,
+        abortSignal: silence.signal,
+        system: SYSTEM_BASE + " " + askInstructions(today, question),
+        prompt: "Vue d'ensemble :\n" + overview + "\n\nFiches numérotées :\n" + (context || "(aucune)") + "\n\nQuestion : " + question,
+        onError: ({ error }) => {
+          streamError = error;
+        },
+      });
+      let raw = "";
+      let shown = "";
+      for await (const chunk of run.textStream) {
+        clearTimeout(firstWord);
+        raw += chunk;
+        const visible = neutralCurrency(liveText(raw));
+        if (visible !== shown) {
+          shown = visible;
+          yield { type: "delta", text: visible };
+        }
       }
+      const full = await run.text;
+      // Une erreur du fournisseur en cours de flux ne lève rien : sans ce contrôle, un début de réponse passerait pour une réponse complète.
+      if (streamError) throw streamError;
+      if (!full.trim()) throw new Error("Réponse vide.");
+      // Les renvois [n] du modèle suivent l'ordre du contexte ; la liste affichée est numérotée dans l'ordre de leur mention.
+      const { answer: rawAnswer, order } = renumberCitations(full, sources.length);
+      const answer = neutralCurrency(rawAnswer);
+      // Seules les fiches effectivement citées sont listées (aucune source de remplissage).
+      yield { type: "result", result: { answer, citations: order.map((n) => toCitation(sources[n - 1])), source: "ia", engine: "ia" } };
+      return;
+    } catch (error) {
+      // L'erreur du fournisseur dit pourquoi le flux n'a rien produit : elle prime sur l'erreur générique qui s'ensuit.
+      failure = streamError ?? error;
+      if (isFinal(failure)) break;
+    } finally {
+      clearTimeout(firstWord);
     }
-    // Lève l'erreur éventuelle du fournisseur (le flux se termine sinon silencieusement).
-    const full = await run.text;
-    if (!full.trim()) throw new Error("Réponse vide.");
-    // Les renvois [n] du modèle suivent l'ordre du contexte ; la liste affichée est numérotée dans l'ordre de leur mention.
-    const { answer: rawAnswer, order } = renumberCitations(full, sources.length);
-    const answer = neutralCurrency(rawAnswer);
-    // Seules les fiches effectivement citées sont listées (aucune source de remplissage).
-    yield { type: "result", result: { answer, citations: order.map((n) => toCitation(sources[n - 1])), source: "ia", engine: "ia" } };
-  } catch (error) {
-    yield { type: "result", result: { ...fallback(), engine: "modele", warning: warn(error) } };
   }
+  yield { type: "result", result: { ...fallback(), engine: "modele", warning: warn(failure) } };
 }
 
 export async function askArchives(reader: AskReader, question: string, access: AskAccess): Promise<AskOutcome> {
@@ -181,12 +239,15 @@ export async function generateEventReport(
   const resolved = getLanguageModel();
   if (resolved) {
     try {
-      const { output } = await generateText({
-        ...callSettings(resolved, STRUCTURED_MAX_TOKENS),
-        system: `${SYSTEM_BASE} Tu rédiges le bilan post-événement destiné à la direction de l'IFT et à ses partenaires.${upcoming ? " Cet événement n'a pas encore eu lieu : rédige un bilan prévisionnel (note de cadrage), au présent et au futur, sans rien présenter comme réalisé." : ""}`,
-        prompt: `Rédige le bilan ${upcoming ? "prévisionnel " : ""}structuré de cet événement.\n\n${describeEvent(event, communities, documents)}`,
-        output: Output.object({ schema: eventReportContentSchema }),
-      });
+      const { output } = await withRetries(resolved, (timeout) =>
+        generateText({
+          ...callSettings(resolved, STRUCTURED_MAX_TOKENS),
+          timeout,
+          system: `${SYSTEM_BASE} Tu rédiges le bilan post-événement destiné à la direction de l'IFT et à ses partenaires.${upcoming ? " Cet événement n'a pas encore eu lieu : rédige un bilan prévisionnel (note de cadrage), au présent et au futur, sans rien présenter comme réalisé." : ""}`,
+          prompt: `Rédige le bilan ${upcoming ? "prévisionnel " : ""}structuré de cet événement.\n\n${describeEvent(event, communities, documents)}`,
+          output: Output.object({ schema: eventReportContentSchema }),
+        }),
+      );
       report = { ...output, generatedAt: new Date().toISOString(), source: "ia" };
       engine = "ia";
     } catch (error) {
@@ -254,12 +315,15 @@ export async function extractDocument(repo: Repository, req: ExtractionRequest):
     extracted = extractFromText(text);
   } else if (resolved) {
     try {
-      const { output } = await generateText({
-        ...callSettings(resolved, STRUCTURED_MAX_TOKENS),
-        system: `${SYSTEM_BASE} Tu extrais les informations d'une convention, d'un compte rendu ou d'un programme. Dates au format AAAA-MM-JJ, montants sous forme de nombres, sans devise. Laisse null ou une liste vide ce qui n'apparaît pas dans le texte. Recopie l'objet tel qu'il est écrit, sans ajouter de point final.`,
-        prompt: text,
-        output: Output.object({ schema: extractedContentSchema }),
-      });
+      const { output } = await withRetries(resolved, (timeout) =>
+        generateText({
+          ...callSettings(resolved, STRUCTURED_MAX_TOKENS),
+          timeout,
+          system: `${SYSTEM_BASE} Tu extrais les informations d'une convention, d'un compte rendu ou d'un programme. Dates au format AAAA-MM-JJ, montants sous forme de nombres, sans devise. Laisse null ou une liste vide ce qui n'apparaît pas dans le texte. Recopie l'objet tel qu'il est écrit, sans ajouter de point final.`,
+          prompt: text,
+          output: Output.object({ schema: extractedContentSchema }),
+        }),
+      );
       extracted = { ...output, source: "ia" };
       engine = "ia";
     } catch (error) {
