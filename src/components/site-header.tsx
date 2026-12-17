@@ -14,17 +14,19 @@ import { MemorySearch } from "./memory-search";
 type NavItem = { href: string; label: string; scope?: "account" | "admin" };
 
 /**
- * Rubriques. La vitrine publique vient d'abord ; celles de l'espace de gestion ne sont proposées
- * qu'aux comptes (« account ») ou à l'administration (« admin »). Le serveur les protège de toute façon.
+ * Rubriques, dans l'ordre du menu : l'espace de travail, ce qui se gère au quotidien, les résultats,
+ * la synchronisation, puis la présentation du portail. Celles de l'espace de gestion ne sont proposées
+ * qu'aux comptes (« account ») ou à l'administration (« admin ») ; un visiteur garde les quatre rubriques
+ * publiques dans le même ordre. Le serveur les protège de toute façon.
  */
 const NAV: NavItem[] = [
+  { href: "/gestion", label: "Tableau de bord", scope: "account" },
   { href: "/communautes", label: "Communautés" },
   { href: "/evenements", label: "Événements" },
-  { href: "/impact", label: "Impact" },
-  { href: "/a-propos", label: "À propos" },
-  { href: "/gestion", label: "Tableau de bord", scope: "account" },
   { href: "/conventions", label: "Conventions", scope: "admin" },
+  { href: "/impact", label: "Impact" },
   { href: "/notion", label: "Notion", scope: "admin" },
+  { href: "/a-propos", label: "À propos" },
 ];
 
 function isActive(pathname: string, href: string) {
