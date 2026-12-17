@@ -124,6 +124,8 @@ En production, les données sont conservées dans **Postgres (Neon)**, ajouté a
 
 Sur Vercel, l'application refuse de démarrer sans `DATABASE_URL` plutôt que d'écrire dans un fichier temporaire qui serait perdu. En local, sans base, elle utilise un fichier JSON (`REPERES_DATA_FILE`, par défaut dans le répertoire temporaire) ; `REPERES_STORE=postgres` ou `file` force le choix.
 
+Les affiches envoyées depuis le formulaire d'un événement sont conservées à part, dans la table `reperes_files` (ou dans le dossier local `REPERES_FILES_DIR` en développement), et servies à l'adresse publique `/affiches/{identifiant}`. Le navigateur réduit l'image avant l'envoi (1 600 px au plus, 1,5 Mo au plus) ; le serveur n'accepte que du JPG, du PNG ou du WebP, vérifié sur le contenu du fichier. La fiche de l'événement ne garde que l'identifiant et les dimensions de l'affiche ; remplacer l'affiche, la retirer ou supprimer l'événement efface le fichier.
+
 Les comptes, les sessions et le journal d'audit suivent la même règle : tables `reperes_users`, `reperes_sessions`, `reperes_login_attempts` et `reperes_audit` dans Postgres, ou fichier local `REPERES_ACCESS_FILE` (droits `0600`) en développement. Sur un hébergement dont le disque est éphémère (Render, par exemple), définir `DATABASE_URL` et `REPERES_STORE=postgres` : un fichier local y serait perdu à chaque redémarrage.
 
 ## Accès par rôles
@@ -175,6 +177,7 @@ Propriétés Notion reconnues (insensibles à la casse et aux accents) : titre (
 |---|---|---|
 | GET, POST | `/api/events` | liste filtrée selon le rôle, création (compte) |
 | GET, PATCH, DELETE | `/api/events/{id}` | fiche (identifiant ou slug) |
+| GET | `/affiches/{id}` | affiche d'un événement, publique et mise en cache |
 | GET, POST | `/api/communities` · `/api/communities/{id}` | communautés (`q`, `domain`, `theme`) ; écriture réservée à l'administration |
 | GET, POST | `/api/conventions` | administration : liste (`status`, `communityId`), enregistrement |
 | GET, PATCH, DELETE | `/api/conventions/{id}` | administration : convention |

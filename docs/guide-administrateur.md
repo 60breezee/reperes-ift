@@ -81,6 +81,7 @@ La case « Partenariat avec l'IFT officiellement validé. » fait apparaître la
 
 **Page publique de l'événement.** Dans le formulaire, le groupe « Page publique de l'événement » contient :
 
+- « Affiche de l'événement » : « Choisir une image » ouvre vos fichiers. Les formats JPG, PNG et WebP sont acceptés ; l'image est réduite avant l'envoi, vous n'avez pas à la retailler. Elle paraît en entier sur la page de l'événement et sert de visuel sur les cartes et dans les partages. « Remplacer l'affiche » la change, « Retirer l'affiche » l'enlève à l'enregistrement. Sans affiche, la page montre une photographie du lieu.
 - « Intervenants » : pour chaque personne, cochez « Cette personne a donné son accord explicite pour que son nom et sa fonction soient publiés. » uniquement si c'est le cas. Sans cette case, le nom reste dans la fiche de travail et n'est pas publié.
 - « Informations pratiques » : accès, public visé, matériel.
 - « Lien d'information ou d'inscription » : il fait apparaître le bouton « S'informer ou s'inscrire » tant que l'événement est à venir.
