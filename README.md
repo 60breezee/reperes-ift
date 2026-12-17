@@ -4,6 +4,13 @@ Portail de l'Institut français du Togo (IFT), à accès par rôles (administrat
 
 Projet open source, publié sous licence MIT (voir `LICENSE`).
 
+| Pour… | Lire |
+|---|---|
+| utiliser le portail au quotidien (administration de l'IFT) | [`docs/guide-administrateur.md`](docs/guide-administrateur.md) |
+| mettre le portail en ligne | [Déploiement pas à pas](#déploiement-pas-à-pas) |
+| préparer un compte par rôle pour une évaluation | [Comptes d'essai pour chaque rôle](#comptes-dessai-pour-chaque-rôle) |
+| connaître le poids des pages sur une connexion modeste | [Poids des pages](#poids-des-pages) |
+
 ## Vitrine publique et espace de gestion
 
 Le portail a deux faces. La **vitrine publique** se consulte sans compte : page d'accueil, annuaire des communautés, agenda et pages d'événement, impact, Mémoire IA, à propos. L'**espace de gestion** (tableau de bord, conventions, comptes rendus internes, Notion, comptes, journal) n'est accessible qu'aux comptes autorisés ; un visiteur n'y voit ni bouton d'écriture, ni rubrique réservée.
@@ -22,9 +29,9 @@ Les informations publiques d'une communauté (thématiques, site, adresse de con
 
 | Module | Route | Rôle |
 |---|---|---|
-| Tableau de bord | `/gestion` | réservé aux comptes ; indicateurs calculés en direct (communautés recensées, événements historisés, conventions suivies et échéances, comptes rendus archivés, participants cumulés), actions rapides, prochains rendez-vous, référentiel des six espaces de l'IFT |
+| Tableau de bord | `/gestion` | réservé aux comptes ; indicateurs calculés en direct (communautés recensées, événements historisés, conventions suivies et échéances, comptes rendus archivés, participants cumulés), actions rapides, prochains rendez-vous, référentiel des six espaces de l'IFT. Tableau de bord vivant : relecture automatique chaque minute et au retour sur l'onglet (en pause après dix minutes sans geste, pour ne pas prolonger une session oubliée), bouton « Actualiser », chiffres qui défilent quand ils changent, bloc « À traiter » (fiches à valider, échéances de conventions, événements passés sans participants ou sans compte rendu, comptes en attente d'activation), rythme mensuel des événements et, pour l'administration seulement, activité récente tirée du journal d'audit |
 | Événements et dates | `/evenements` | vues cartes, liste et calendrier ; filtres par discipline, espace, année, communauté, statut, mois et texte ; création (`?nouveau=1`) et mise à jour : dates, horaires, espace, communautés, statut, participants réels, note d'impact jeunesse |
-| Communautés | `/communautes` | annuaire des organisations partenaires, ajout d'une communauté ; pour chacune : présentation publique, événements liés, participants relevés, conventions (administration) |
+| Communautés | `/communautes` | annuaire des organisations partenaires, ajout d'une communauté ; pour chacune : présentation publique, événements liés, participants relevés, conventions (administration), et un « Suivi interne » jamais publié : référent (nom, fonction, adresse e-mail), nombre de membres, suivi du partenariat |
 | Conventions | `/conventions` | réservé à l'administration de l'IFT ; suivi des conventions signées : enregistrement (`?nouvelle=1`), filtres `Signée`, `En cours`, `À renouveler`, `Expirée`, changement de statut en un clic, alerte 60 jours avant l'échéance |
 | Impact et comptes rendus | `/impact` | participants par événement, par communauté et par discipline, taux d'événements documentés, notes d'impact ; dépôt d'un compte rendu (`?depot=1`) analysé puis rattaché à un événement ou à une fiche « À valider ». `/documents` redirige ici. |
 | Participants | sur chaque fiche | le nombre réel de participants se saisit sur l'événement et alimente le tableau de bord et `/impact` |
@@ -51,10 +58,65 @@ npm run dev
 | `npm run build` / `npm start` | build et serveur de production |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | génération des types de routes puis `tsc --noEmit` |
-| `npm test` | tests Vitest : contrôle d'accès par rôle à travers les routes réelles (`tests/rbac.test.ts`), politique, comptes, sessions et journal d'audit (mémoire et Postgres embarqué), cloisonnement de l'assistant (`tests/ai-access.test.ts`), questions de référence de la Mémoire IA (contexte et réponses), import/export Notion contre un faux serveur Notion local (aucun doublon), lecture des fichiers, liste de présence, vitrine publique (`tests/vitrine.test.ts`) ; persistance Postgres si `DATABASE_URL` est défini (espace de noms jetable, nettoyé à la fin) |
-| `npm run test:e2e` | Playwright à 1440 px et 375 px : toutes les pages sans erreur, sans débordement ni chaîne interdite, programme tech par défaut, refus des écritures et des lectures réservées sans session, connexion, création, 20 relectures et suppression d'une fiche, vues du visiteur, du responsable et de l'administration, activation d'un compte (`e2e/roles.spec.ts`), vitrine publique : accueil, filtres de l'annuaire, informations publiques d'une communauté, accord des intervenants, partage (`e2e/vitrine.spec.ts`). Le build doit exister (`npm run build`) ; le serveur d'essai utilise des fichiers temporaires et des comptes d'essai créés au démarrage (`e2e/global-setup.ts`), jamais la base de production |
+| `npm test` | tests Vitest : contrôle d'accès par rôle à travers les routes réelles (`tests/rbac.test.ts`), politique, comptes, sessions et journal d'audit (mémoire et Postgres embarqué), cloisonnement de l'assistant (`tests/ai-access.test.ts`), questions de référence de la Mémoire IA (contexte et réponses), import/export Notion contre un faux serveur Notion local (aucun doublon), lecture des fichiers, liste de présence, vitrine publique (`tests/vitrine.test.ts`), tâches, rythme mensuel et fil d'activité du tableau de bord (`tests/dashboard.test.ts`) ; persistance Postgres si `DATABASE_URL` est défini (espace de noms jetable, nettoyé à la fin) |
+| `npm run test:e2e` | Playwright à 1440 px et 375 px : toutes les pages sans erreur, sans débordement ni chaîne interdite, programme tech par défaut, refus des écritures et des lectures réservées sans session, connexion, création, 20 relectures et suppression d'une fiche, vues du visiteur, du responsable et de l'administration, activation d'un compte (`e2e/roles.spec.ts`), vitrine publique : accueil, filtres de l'annuaire, informations publiques d'une communauté, accord des intervenants, partage (`e2e/vitrine.spec.ts`), tableau de bord vivant de chaque rôle et saisie du référent d'une communauté (`e2e/gestion.spec.ts`). Le build doit exister (`npm run build`) ; le serveur d'essai utilise des fichiers temporaires et des comptes d'essai créés au démarrage (`e2e/global-setup.ts`), jamais la base de production |
 | `REPERES_LIVE_URL=https://… npm run test:ai-live` | questions de référence contre le modèle réel, via le site déployé, avec un plafond de latence |
 | `npm run verify:prod` | vérification du site en ligne sans rien modifier : pages, chaînes interdites, refus sans session (conventions, comptes, journal, Notion), indicateurs publics sans chiffre de convention, redirection `/documents`, questions de référence. `-- --persistence` ajoute une fiche d'essai créée, relue 20 fois puis supprimée, avec un compte administrateur déjà activé (`VERIFY_ADMIN_EMAIL`, `VERIFY_ADMIN_PASSWORD`, jamais affichés). Adresse : `REPERES_PROD_URL` |
+
+## Déploiement pas à pas
+
+La procédure ci-dessous met le portail en ligne sur Vercel avec une base Postgres Neon. Elle ne demande aucune commande : tout se fait dans le navigateur. Les tables sont créées automatiquement au premier démarrage, et les données initiales publiées par l'IFT ne sont insérées qu'une fois, sur une base vide.
+
+**Prérequis.** Un compte GitHub ayant accès à ce dépôt et un compte Vercel.
+
+1. **Importer le dépôt.** Sur [vercel.com/new](https://vercel.com/new), choisissez le dépôt `reperes-ift`. Vercel reconnaît Next.js : ne modifiez ni la commande de build ni le dossier de sortie. Lancez le déploiement. Tant que la base n'est pas ajoutée (étape 2), ce premier déploiement échoue ou affiche une erreur : c'est attendu, le portail refuse de démarrer sans base plutôt que d'écrire dans un fichier temporaire.
+2. **Ajouter la base de données.** Dans le projet Vercel, onglet « Storage » → « Create Database » → Neon (Postgres). Reliez la base au projet pour les environnements Production et Preview : Vercel ajoute alors `DATABASE_URL`.
+3. **Définir les variables d'environnement.** Dans « Settings » → « Environment Variables », pour l'environnement Production :
+
+   | Variable | Valeur | Obligatoire |
+   |---|---|---|
+   | `ADMIN_EMAIL` | adresse e-mail professionnelle du premier administrateur | oui |
+   | `ADMIN_INITIAL_PASSWORD` | mot de passe provisoire de 12 caractères au moins ; il sera remplacé à la première connexion | oui |
+   | `SESSION_SECRET` | chaîne aléatoire de 32 caractères au moins (par exemple le résultat de `openssl rand -base64 48`) | oui |
+   | `NEXT_PUBLIC_SITE_URL` | adresse publique du site, sans barre finale, par exemple `https://reperes-ift.vercel.app` | oui |
+   | `ADMIN_NAME` | nom affiché du premier compte (défaut : Administration IFT) | non |
+   | `XAI_API_KEY`, `AI_GATEWAY_API_KEY`, `GROQ_API_KEY` ou `OPENAI_API_KEY` | clé du service de génération ; sans clé, le moteur intégré répond à partir des fiches | non |
+   | `NOTION_API_KEY`, `NOTION_EVENTS_DB_ID` | intégration Notion ; elle peut aussi se saisir plus tard sur `/notion` | non |
+
+   Ces valeurs ne doivent figurer ni dans le dépôt, ni dans un message, ni dans une capture d'écran. La liste complète est commentée dans `.env.example`.
+4. **Redéployer.** Onglet « Deployments » → dernier déploiement → « Redeploy », pour que les variables soient prises en compte.
+5. **Activer le premier compte.** Ouvrez `/connexion` et connectez-vous avec `ADMIN_EMAIL` et `ADMIN_INITIAL_PASSWORD` : le compte administrateur est créé à cette première tentative, une seule fois, tant qu'aucun administrateur n'existe. Donnez votre accord, puis choisissez votre mot de passe personnel.
+6. **Retirer le mot de passe provisoire.** Supprimez `ADMIN_INITIAL_PASSWORD` des variables Vercel : il ne sert plus dès qu'un administrateur existe. Créez ensuite un second compte administrateur sur `/comptes`, pour qu'un mot de passe oublié puisse toujours être réinitialisé par quelqu'un.
+7. **Vérifier.** Depuis un poste où le dépôt est cloné :
+
+   ```bash
+   REPERES_PROD_URL=https://votre-adresse npm run verify:prod
+   ```
+
+   La commande ne modifie rien : elle contrôle que les pages répondent, que les rubriques réservées refusent un visiteur et que les indicateurs publics ne contiennent aucun chiffre de convention.
+
+**Mises à jour.** Tant que le dépôt GitHub est relié au projet Vercel, chaque fusion dans `main` déclenche un déploiement de production, et chaque pull request reçoit une adresse d'aperçu. Pour que les aperçus n'écrivent pas dans les données de production, définissez `REPERES_DB_NAMESPACE` (par exemple `apercu`) pour l'environnement Preview, ainsi que `ADMIN_EMAIL` et `ADMIN_INITIAL_PASSWORD` propres aux aperçus.
+
+**Autre hébergeur.** Le portail fonctionne sur tout hébergement Node.js 20 ou plus : `npm ci`, `npm run build`, puis `npm start`, qui écoute sur `0.0.0.0` et sur le port donné par la variable `PORT`. Définissez les mêmes variables, plus `REPERES_STORE=postgres` : sur un disque éphémère, un stockage en fichier serait perdu à chaque redémarrage.
+
+### Comptes d'essai pour chaque rôle
+
+Pour faire évaluer le portail, préparez un compte par rôle. Ne communiquez jamais le compte du premier administrateur.
+
+1. Connectez-vous avec votre compte administrateur et ouvrez `/comptes`.
+2. « Créer un compte » : un compte de rôle **Administration IFT**, avec une adresse dédiée à l'évaluation et un mot de passe provisoire.
+3. « Créer un compte » : un compte de rôle **Responsable de communauté**, auquel vous attribuez une communauté (par exemple Les Pros de la Tech). Sans communauté attribuée, ce compte ne verrait aucune fiche.
+4. **Activez chaque compte.** Dans une fenêtre de navigation privée, connectez-vous avec le mot de passe provisoire, donnez l'accord, puis choisissez le mot de passe définitif. Tant que ce n'est pas fait, la mention « Accord en attente » reste affichée sur `/comptes` et le compte n'a que les droits d'un visiteur.
+5. Transmettez l'adresse du site, les deux adresses e-mail et les mots de passe définitifs par le canal prévu pour l'évaluation, jamais dans le dépôt.
+6. Le rôle **Visiteur** ne demande aucun compte : il suffit d'ouvrir le site sans se connecter.
+
+| Rôle | À vérifier |
+|---|---|
+| Visiteur | accueil, annuaire, événements publiés ; `/conventions`, `/comptes`, `/journal` et `/gestion` affichent « accès réservé » |
+| Responsable de communauté | tableau de bord et événements de sa communauté ; aucune rubrique Conventions, Notion, Comptes ni Journal |
+| Administration IFT | toutes les rubriques, dont les conventions et le journal d'audit |
+
+Une fois l'évaluation terminée, désactivez ou supprimez ces comptes sur `/comptes` (« Gérer »). Le journal d'audit conserve la trace de ce qu'ils ont fait.
 
 ## Stockage des données
 
@@ -153,6 +215,32 @@ scripts/          verify-prod.mjs (vérification du site en ligne)
 ```
 
 Le choix du stockage se fait dans `src/lib/repository/index.ts` ; toute autre base peut être branchée en implémentant les interfaces `Repository` (`src/lib/repository/types.ts`) et `AccessRepository` (`src/lib/repository/access-types.ts`).
+
+## Poids des pages
+
+Le portail est conçu pour des connexions modestes : une seule police (27 Ko), 12 Ko de CSS, des images au format WebP redimensionnées à la largeur de l'écran et chargées seulement lorsqu'elles approchent de la zone visible, aucun script tiers.
+
+Mesures du 17 décembre 2026 sur le build de production (`npm run build`, `npm start`), écran de 375 px, cache vide, débit limité à 1,6 Mbit/s en réception et 750 kbit/s en émission, latence de 150 ms. Le poids est celui qui transite réellement (compressé).
+
+| Page | Poids à l'ouverture | Après défilement complet | Requêtes | Premier affichage | Chargement complet |
+|---|---|---|---|---|---|
+| Accueil `/` | 322 Ko | 479 Ko | 26 | 0,7 s | 1,8 s |
+| Annuaire `/communautes` | 295 Ko | 313 Ko | 30 | 0,7 s | 1,7 s |
+| Fiche communauté | 319 Ko | 325 Ko | 33 | 0,7 s | 1,8 s |
+| Événements `/evenements` | 427 Ko | 494 Ko | 30 | 0,7 s | 2,4 s |
+| Page événement | 336 Ko | 346 Ko | 31 | 0,7 s | 1,9 s |
+| Impact `/impact` | 295 Ko | 338 Ko | 28 | 0,7 s | 1,7 s |
+| Mémoire IA `/recherche` | 274 Ko | 277 Ko | 28 | 0,7 s | 1,6 s |
+| À propos `/a-propos` | 372 Ko | 378 Ko | 28 | 0,7 s | 2,0 s |
+| Connexion `/connexion` | 270 Ko | 275 Ko | 26 | 0,7 s | 1,6 s |
+| Tableau de bord `/gestion` (administration) | 359 Ko | 482 Ko | 37 | 0,8 s | 1,9 s |
+| Conventions, Comptes, Journal, Notion | 280 à 298 Ko | 290 à 311 Ko | — | 0,7 s | 1,7 s |
+
+Répartition type : JavaScript 205 à 230 Ko, images 2 à 193 Ko selon la page, police 27 Ko, HTML 8 à 19 Ko, CSS 12 Ko. Les images les plus lourdes sont trois photographies de l'IFT (62 à 87 Ko) ; les affiches pèsent 20 à 42 Ko.
+
+Sur une connexion plus lente (400 kbit/s, latence de 400 ms), le premier affichage intervient vers 2,1 s sur toutes les pages ; le chargement complet prend 6 à 7 s, et près de 11 s pour la page Événements, la plus illustrée.
+
+Limites de ces mesures : elles ont été prises contre un serveur local, donc sans la distance réelle entre Lomé et l'hébergement ni le temps de réponse de la base ; le poids d'une seconde visite, avec le cache du navigateur, n'a pas été mesuré.
 
 ## Identité visuelle
 
