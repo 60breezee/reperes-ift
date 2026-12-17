@@ -50,7 +50,7 @@ export function GenerateReportButton({ eventId, hasReport }: { eventId: string; 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
-        <AdminGate reason="La génération d'un bilan est réservée à l'équipe de l'Institut Français du Togo.">
+        <AdminGate>
           <button type="button" onClick={run} disabled={running} className={hasReport ? buttonClass.secondary : buttonClass.primary}>
             {running ? <LoaderCircle aria-hidden className="spin size-4" strokeWidth={1.8} /> : hasReport ? <RefreshCw aria-hidden className="size-4" strokeWidth={1.6} /> : <FileText aria-hidden className="size-4" strokeWidth={1.6} />}
             {running ? "Génération en cours…" : hasReport ? "Régénérer le bilan" : "Générer le bilan"}

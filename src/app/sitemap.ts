@@ -11,6 +11,7 @@ const PAGES: { path: string; changeFrequency: MetadataRoute.Sitemap[number]["cha
   { path: "/evenements", changeFrequency: "weekly", priority: 0.9 },
   { path: "/communautes", changeFrequency: "weekly", priority: 0.8 },
   { path: "/impact", changeFrequency: "weekly", priority: 0.7 },
+  { path: "/a-propos", changeFrequency: "monthly", priority: 0.5 },
   { path: "/recherche", changeFrequency: "monthly", priority: 0.5 },
 ];
 

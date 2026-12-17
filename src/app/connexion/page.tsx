@@ -9,7 +9,8 @@ export const metadata = { title: "Connexion" };
 export default async function ConnexionPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { retour } = await searchParams;
   // Retour vers une page du portail uniquement : ni adresse externe, ni « //hôte », ni barre oblique inversée.
-  const target = typeof retour === "string" && /^\/(?![/\\])[^\\\s]*$/.test(retour) ? retour : "/";
+  // Sans page demandée, la connexion mène au tableau de bord de l'espace de gestion.
+  const target = typeof retour === "string" && /^\/(?![/\\])[^\\\s]*$/.test(retour) ? retour : "/gestion";
   const session = await getSessionInfo();
   if (session.user) redirect(session.pending ? "/compte" : target);
   return (

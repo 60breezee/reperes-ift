@@ -75,7 +75,7 @@ export function ConfirmDeleteButton({
 
   return (
     <>
-      <AdminGate reason="La suppression est réservée à l'équipe de l'Institut Français du Togo.">
+      <AdminGate>
         <button type="button" onClick={() => setOpen(true)} className={trigger}>
           <Trash2 aria-hidden className="size-4" strokeWidth={1.6} /> {label}
         </button>

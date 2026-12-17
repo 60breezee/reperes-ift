@@ -13,7 +13,7 @@ export function Restricted({
   title,
   lead,
   path,
-  exit = { href: "/", label: "Tableau de bord" },
+  exit = { href: "/", label: "Accueil" },
 }: {
   actor: Actor;
   eyebrow: string;

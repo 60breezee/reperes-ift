@@ -9,13 +9,15 @@ import { formatDate, todayIso } from "@/lib/dates";
 import { OFFICIAL_SPACES, SPACES } from "@/lib/labels";
 import { isAdmin } from "@/lib/access/policy";
 import { ROLE_LABELS } from "@/lib/access/roles";
-import { getScopedData } from "@/lib/auth";
+import { authorizePage, getScopedData } from "@/lib/auth";
 import { formatNumber } from "@/lib/text";
 import { isTechCommunity, techCommunityIds, techFirst } from "@/lib/tech";
 import { toEventViews } from "@/lib/views";
 import { AdminGate } from "@/components/admin";
+import { Restricted } from "@/components/restricted";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Tableau de bord", robots: { index: false, follow: false } };
 
 /** Capacités abrégées pour la carte « Référentiel », issues des mêmes données vérifiées que SPACES. */
 const SPACE_SHORT: Record<string, string> = {
@@ -48,9 +50,22 @@ function Kpi({ label, value, icon: Icon, href, children }: { label: string; valu
 
 const pill = "whitespace-nowrap rounded-[2px] bg-[#EEF2FA] px-1.5 py-0.5 text-[10.5px] font-semibold text-blue";
 
+/** Tableau de bord de l'espace de gestion : réservé aux comptes, la vitrine publique est à la racine du site. */
 export default async function DashboardPage() {
+  const { actor, granted } = await authorizePage("dashboard:read", { action: "dashboard.read", resourceType: "dashboard" });
+  if (!granted) {
+    return (
+      <Restricted
+        actor={actor}
+        eyebrow="Espace de gestion"
+        title="Tableau de bord"
+        lead="Le suivi des communautés, des événements et de l'impact est réservé à l'équipe de l'Institut Français du Togo et aux responsables de communauté."
+        path="/gestion"
+      />
+    );
+  }
   // Chaque rôle voit le tableau de bord de son périmètre : aucun chiffre de convention hors administration.
-  const data = await getScopedData();
+  const data = await getScopedData(actor);
   const admin = isAdmin(data.actor);
   const today = todayIso();
   const [stats, events, communities, documents] = await Promise.all([
@@ -82,9 +97,9 @@ export default async function DashboardPage() {
               <div aria-hidden className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(255,255,255,.06)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.06)_1px,transparent_1px)] bg-[size:36px_36px] [mask-image:linear-gradient(110deg,#000_0%,transparent_70%)]" />
               <div className="relative flex flex-col p-6 md:py-[30px] md:pl-8 md:pr-2.5">
                 <p className="tabular-nums text-[10.5px] font-medium uppercase leading-[16px] tracking-[0.12em] text-white/80 sm:text-[11px]">
-                  Institut Français du Togo · {admin ? "Espace administrateur" : data.actor.role === "COMMUNITY_MANAGER" ? `Espace ${ROLE_LABELS.COMMUNITY_MANAGER.toLowerCase()}` : "Portail public"}
+                  Institut Français du Togo · {admin ? "Espace administrateur" : `Espace ${ROLE_LABELS.COMMUNITY_MANAGER.toLowerCase()}`}
                 </p>
-                <h1 className="mt-3.5 text-balance text-[30px] font-bold leading-[36px] tracking-[-0.03em] md:text-[38px] md:leading-[44px]">Portail des communautés</h1>
+                <h1 className="mt-3.5 text-balance text-[30px] font-bold leading-[36px] tracking-[-0.03em] md:text-[38px] md:leading-[44px]">Tableau de bord</h1>
                 <p className="mt-2.5 max-w-[380px] text-[15px] leading-[23px] text-white/85">
                   {admin ? "Communautés tech de Lomé, événements, conventions et impact jeunesse." : "Communautés tech de Lomé, événements et impact jeunesse."}
                 </p>
@@ -191,7 +206,7 @@ export default async function DashboardPage() {
                   <FileCheck aria-hidden className="size-3.5" strokeWidth={1.75} /> Enregistrer une convention
                 </Link>
                 </AdminGate>
-                <AdminGate reason="La synchronisation Notion est réservée à l'administration de l'IFT.">
+                <AdminGate>
                 <Link href="/notion" className="inline-flex h-[38px] items-center justify-center gap-1.5 whitespace-nowrap rounded-[2px] border border-[#DCE2EC] bg-white px-2 text-[12.5px] font-semibold text-ink transition-[border-color,color,transform] hover:border-blue hover:text-blue active:scale-[0.98]">
                   <RefreshCw aria-hidden className="size-3.5" strokeWidth={1.75} /> Synchroniser Notion
                 </Link>

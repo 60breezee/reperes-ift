@@ -51,6 +51,7 @@ export const PHOTOS = {
   petiteSalle: { src: "/images/venues/petite-salle.webp", alt: "La petite salle de cours de l'IFT, tables et chaises face au tableau", credit: IFT },
   facade: { src: "/images/photos/facade.webp", alt: "La devanture de l'Institut Français du Togo et ses bornes peintes", credit: IFT },
   fresque: { src: "/images/photos/fresque.webp", alt: "La fresque et le logo Institut français dans les jardins de l'IFT", credit: IFT },
+  techMeetUp: { src: "/images/affiches/tech-meet-up.webp", alt: "Participants d'un Tech Meet-Up à l'Institut Français du Togo", credit: IFT },
 } satisfies Record<string, Photo>;
 
 /** Affiches officielles, par identifiant d'URL d'événement. */
@@ -61,7 +62,7 @@ export const POSTERS: Record<string, Photo> = {
   "festival-instant-togo-la-noyee": { src: "/images/affiches/la-noyee.webp", alt: "Affiche de la pièce La Noyée, Festival INSTANT Togo", credit: IFT },
   "festival-instant-togo-circus-baobab": { src: "/images/affiches/circus-baobab.webp", alt: "Affiche du spectacle Circus Baobab, Festival INSTANT Togo", credit: IFT },
   "alumni-et-cadets": { src: "/images/affiches/alumni-cadets.webp", alt: "Affiche de la rencontre Alumni & Cadets", credit: IFT },
-  "tech-meet-up-innover-avec-l-intelligence-artificielle": { src: "/images/affiches/tech-meet-up.webp", alt: "Participants d'un Tech Meet-Up à l'Institut Français du Togo", credit: IFT },
+  "tech-meet-up-innover-avec-l-intelligence-artificielle": PHOTOS.techMeetUp,
   intouchables: { src: "/images/affiches/intouchables.webp", alt: "Affiche du film Intouchables", credit: IFT },
 };
 

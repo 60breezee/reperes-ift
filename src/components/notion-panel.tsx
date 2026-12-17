@@ -167,7 +167,7 @@ export function NotionImportPanel({ preview }: { preview: ImportPreview }) {
           <button type="button" onClick={() => router.refresh()} disabled={busy} className={buttonClass.secondary}>
             <RefreshCw aria-hidden className="size-4" strokeWidth={1.6} /> Actualiser
           </button>
-          <AdminGate reason="L'import depuis Notion est réservé à l'équipe de l'Institut Français du Togo.">
+          <AdminGate>
             <button type="button" onClick={run} disabled={busy || pending === 0} className={buttonClass.primary}>
               {busy ? "Import en cours…" : pending === 0 ? "Tout est à jour" : pending === 1 ? "Importer la fiche" : "Importer les " + pending + " fiches"}
             </button>

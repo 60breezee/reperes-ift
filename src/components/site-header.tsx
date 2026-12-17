@@ -11,24 +11,30 @@ import { NEW_EVENT_EVENT } from "./forms/event-form";
 import { AdminGate, AdminStatus, useAdmin } from "./admin";
 import { MemorySearch } from "./memory-search";
 
-/** Rubriques : celles marquées « admin » ne sont proposées qu'à l'administration (le serveur les protège de toute façon). */
-const NAV: { href: string; label: string; admin?: boolean }[] = [
-  { href: "/", label: "Tableau de bord" },
-  { href: "/evenements", label: "Événements" },
+type NavItem = { href: string; label: string; scope?: "account" | "admin" };
+
+/**
+ * Rubriques. La vitrine publique vient d'abord ; celles de l'espace de gestion ne sont proposées
+ * qu'aux comptes (« account ») ou à l'administration (« admin »). Le serveur les protège de toute façon.
+ */
+const NAV: NavItem[] = [
   { href: "/communautes", label: "Communautés" },
-  { href: "/conventions", label: "Conventions", admin: true },
-  { href: "/impact", label: "Impact & comptes rendus" },
-  { href: "/notion", label: "Notion", admin: true },
+  { href: "/evenements", label: "Événements" },
+  { href: "/impact", label: "Impact" },
+  { href: "/a-propos", label: "À propos" },
+  { href: "/gestion", label: "Tableau de bord", scope: "account" },
+  { href: "/conventions", label: "Conventions", scope: "admin" },
+  { href: "/notion", label: "Notion", scope: "admin" },
 ];
 
 function isActive(pathname: string, href: string) {
   if (href === "/impact" && pathname.startsWith("/documents")) return true;
-  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 function NavLinks({ pathname, id, compact }: { pathname: string; id: string; compact?: boolean }) {
-  const { admin } = useAdmin();
-  return NAV.filter((item) => admin || !item.admin).map((item) => {
+  const { admin, manager } = useAdmin();
+  return NAV.filter((item) => !item.scope || admin || (item.scope === "account" && manager)).map((item) => {
     const active = isActive(pathname, item.href);
     return (
       <Link
@@ -84,13 +90,16 @@ function PendingBanner() {
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const { session } = useAdmin();
+  // Un visiteur n'a que les rubriques publiques : elles tiennent sur une ligne dès 1024 px.
+  const account = Boolean(session.user);
   return (
     <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white">
       <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-4 px-5 md:px-10 min-[1360px]:gap-7">
-        <Link href="/" className="flex shrink-0 items-center" aria-label={BRAND.name}>
+        <Link href="/" className="flex shrink-0 items-center" aria-label={`${BRAND.name}, accueil`}>
           <Image src={BRAND.logo.src} alt={BRAND.logo.alt} width={BRAND.logo.width} height={BRAND.logo.height} priority unoptimized className="h-8 w-auto" />
         </Link>
-        <nav aria-label="Navigation principale" className="ml-1.5 hidden h-16 items-center gap-0.5 min-[1360px]:flex">
+        <nav aria-label="Navigation principale" className={`ml-1.5 hidden h-16 items-center gap-0.5 ${account ? "min-[1360px]:flex" : "lg:flex"}`}>
           <NavLinks pathname={pathname} id="nav-desktop" />
         </nav>
         <div className="ml-auto flex items-center gap-2.5">
@@ -99,7 +108,7 @@ export function SiteHeader() {
           <AdminStatus />
         </div>
       </div>
-      <div className="relative min-[1360px]:hidden">
+      <div className={`relative ${account ? "min-[1360px]:hidden" : "lg:hidden"}`}>
         <nav aria-label="Navigation principale (mobile)" className="flex gap-5 overflow-x-auto border-t border-[#E2E8F0] px-5 pr-12 md:px-10">
           <NavLinks pathname={pathname} id="nav-mobile" compact />
         </nav>

@@ -58,7 +58,7 @@ export function AttendanceImport({ eventId, hasList }: { eventId: string; hasLis
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
         <input ref={fileRef} id={`${id}-csv`} type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => e.target.files?.[0] && void onFile(e.target.files[0])} />
-        <AdminGate reason="L'import d'une feuille de présence est réservé à l'équipe de l'Institut Français du Togo.">
+        <AdminGate>
           <label htmlFor={`${id}-csv`} className={`${buttonClass.secondary} cursor-pointer`}>
             <FileSpreadsheet aria-hidden className="size-4" strokeWidth={1.6} /> {hasList ? "Remplacer la feuille de présence" : "Importer une feuille de présence (CSV)"}
           </label>

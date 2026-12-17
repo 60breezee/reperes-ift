@@ -171,15 +171,16 @@ export function AdminLoginForm({ reason, onSuccess }: { reason?: string; onSucce
 }
 
 /**
- * Protège un contrôle d'écriture. Visiteur : le clic est intercepté et la connexion est proposée.
- * Compte connecté sans le droit requis : le contrôle n'est pas affiché.
+ * Protège un contrôle de gestion. Il n'est affiché ni à un visiteur (la vitrine publique ne montre
+ * aucune fonction de gestion), ni à un compte qui n'a pas le droit requis. Un compte dont
+ * l'activation est en attente est renvoyé vers sa page de compte.
  * N'altère pas la mise en page (display: contents).
  */
-export function AdminGate({ children, reason, scope, communityIds }: { children: ReactNode; reason?: string; scope?: GateScope; communityIds?: string[] }) {
-  const { session, allowed, requestLogin } = useAdmin();
+export function AdminGate({ children, scope, communityIds }: { children: ReactNode; scope?: GateScope; communityIds?: string[] }) {
+  const { session, allowed } = useAdmin();
   const router = useRouter();
   const granted = allowed(scope, communityIds);
-  if (session.user && !session.pending && !granted) return null;
+  if (!session.user || (!session.pending && !granted)) return null;
   return (
     <span
       className="contents"
@@ -187,8 +188,7 @@ export function AdminGate({ children, reason, scope, communityIds }: { children:
         if (granted) return;
         e.preventDefault();
         e.stopPropagation();
-        if (session.pending) router.push("/compte");
-        else requestLogin(reason);
+        router.push("/compte");
       }}
     >
       {children}
@@ -199,9 +199,9 @@ export function AdminGate({ children, reason, scope, communityIds }: { children:
 const STATUS_CLASS =
   "inline-flex h-[38px] items-center gap-1.5 whitespace-nowrap rounded-[2px] border border-[#E2E8F0] bg-white px-3 text-[13px] font-semibold text-[#334155] transition-colors hover:border-blue hover:text-blue";
 
-/** État de la session dans l'en-tête. */
+/** État de la session dans l'en-tête : accès à l'espace de gestion pour un visiteur, compte et déconnexion sinon. */
 export function AdminStatus() {
-  const { session, requestLogin, logout } = useAdmin();
+  const { session, logout } = useAdmin();
   if (session.user) {
     const role = session.user.role === "ADMIN_IFT" ? "Admin" : "Responsable";
     return (
@@ -220,17 +220,9 @@ export function AdminStatus() {
     );
   }
   return (
-    <Link
-      href="/connexion"
-      onClick={(e) => {
-        e.preventDefault();
-        requestLogin("Connectez-vous avec votre compte pour accéder aux fonctions qui vous sont attribuées.");
-      }}
-      className={STATUS_CLASS}
-    >
+    <Link href="/connexion" className={`${STATUS_CLASS} border-blue text-blue hover:bg-blue hover:text-white`}>
       <LockKeyhole aria-hidden className="size-4" strokeWidth={1.8} />
-      <span className="hidden md:max-[1359px]:inline min-[1640px]:inline">Connexion</span>
-      <span className="sr-only">Connexion au portail</span>
+      Accès équipe IFT
     </Link>
   );
 }

@@ -43,7 +43,7 @@ export function ExportNotionButton({ eventId, className = "" }: { eventId: strin
 
   return (
     <>
-      <AdminGate reason="L'export vers Notion est réservé à l'équipe de l'Institut Français du Togo.">
+      <AdminGate>
       <button
         type="button"
         onClick={run}

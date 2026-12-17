@@ -15,6 +15,14 @@ const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin
 
 const DESCRIPTION = `${BRAND.tagline} Communautés tech de Lomé, événements, conventions, comptes rendus et impact auprès de la jeunesse.`;
 
+const FOOTER_LINKS = [
+  { href: "/communautes", label: "Communautés" },
+  { href: "/evenements", label: "Événements" },
+  { href: "/impact", label: "Impact" },
+  { href: "/recherche", label: BRAND.memoryName },
+  { href: "/a-propos", label: "À propos" },
+];
+
 export async function generateMetadata(): Promise<Metadata> {
   const h = await headers();
   const title = `${BRAND.name} — ${BRAND.subtitle}`;
@@ -58,28 +66,43 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <main id="contenu">{children}</main>
           </MotionProvider>
         </AdminProvider>
-        <footer className="border-t border-line bg-paper px-gutter pb-10 pt-10">
-          <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-10 md:flex-row md:items-start md:justify-between">
-            <Link href="/" aria-label={`${BRAND.name}. ${BRAND.tagline}`} className="flex flex-col gap-2">
-              <Image src={BRAND.logo.src} alt={BRAND.logo.alt} width={BRAND.logo.width} height={BRAND.logo.height} unoptimized className="h-9 w-auto self-start" />
-              <span className="text-[14px] text-ink-2">{BRAND.tagline}</span>
-            </Link>
-            <address className="flex flex-col gap-1.5 text-[13.5px] not-italic leading-[21px] text-ink-2 md:items-end md:text-right">
-              <span className="font-semibold text-ink">{BRAND.institution}</span>
-              <span>{CONTACT.address}</span>
-              <span>
-                <a href={CONTACT.phoneHref} className="hover:text-blue">{CONTACT.phone}</a> · <a href={`mailto:${CONTACT.email}`} className="hover:text-blue">{CONTACT.email}</a>
-              </span>
-              {admin ? (
-                <nav aria-label="Administration du portail" className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[13px] font-semibold md:justify-end">
-                  <Link href="/comptes" className="text-blue hover:text-blue-hover">Comptes et rôles</Link>
-                  <Link href="/journal" className="text-blue hover:text-blue-hover">Journal d&apos;audit</Link>
-                </nav>
-              ) : null}
-              <span className="mt-1.5 text-[12.5px] text-stone">
-                {BRAND.photoCredit} · Open source · <Link href="/confidentialite" className="underline underline-offset-2 hover:text-blue">Confidentialité et données personnelles</Link>
-              </span>
-            </address>
+        <footer className="border-t border-line bg-paper px-gutter pb-8 pt-12">
+          <div className="mx-auto w-full max-w-[1280px]">
+            <div className="grid gap-10 md:grid-cols-[minmax(0,1.3fr)_minmax(0,0.8fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
+              <Link href="/" aria-label={`${BRAND.name}. ${BRAND.tagline}`} className="flex flex-col gap-3 self-start">
+                <Image src={BRAND.logo.src} alt={BRAND.logo.alt} width={BRAND.logo.width} height={BRAND.logo.height} unoptimized className="h-9 w-auto self-start" />
+                <span className="max-w-[30ch] text-[14px] leading-[22px] text-ink-2">{BRAND.tagline}</span>
+              </Link>
+              <nav aria-label="Explorer le portail" className="flex flex-col gap-2 text-[14px] leading-[22px]">
+                <span className="mono-label mb-1">Explorer</span>
+                {FOOTER_LINKS.map((link) => (
+                  <Link key={link.href} href={link.href} className="self-start text-ink-2 hover:text-blue">{link.label}</Link>
+                ))}
+              </nav>
+              <address className="flex flex-col gap-2 text-[14px] not-italic leading-[22px] text-ink-2">
+                <span className="mono-label mb-1">{BRAND.institution}</span>
+                <span>{CONTACT.address}</span>
+                <a href={CONTACT.phoneHref} className="self-start hover:text-blue">{CONTACT.phone}</a>
+                <a href={`mailto:${CONTACT.email}`} className="self-start break-all hover:text-blue">{CONTACT.email}</a>
+                <a href={BRAND.institutionUrl} target="_blank" rel="noreferrer" className="self-start font-semibold text-blue hover:text-blue-hover">Site officiel de l&apos;Institut</a>
+              </address>
+              <div className="flex flex-col gap-2 text-[14px] leading-[22px]">
+                <span className="mono-label mb-1">Portail</span>
+                <Link href="/confidentialite" className="self-start text-ink-2 hover:text-blue">Confidentialité et données personnelles</Link>
+                {session.user ? (
+                  <Link href="/gestion" className="self-start font-semibold text-blue hover:text-blue-hover">Espace de gestion</Link>
+                ) : (
+                  <Link href="/connexion" className="self-start font-semibold text-blue hover:text-blue-hover">Accès équipe IFT</Link>
+                )}
+                {admin ? (
+                  <nav aria-label="Administration du portail" className="flex flex-col gap-2 font-semibold">
+                    <Link href="/comptes" className="self-start text-blue hover:text-blue-hover">Comptes et rôles</Link>
+                    <Link href="/journal" className="self-start text-blue hover:text-blue-hover">Journal d&apos;audit</Link>
+                  </nav>
+                ) : null}
+              </div>
+            </div>
+            <p className="mt-10 border-t border-line pt-6 text-[12.5px] leading-[19px] text-stone">{BRAND.photoCredit} · Open source</p>
           </div>
         </footer>
       </body>
