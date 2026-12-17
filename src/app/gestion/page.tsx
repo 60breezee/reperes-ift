@@ -1,15 +1,17 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, FileCheck, FileText, FileUp, Plus, RefreshCw, UserCheck, Users } from "lucide-react";
-import { ProgressBar, UpcomingList } from "@/components/dashboard";
+import { ArrowRight, CalendarDays, CircleCheck, FileCheck, FileText, FileUp, Plus, RefreshCw, UserCheck, Users } from "lucide-react";
+import { LiveNumber, LiveStatus, MonthChart, ProgressBar, UpcomingList } from "@/components/dashboard";
 import { Reveal } from "@/components/reveal";
 import { CONVENTION_ALERT_WINDOW_DAYS } from "@/lib/alerts";
 import { PHOTOS } from "@/lib/brand";
-import { formatDate, todayIso } from "@/lib/dates";
+import { dashboardTasks, monthlyActivity, recentActivity } from "@/lib/dashboard";
+import { formatDate, formatTime, todayIso } from "@/lib/dates";
 import { OFFICIAL_SPACES, SPACES } from "@/lib/labels";
 import { isAdmin } from "@/lib/access/policy";
 import { ROLE_LABELS } from "@/lib/access/roles";
-import { authorizePage, getScopedData } from "@/lib/auth";
+import { pendingStepOf } from "@/lib/access/service";
+import { authorizePage, getAccess, getScopedData } from "@/lib/auth";
 import { formatNumber } from "@/lib/text";
 import { isTechCommunity, techCommunityIds, techFirst } from "@/lib/tech";
 import { toEventViews } from "@/lib/views";
@@ -32,8 +34,8 @@ const SPACE_SHORT: Record<string, string> = {
 const card = "overflow-hidden rounded-[2px] border border-[#E2E8F0] bg-white shadow-[0_1px_2px_rgba(15,23,42,.03),0_10px_24px_-18px_rgba(15,23,42,.14)]";
 const icon = "size-[15px]";
 
-function Kpi({ label, value, icon: Icon, href, children }: { label: string; value: string; icon: typeof Users; href: string; children: React.ReactNode }) {
-  const empty = value === "0";
+function Kpi({ label, value, icon: Icon, href, children }: { label: string; value: number; icon: typeof Users; href: string; children: React.ReactNode }) {
+  const empty = value === 0;
   return (
     <Link href={href} className={`${card} group flex min-h-[132px] min-w-0 flex-col px-4 pb-4 pt-[18px] transition-transform duration-200 hover:-translate-y-0.5 sm:px-5`}>
       <span className="flex items-center justify-between gap-2">
@@ -41,7 +43,7 @@ function Kpi({ label, value, icon: Icon, href, children }: { label: string; valu
         <span className="grid size-[30px] shrink-0 place-items-center rounded-[2px] bg-[#EEF2FA] text-blue"><Icon aria-hidden className={icon} strokeWidth={1.75} /></span>
       </span>
       <span className="mt-auto flex flex-col items-start gap-1.5">
-        <span className={`text-[34px] font-bold leading-[40px] tracking-[-0.035em] tabular-nums sm:text-[38px] ${empty ? "text-[#64748B]" : "text-ink"}`}>{value}</span>
+        <LiveNumber value={value} className={`-mx-1 px-1 text-[34px] font-bold leading-[40px] tracking-[-0.035em] tabular-nums sm:text-[38px] ${empty ? "text-[#64748B]" : "text-ink"}`} />
         <span className="flex flex-wrap gap-1.5 text-[12px] leading-[16px] text-[#64748B]">{children}</span>
       </span>
     </Link>
@@ -67,13 +69,37 @@ export default async function DashboardPage() {
   // Chaque rôle voit le tableau de bord de son périmètre : aucun chiffre de convention hors administration.
   const data = await getScopedData(actor);
   const admin = isAdmin(data.actor);
-  const today = todayIso();
-  const [stats, events, communities, documents] = await Promise.all([
+  const now = new Date();
+  const today = todayIso(now);
+  const access = admin ? await getAccess() : null;
+  const [stats, allEvents, communities, documents, users, auditEntries] = await Promise.all([
     data.getStats(today),
-    data.listEvents({ sort: "date-asc", from: today }),
+    data.listEvents({ sort: "date-asc" }),
     data.listCommunities(),
     data.listDocuments(),
+    access ? access.listUsers() : [],
+    // Extrait du journal pour le fil d'activité : seuls les écritures, les échecs et les refus y sont repris.
+    access ? access.listAudit({ limit: 200 }) : [],
   ]);
+  const events = allEvents.filter((e) => e.endDate >= today);
+  const tasks = dashboardTasks({
+    events: allEvents,
+    documents,
+    today,
+    canValidate: admin,
+    conventionAlerts: stats.conventionAlerts,
+    pendingAccounts: users.filter((u) => u.active && pendingStepOf(u)).length,
+  });
+  const months = monthlyActivity(allEvents, today);
+  const activity = recentActivity(
+    auditEntries,
+    {
+      users: new Map(users.map((u) => [u.id, u.name])),
+      events: new Map(allEvents.map((e) => [e.id, { title: e.title, slug: e.slug }])),
+      communities: new Map(communities.map((c) => [c.id, { name: c.name, slug: c.slug }])),
+    },
+    now,
+  );
   const conventionsDetail = stats.conventionAlerts
     ? `${stats.conventionAlerts} échéance${stats.conventionAlerts > 1 ? "s" : ""} sous ${CONVENTION_ALERT_WINDOW_DAYS} j`
     : stats.conventionsTotal
@@ -104,6 +130,7 @@ export default async function DashboardPage() {
                   {admin ? "Communautés tech de Lomé, événements, conventions et impact jeunesse." : "Communautés tech de Lomé, événements et impact jeunesse."}
                 </p>
                 <p className="mt-3 text-[12px] leading-[16px] text-white/75 tabular-nums">Situation au {formatDate(today)}</p>
+                <LiveStatus updatedAt={formatTime(now)} />
                 <div className="mt-6 flex flex-wrap gap-2.5 md:mt-auto">
                   <AdminGate scope="manager">
                   <Link href="/evenements?nouveau=1" className="inline-flex h-10 items-center gap-[7px] whitespace-nowrap rounded-[2px] bg-white px-4 text-[13.5px] font-semibold text-[#243F7A] transition-transform duration-150 hover:-translate-y-px active:scale-[0.98]">
@@ -125,25 +152,97 @@ export default async function DashboardPage() {
           </Reveal>
 
           <div className="grid grid-cols-2 gap-[18px] xl:col-span-5 xl:grid-rows-2">
-            <Kpi label="Communautés tech" value={formatNumber(techCommunities)} icon={Users} href="/communautes">sur {formatNumber(stats.communitiesTotal)} organisations partenaires</Kpi>
-            <Kpi label="Événements" value={formatNumber(stats.eventsTotal)} icon={CalendarDays} href="/evenements">
+            <Kpi label="Communautés tech" value={techCommunities} icon={Users} href="/communautes">sur {formatNumber(stats.communitiesTotal)} organisations partenaires</Kpi>
+            <Kpi label="Événements" value={stats.eventsTotal} icon={CalendarDays} href="/evenements">
               <span className={pill}>{stats.eventsUpcoming} à venir</span>
               {techUpcoming ? <span className={pill}>{techUpcoming} tech à venir</span> : null}
               {stats.eventsToValidate ? <span className={pill}>{stats.eventsToValidate} à valider</span> : null}
             </Kpi>
             {stats.conventionsTotal !== undefined ? (
-              <Kpi label="Conventions suivies" value={formatNumber(stats.conventionsTotal)} icon={FileCheck} href="/conventions">
+              <Kpi label="Conventions suivies" value={stats.conventionsTotal} icon={FileCheck} href="/conventions">
                 {stats.conventionAlerts ? <span className="font-semibold text-warn">{conventionsDetail}</span> : conventionsDetail}
               </Kpi>
             ) : (
-              <Kpi label="Événements passés" value={formatNumber(stats.eventsPast)} icon={FileCheck} href="/evenements?programme=tout">
+              <Kpi label="Événements passés" value={stats.eventsPast} icon={FileCheck} href="/evenements?programme=tout">
                 {`sur ${stats.eventsTotal} ${plural(stats.eventsTotal, "fiche", "fiches")}`}
               </Kpi>
             )}
-            <Kpi label="Participants relevés" value={formatNumber(stats.attendeesTotal)} icon={UserCheck} href="/impact">
+            <Kpi label="Participants relevés" value={stats.attendeesTotal} icon={UserCheck} href="/impact">
               {stats.eventsWithAttendance ? `sur ${stats.eventsWithAttendance} ${plural(stats.eventsWithAttendance, "événement", "événements")}` : "Aucun relevé saisi"}
             </Kpi>
           </div>
+        </section>
+
+        {/* Rangée vivante : à traiter + rythme des événements + activité récente (administration) */}
+        <section aria-label="À traiter et activité" className="grid gap-[18px] md:grid-cols-2 xl:grid-cols-12">
+          <Reveal className={admin ? "md:col-span-2 xl:col-span-5" : "xl:col-span-7"}>
+            <div className={`${card} flex h-full flex-col`}>
+              <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-[18px]">
+                <h2 className="text-[16px] font-bold tracking-[-0.01em]">À traiter</h2>
+                {tasks.length ? <span className={pill}>{tasks.length} {plural(tasks.length, "point", "points")}</span> : null}
+              </div>
+              {tasks.length ? (
+                <ul className="flex flex-1 flex-col px-2.5 pb-3">
+                  {tasks.map((t) => (
+                    <li key={t.key} className="border-t border-[#F1F4F8] first:border-t-0">
+                      <Link href={t.href} className="group flex items-center gap-3 rounded-[2px] px-2.5 py-2.5 transition-colors hover:bg-[#F8F9FC]">
+                        <span className={`grid h-[34px] min-w-[34px] shrink-0 place-items-center rounded-[2px] px-1.5 text-[15px] font-bold tabular-nums ${t.tone === "warn" ? "bg-[#FFF4E5] text-warn" : "bg-[#EEF2FA] text-blue"}`}>{formatNumber(t.count)}</span>
+                        <span className="min-w-0 flex-1">
+                          <b className="block text-[13.5px] font-semibold leading-[19px]">{t.label}</b>
+                          <span className="mt-px block text-[12px] leading-[16px] text-[#64748B]">{t.detail}</span>
+                        </span>
+                        <ArrowRight aria-hidden className="size-4 shrink-0 text-[#94A3B8] transition-transform group-hover:translate-x-0.5 group-hover:text-blue" strokeWidth={1.75} />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mx-5 mb-5 flex flex-1 items-center justify-center gap-2 rounded-[2px] border border-dashed border-[#DCE2EC] px-5 py-8 text-center text-[14px] text-[#64748B]">
+                  <CircleCheck aria-hidden className="size-4 shrink-0 text-blue" strokeWidth={1.75} /> Tout est à jour : aucune fiche n&apos;attend d&apos;action.
+                </p>
+              )}
+            </div>
+          </Reveal>
+
+          <Reveal className={admin ? "xl:col-span-4" : "xl:col-span-5"} delay={0.06}>
+            <div className={`${card} flex h-full flex-col`}>
+              <div className="px-5 pb-1 pt-[18px]">
+                <h2 className="text-[16px] font-bold tracking-[-0.01em]">Rythme des événements</h2>
+                <p className="mt-1 text-[12px] leading-[16px] text-[#64748B]">Événements enregistrés par mois, hors brouillons, fiches à valider et annulations.</p>
+              </div>
+              <MonthChart months={months} />
+            </div>
+          </Reveal>
+
+          {admin ? (
+            <Reveal className="xl:col-span-3" delay={0.12}>
+              <div className={`${card} flex h-full flex-col`}>
+                <div className="flex items-center justify-between px-[18px] pb-2 pt-[18px]">
+                  <h2 className="text-[15px] font-bold tracking-[-0.01em]">Activité récente</h2>
+                  <Link href="/journal" className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-blue hover:text-blue-hover">
+                    Journal <ArrowRight aria-hidden className="size-3.5" strokeWidth={1.75} />
+                  </Link>
+                </div>
+                {activity.length ? (
+                  <ol aria-label="Dernières opérations consignées" className="flex flex-1 flex-col px-[18px] pb-3">
+                    {activity.map((a) => (
+                      <li key={a.id} className="relative border-t border-[#F1F4F8] py-2 pl-4 first:border-t-0">
+                        <i aria-hidden className={`absolute left-0 top-[15px] size-[7px] rounded-full ${a.refused ? "bg-warn" : "bg-blue"}`} />
+                        <span className="block text-[12.5px] font-semibold leading-[18px]">
+                          {a.what}
+                          {a.refused ? <span className="font-normal text-warn"> · refusé</span> : null}
+                        </span>
+                        {a.subject && a.href ? <Link href={a.href} className="block truncate text-[12px] leading-[16px] text-blue hover:text-blue-hover">{a.subject}</Link> : null}
+                        <span className="block text-[11.5px] leading-[16px] text-[#64748B] tabular-nums">{a.who} · <time dateTime={a.at}>{a.when}</time></span>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="mx-[18px] mb-5 rounded-[2px] border border-dashed border-[#DCE2EC] px-4 py-8 text-center text-[13px] text-[#64748B]">Aucune opération récente n&apos;est consignée.</p>
+                )}
+              </div>
+            </Reveal>
+          ) : null}
         </section>
 
         {/* Rangée basse : rendez-vous (5) + suivi (4) + espaces (3) */}
