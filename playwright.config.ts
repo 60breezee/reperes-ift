@@ -52,6 +52,8 @@ export default defineConfig({
           ADMIN_NAME: E2E_ADMIN.name,
           SESSION_SECRET: "secret-de-session-pour-les-essais-de-bout-en-bout",
           REPERES_RATE_LIMIT: "off",
+          GEMINI_API_KEY: "",
+          GOOGLE_GENERATIVE_AI_API_KEY: "",
           XAI_API_KEY: "",
           AI_GATEWAY_API_KEY: "",
           OPENAI_API_KEY: "",

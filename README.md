@@ -80,7 +80,7 @@ La procédure ci-dessous met le portail en ligne sur Vercel avec une base Postgr
    | `SESSION_SECRET` | chaîne aléatoire de 32 caractères au moins (par exemple le résultat de `openssl rand -base64 48`) | oui |
    | `NEXT_PUBLIC_SITE_URL` | adresse publique du site, sans barre finale, par exemple `https://reperes-ift.vercel.app` | oui |
    | `ADMIN_NAME` | nom affiché du premier compte (défaut : Administration IFT) | non |
-   | `XAI_API_KEY`, `AI_GATEWAY_API_KEY`, `GROQ_API_KEY` ou `OPENAI_API_KEY` | clé du service de génération ; sans clé, le moteur intégré répond à partir des fiches | non |
+   | `GEMINI_API_KEY` (ou `XAI_API_KEY`, `AI_GATEWAY_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY`) | clé du service de génération ; une clé Gemini se crée sur [Google AI Studio](https://aistudio.google.com/apikey) ; sans clé, le moteur intégré répond à partir des fiches | non |
    | `NOTION_API_KEY`, `NOTION_EVENTS_DB_ID` | intégration Notion ; elle peut aussi se saisir plus tard sur `/notion` | non |
 
    Ces valeurs ne doivent figurer ni dans le dépôt, ni dans un message, ni dans une capture d'écran. La liste complète est commentée dans `.env.example`.
@@ -163,7 +163,7 @@ Sur `/impact` (« Déposer un compte rendu »), un fichier PDF, DOCX, TXT ou Mar
 
 ## Génération et Notion
 
-Variables facultatives (voir `.env.example`). Fournisseur retenu par priorité : `XAI_API_KEY` (Grok), `AI_GATEWAY_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY`. Sans clé, ou si le service ne répond pas, un moteur déterministe intégré répond à partir des seules données enregistrées.
+Variables facultatives (voir `.env.example`). Fournisseur retenu par priorité : `GEMINI_API_KEY` (Gemini, modèle `gemini-3.6-flash` par défaut, modifiable avec `GEMINI_MODEL`), `XAI_API_KEY` (Grok), `AI_GATEWAY_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY`. Sans clé, ou si le service ne répond pas, un moteur déterministe intégré répond à partir des seules données enregistrées.
 
 Notion : `NOTION_API_KEY`, `NOTION_EVENTS_DB_ID` (ou connexion saisie sur `/notion`, chiffrée en AES-256-GCM dans un cookie HttpOnly). API `2025-09-03`, pagination par curseur, 3 requêtes par seconde, reprises sur 429/529.
 

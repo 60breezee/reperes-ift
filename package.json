@@ -15,6 +15,7 @@
     "verify:prod": "node scripts/verify-prod.mjs"
   },
   "dependencies": {
+    "@ai-sdk/google": "^4.0.139",
     "@ai-sdk/openai": "^4.0.134",
     "@neondatabase/serverless": "^1.2.2",
     "@notionhq/client": "^5.35.0",

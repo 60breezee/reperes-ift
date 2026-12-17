@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { getLanguageModel, pickModel, resolveProvider } from "@/lib/ai/model";
 
-const KEYS = ["XAI_API_KEY", "XAI_MODEL", "GROQ_API_KEY", "GROQ_MODEL", "AI_GATEWAY_API_KEY", "OPENAI_API_KEY", "AI_MODEL", "VERCEL_OIDC_TOKEN"] as const;
+const KEYS = ["GEMINI_API_KEY", "GEMINI_MODEL", "GOOGLE_GENERATIVE_AI_API_KEY", "XAI_API_KEY", "XAI_MODEL", "GROQ_API_KEY", "GROQ_MODEL", "AI_GATEWAY_API_KEY", "OPENAI_API_KEY", "AI_MODEL", "VERCEL_OIDC_TOKEN"] as const;
 const saved: Record<string, string | undefined> = {};
 
 beforeEach(() => {
@@ -22,6 +22,44 @@ describe("choix du fournisseur de génération", () => {
   it("bascule sur le moteur intégré sans aucune clé", () => {
     expect(resolveProvider()).toBeNull();
     expect(getLanguageModel()).toBeNull();
+  });
+
+  it("utilise Gemini avec gemini-3.6-flash par défaut, réflexion au plus bas", () => {
+    process.env.GEMINI_API_KEY = "gemini-test";
+    expect(resolveProvider()).toEqual({ provider: "google", modelName: "gemini-3.6-flash", label: "Gemini (gemini-3.6-flash)" });
+    const resolved = getLanguageModel();
+    expect(resolved).toMatchObject({ provider: "google", label: "Gemini (gemini-3.6-flash)", reasoning: "minimal", outputTokenReserve: 1024 });
+    expect((resolved?.model as { modelId?: string }).modelId).toBe("gemini-3.6-flash");
+  });
+
+  it("accepte aussi la clé sous le nom GOOGLE_GENERATIVE_AI_API_KEY", () => {
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY = "gemini-test";
+    expect(resolveProvider()?.provider).toBe("google");
+  });
+
+  it("respecte GEMINI_MODEL, puis AI_MODEL, pour Gemini", () => {
+    process.env.GEMINI_API_KEY = "gemini-test";
+    process.env.AI_MODEL = "google/gemini-3.8-flash";
+    expect(resolveProvider()?.modelName).toBe("gemini-3.8-flash");
+    process.env.AI_MODEL = "openai/gpt-5-mini";
+    expect(resolveProvider()?.modelName).toBe("gemini-3.6-flash");
+    process.env.GEMINI_MODEL = "gemini-3.5-flash-lite";
+    expect(resolveProvider()?.modelName).toBe("gemini-3.5-flash-lite");
+  });
+
+  it("place Gemini en tête de priorité, devant xAI", () => {
+    process.env.GEMINI_API_KEY = "gemini-test";
+    process.env.XAI_API_KEY = "xai-test";
+    process.env.AI_GATEWAY_API_KEY = "gw-test";
+    expect(resolveProvider()?.provider).toBe("google");
+    expect(getLanguageModel()?.provider).toBe("google");
+  });
+
+  it("n'ajoute ni réflexion ni réserve de jetons aux autres fournisseurs", () => {
+    process.env.XAI_API_KEY = "xai-test";
+    const resolved = getLanguageModel();
+    expect(resolved?.reasoning).toBeUndefined();
+    expect(resolved?.outputTokenReserve).toBeUndefined();
   });
 
   it("utilise xAI (Grok) avec grok-4.20-0309-non-reasoning par défaut", () => {
@@ -50,7 +88,7 @@ describe("choix du fournisseur de génération", () => {
     expect(resolveProvider()?.modelName).toBe("grok-4.20-0309-non-reasoning");
   });
 
-  it("place xAI en tête de priorité", () => {
+  it("place xAI devant AI Gateway, Groq et OpenAI", () => {
     process.env.XAI_API_KEY = "xai-test";
     process.env.AI_GATEWAY_API_KEY = "gw-test";
     process.env.GROQ_API_KEY = "gsk-test";

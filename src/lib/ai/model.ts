@@ -1,9 +1,12 @@
 import "server-only";
+import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenAI } from "@ai-sdk/openai";
 import { gateway, type LanguageModel } from "ai";
 
 /** Modèle par défaut de la passerelle et d'OpenAI (format « fournisseur/modèle » pour la passerelle). */
 export const DEFAULT_MODEL = "openai/gpt-5-mini";
+/** Modèle Gemini par défaut : modèle Flash stable, accessible avec une clé gratuite de Google AI Studio, et qui accepte une réflexion minimale. */
+export const DEFAULT_GEMINI_MODEL = "gemini-3.6-flash";
 /** Modèle xAI (Grok) par défaut : sans phase de raisonnement, donc rapide (grok-3-mini et grok-4.3 raisonnent plusieurs secondes avant de répondre). */
 export const DEFAULT_XAI_MODEL = "grok-4.20-0309-non-reasoning";
 /** Modèle Groq par défaut. */
@@ -12,13 +15,23 @@ export const DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile";
 export const XAI_BASE_URL = "https://api.x.ai/v1";
 export const GROQ_BASE_URL = "https://api.groq.com/openai/v1";
 
-export type ModelProvider = "xai" | "gateway" | "groq" | "openai";
+/**
+ * Jetons ajoutés au plafond de sortie pour Gemini : l'API décompte la réflexion du modèle dans ce plafond,
+ * et un modèle dont le niveau le plus bas reste « low » tronquerait sinon sa réponse.
+ */
+export const GEMINI_OUTPUT_TOKEN_RESERVE = 1024;
+
+export type ModelProvider = "google" | "xai" | "gateway" | "groq" | "openai";
 
 export interface ResolvedModel {
   model: LanguageModel;
-  /** Libellé lisible, par exemple « xAI (grok-4.20-0309-non-reasoning) ». */
+  /** Libellé lisible, par exemple « Gemini (gemini-3.6-flash) ». */
   label: string;
   provider: ModelProvider;
+  /** Niveau de réflexion demandé à chaque appel. Absent : celui du fournisseur. */
+  reasoning?: "minimal";
+  /** Jetons ajoutés au plafond de sortie de chaque appel. */
+  outputTokenReserve?: number;
 }
 
 type Env = Record<string, string | undefined>;
@@ -43,6 +56,9 @@ export function pickModel(specific: string | undefined, aiModel: string | undefi
   return fallback;
 }
 
+/** Clé de l'API Gemini : GEMINI_API_KEY, ou le nom attendu par défaut par le SDK (GOOGLE_GENERATIVE_AI_API_KEY). */
+const geminiKey = (env: Env) => clean(env.GEMINI_API_KEY) || clean(env.GOOGLE_GENERATIVE_AI_API_KEY);
+
 export interface ProviderChoice {
   provider: ModelProvider;
   modelName: string;
@@ -51,9 +67,13 @@ export interface ProviderChoice {
 
 /**
  * Fournisseur retenu selon les variables d'environnement, sans créer le client.
- * Priorité : XAI_API_KEY, puis AI Gateway (clé ou jeton OIDC Vercel), puis GROQ_API_KEY, puis OPENAI_API_KEY.
+ * Priorité : GEMINI_API_KEY, puis XAI_API_KEY, puis AI Gateway (clé ou jeton OIDC Vercel), puis GROQ_API_KEY, puis OPENAI_API_KEY.
  */
 export function resolveProvider(env: Env = process.env): ProviderChoice | null {
+  if (geminiKey(env)) {
+    const name = pickModel(env.GEMINI_MODEL, env.AI_MODEL, "google", DEFAULT_GEMINI_MODEL);
+    return { provider: "google", modelName: name, label: `Gemini (${name})` };
+  }
   if (clean(env.XAI_API_KEY)) {
     const name = pickModel(env.XAI_MODEL, env.AI_MODEL, "xai", DEFAULT_XAI_MODEL);
     return { provider: "xai", modelName: name, label: `xAI (${name})` };
@@ -75,14 +95,23 @@ export function resolveProvider(env: Env = process.env): ProviderChoice | null {
 
 /**
  * Modèle de langage configuré, ou null : les fonctionnalités basculent alors sur le moteur
- * déterministe intégré. xAI et Groq sont appelés via leur API compatible OpenAI, sur
- * /chat/completions (méthode .chat), et non via l'API Responses propre à OpenAI.
+ * déterministe intégré. Gemini est appelé par son API native, avec la réflexion la plus courte que
+ * le modèle accepte : les réponses restent rapides. xAI et Groq sont appelés via leur API compatible
+ * OpenAI, sur /chat/completions (méthode .chat), et non via l'API Responses propre à OpenAI.
  */
 export function getLanguageModel(): ResolvedModel | null {
   const choice = resolveProvider();
   if (!choice) return null;
   const { provider, modelName, label } = choice;
   switch (provider) {
+    case "google":
+      return {
+        model: createGoogleGenerativeAI({ apiKey: geminiKey(process.env) })(modelName),
+        label,
+        provider,
+        reasoning: "minimal",
+        outputTokenReserve: GEMINI_OUTPUT_TOKEN_RESERVE,
+      };
     case "xai":
       return { model: createOpenAI({ apiKey: clean(process.env.XAI_API_KEY), baseURL: XAI_BASE_URL, name: "xai" }).chat(modelName), label, provider };
     case "groq":

@@ -10,7 +10,7 @@ import { neutralCurrency, neutralizeDeep } from "../text";
 import type { AskResult, Community, DocumentRecord, DocumentType, DocumentVisibility, Event, EventReport, ExtractedData } from "../types";
 import { answerFromArchives, buildReportFromEvent, isUpcomingEvent, detectIngestionLinks, extractFromText, type IngestionDetection } from "./fallback";
 import { liveText, renumberCitations } from "./citations";
-import { getLanguageModel } from "./model";
+import { getLanguageModel, type ResolvedModel } from "./model";
 import { askInstructions, asksAboutConventions, buildOverview, formatSources, SEARCH_LIMIT, selectSources } from "./context";
 import { buildCorpus, searchCorpus, toCitation, type SearchHit } from "./retrieval";
 
@@ -22,6 +22,16 @@ const ASK_MAX_TOKENS = 700;
 
 const SYSTEM_BASE =
   "Tu travailles pour l'Institut Français du Togo (Lomé). Tu rédiges en français institutionnel, clair et sobre, avec la typographie française (« », espaces insécables). Tu n'inventes jamais de chiffres, de noms ou de dates : tu t'appuies uniquement sur les données fournies. Pour un montant, écris « francs », sans abréviation de devise.";
+
+/** Réglages communs à tous les appels au modèle externe. */
+function callSettings(resolved: ResolvedModel, maxTokens: number) {
+  return {
+    model: resolved.model,
+    timeout: TIMEOUT_MS,
+    maxOutputTokens: maxTokens + (resolved.outputTokenReserve ?? 0),
+    ...(resolved.reasoning ? { reasoning: resolved.reasoning } : {}),
+  };
+}
 
 export interface WithEngine {
   engine: "ia" | "modele";
@@ -103,9 +113,7 @@ export async function* askArchivesStream(reader: AskReader, question: string, ac
   const overview = buildOverview({ events, communities: safeCommunities, documents: safeDocuments, conventions: null, alerts: [] }, today);
   try {
     const run = streamText({
-      model: resolved.model,
-      timeout: TIMEOUT_MS,
-      maxOutputTokens: ASK_MAX_TOKENS,
+      ...callSettings(resolved, ASK_MAX_TOKENS),
       system: SYSTEM_BASE + " " + askInstructions(today),
       prompt: "Vue d'ensemble :\n" + overview + "\n\nFiches numérotées :\n" + (context || "(aucune)") + "\n\nQuestion : " + question,
     });
@@ -174,9 +182,7 @@ export async function generateEventReport(
   if (resolved) {
     try {
       const { output } = await generateText({
-        model: resolved.model,
-        timeout: TIMEOUT_MS,
-        maxOutputTokens: STRUCTURED_MAX_TOKENS,
+        ...callSettings(resolved, STRUCTURED_MAX_TOKENS),
         system: `${SYSTEM_BASE} Tu rédiges le bilan post-événement destiné à la direction de l'IFT et à ses partenaires.${upcoming ? " Cet événement n'a pas encore eu lieu : rédige un bilan prévisionnel (note de cadrage), au présent et au futur, sans rien présenter comme réalisé." : ""}`,
         prompt: `Rédige le bilan ${upcoming ? "prévisionnel " : ""}structuré de cet événement.\n\n${describeEvent(event, communities, documents)}`,
         output: Output.object({ schema: eventReportContentSchema }),
@@ -249,9 +255,7 @@ export async function extractDocument(repo: Repository, req: ExtractionRequest):
   } else if (resolved) {
     try {
       const { output } = await generateText({
-        model: resolved.model,
-        timeout: TIMEOUT_MS,
-        maxOutputTokens: STRUCTURED_MAX_TOKENS,
+        ...callSettings(resolved, STRUCTURED_MAX_TOKENS),
         system: `${SYSTEM_BASE} Tu extrais les informations d'une convention, d'un compte rendu ou d'un programme. Dates au format AAAA-MM-JJ, montants sous forme de nombres, sans devise. Laisse null ou une liste vide ce qui n'apparaît pas dans le texte. Recopie l'objet tel qu'il est écrit, sans ajouter de point final.`,
         prompt: text,
         output: Output.object({ schema: extractedContentSchema }),
