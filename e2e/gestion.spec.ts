@@ -19,6 +19,18 @@ async function asAdmin<T>(browser: Browser, baseURL: string | undefined, run: (p
 test.describe("espace de gestion", () => {
   test.describe.configure({ mode: "serial" });
 
+  test("le menu présente les rubriques dans l'ordre prévu pour chaque rôle", async ({ page }) => {
+    const menu = page.getByRole("navigation", { name: /^Navigation principale/ }).getByRole("link");
+    await page.goto("/");
+    await expect(menu).toHaveText(["Communautés", "Événements", "Impact", "À propos"]);
+    await login(page, E2E_MANAGER);
+    await page.goto("/gestion");
+    await expect(menu).toHaveText(["Tableau de bord", "Communautés", "Événements", "Impact", "À propos"]);
+    await login(page);
+    await page.goto("/gestion");
+    await expect(menu).toHaveText(["Tableau de bord", "Communautés", "Événements", "Conventions", "Impact", "Notion", "À propos"]);
+  });
+
   test("le tableau de bord de l'administration se met à jour sans rechargement", async ({ page, browser }, info) => {
     test.skip(info.project.name !== "bureau-1440", "données de l'essai créées une seule fois");
     await login(page);
