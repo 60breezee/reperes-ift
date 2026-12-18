@@ -18,7 +18,7 @@ export const BRAND = {
   logo: { src: "/images/brand/reperes-logotype.svg", alt: "Repères", width: 698, height: 196 },
   /** Bleu officiel du réseau Institut français (charte 2022), repris dans globals.css. */
   blue: "#3558A2",
-  memoryName: "Mémoire IA",
+  memoryName: "Mémoire",
   heroEyebrow: "Programmation de l'IFT · Lomé",
   footerNote: "Institut Français du Togo",
   photoCredit: "Photographies et affiches © Institut Français du Togo",

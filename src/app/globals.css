@@ -97,7 +97,7 @@ body {
 
 /*
  * Champs de saisie : aucun rectangle de focus.
- * Le focus se lit uniquement sur un soulignement bleu en bas du champ, comme la ligne de recherche de la Mémoire IA.
+ * Le focus se lit uniquement sur un soulignement bleu en bas du champ, comme la ligne de recherche de la Mémoire.
  * Les cases à cocher et boutons radio gardent le contour clavier global.
  */
 input:not([type="checkbox"]):not([type="radio"]),

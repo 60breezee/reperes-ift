@@ -11,7 +11,7 @@ Ce guide s'adresse aux personnes de l'Institut français du Togo qui disposent d
 - [7. Conventions](#7-conventions)
 - [8. Comptes et rôles](#8-comptes-et-rôles)
 - [9. Journal d'audit](#9-journal-daudit)
-- [10. Mémoire IA et Notion](#10-mémoire-ia-et-notion)
+- [10. Mémoire et Notion](#10-mémoire-et-notion)
 - [11. Règles de confidentialité à retenir](#11-règles-de-confidentialité-à-retenir)
 - [12. En cas de difficulté](#12-en-cas-de-difficulté)
 
@@ -30,7 +30,7 @@ Tant que ces deux étapes ne sont pas faites, le compte n'a que les droits d'un 
 
 | Rôle | Ce qu'il voit | Ce qu'il peut faire |
 |---|---|---|
-| Visiteur (sans compte) | La vitrine : accueil, annuaire, événements publiés, impact global, Mémoire IA sur les informations publiques | Consulter |
+| Visiteur (sans compte) | La vitrine : accueil, annuaire, événements publiés, impact global, Mémoire sur les informations publiques | Consulter |
 | Responsable de communauté | Le tableau de bord, les événements, les documents et la fiche de ses communautés uniquement | Proposer un événement (statuts « Brouillon » et « À valider »), saisir les participants, déposer un compte rendu |
 | Administration IFT | Tout, y compris les conventions, les comptes, le journal et Notion | Tout : valider, publier, modifier, supprimer |
 
@@ -134,9 +134,9 @@ Rubrique « Journal d'audit » (`/journal`), dans le pied de page. Le journal en
 
 Le journal est en lecture seule : personne, pas même l'administration, ne peut y modifier ou y supprimer une entrée.
 
-## 10. Mémoire IA et Notion
+## 10. Mémoire et Notion
 
-**Mémoire IA.** Bouton « Mémoire IA » ou raccourci `Ctrl K`. Posez une question en français (« Quels événements tech ont eu lieu en novembre ? »). La réponse cite ses sources, cliquables. L'assistant ne lit que ce que votre rôle peut lire. Les questions qui portent sur les conventions sont traitées sur le serveur, sans appel à un service externe.
+**Mémoire.** Bouton « Mémoire » ou raccourci `Ctrl K`. Posez une question en français (« Quels événements tech ont eu lieu en novembre ? »). La réponse cite ses sources, cliquables. La Mémoire ne lit que ce que votre rôle peut lire. Les questions qui portent sur les conventions sont traitées sur le serveur, sans appel à un service externe.
 
 **Notion.** Rubrique « Notion ». « Connecter Notion » relie la base Événements de l'Institut ; l'import affiche les fiches « Nouvelles » et « À mettre à jour » avant toute écriture. Sur une fiche événement, « Exporter vers Notion » envoie la fiche. Seuls les événements sont échangés : les conventions, les listes nominatives et les référents ne sont jamais envoyés à Notion.
 

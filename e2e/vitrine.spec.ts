@@ -61,7 +61,7 @@ test.describe("vitrine publique", () => {
     expect(errors, errors.join("\n")).toEqual([]);
   });
 
-  test("la recherche de l'accueil interroge la Mémoire IA avec les seules informations publiques", async ({ page }) => {
+  test("la recherche de l'accueil interroge la Mémoire avec les seules informations publiques", async ({ page }) => {
     await page.goto("/");
     const search = page.getByRole("search", { name: /Interroger la/ });
     await search.getByRole("searchbox").fill("Quelles communautés sont partenaires de l'IFT ?");

@@ -46,7 +46,7 @@ describe("conventions", () => {
     await expect(repo.createConvention({ communityId: "com-lpt", title: "Test convention", status: "signee", signedAt: "2027-01-01", endDate: "2026-01-01" })).rejects.toThrow();
   });
 
-  it("est indexée par la Mémoire IA", async () => {
+  it("est indexée par la Mémoire", async () => {
     await repo.createConvention({ communityId: "com-notion-togo", title: "Convention ateliers Notion", status: "en-cours" });
     const r = await askArchives(repo, "Où en sont les conventions ?");
     expect(r.answer).toMatch(/1 convention est suivie/);

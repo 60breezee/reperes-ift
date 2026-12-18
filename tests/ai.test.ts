@@ -54,7 +54,7 @@ describe("recherche sourcée", () => {
   });
 });
 
-describe("corrections Mémoire IA (audit V5)", () => {
+describe("corrections Mémoire (audit V5)", () => {
   it("retrouve les événements de la Médiathèque malgré les mots « eu lieu »", () => {
     const r = ask("Quels événements ont eu lieu à la Médiathèque ?");
     const mediatheque = FIXTURE_EVENTS.filter((e) => e.space === "mediatheque").map((e) => e.id);

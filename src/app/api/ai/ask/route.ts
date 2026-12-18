@@ -18,7 +18,7 @@ async function trace(request: Request, actor: Actor, result: AskOutcome) {
 }
 
 /**
- * Recherche sourcée. L'assistant ne lit que les données accessibles au rôle connecté :
+ * Recherche sourcée. La Mémoire ne lit que les données accessibles au rôle connecté :
  * la lecture passe par le périmètre du demandeur, jamais par le dépôt brut.
  */
 export async function POST(request: Request) {

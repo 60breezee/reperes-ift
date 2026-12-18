@@ -6,7 +6,7 @@ import { MemoryRepository } from "@/lib/repository/memory";
 import { normalize } from "@/lib/text";
 
 /**
- * Questions de référence de la Mémoire IA (jeu de données réel du portail).
+ * Questions de référence de la Mémoire (jeu de données réel du portail).
  * Moteur intégré (sans clé) : réponses déterministes et plafond de latence.
  * Le même jeu de questions tourne contre le modèle réel dans ai-golden.live.test.ts.
  */

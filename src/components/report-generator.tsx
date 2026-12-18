@@ -12,7 +12,7 @@ const CLIENT_TIMEOUT_MS = 75_000;
 
 type State = { kind: "idle" } | { kind: "running"; started: number } | { kind: "done"; engine: "ia" | "modele"; warning?: string } | { kind: "error"; message: string };
 
-/** Génère le bilan d'un événement (IA ou modèle de repli) et l'enregistre sur la fiche. Réservé à l'administrateur. */
+/** Génère le bilan d'un événement et l'enregistre sur la fiche. Réservé à l'administrateur. */
 export function GenerateReportButton({ eventId, hasReport }: { eventId: string; hasReport: boolean }) {
   const router = useRouter();
   const [state, setState] = useState<State>({ kind: "idle" });

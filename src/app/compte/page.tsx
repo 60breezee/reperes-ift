@@ -56,7 +56,7 @@ export default async function AccountPage() {
             <Panel title="Vos droits">
               {user.role === "ADMIN_IFT" ? (
                 <p className="max-w-[68ch] text-[15px] leading-[25px] text-ink-2">
-                  Accès complet : toutes les communautés, les événements, les conventions, les documents confidentiels, l&apos;assistant et les bilans, la synchronisation Notion, la{" "}
+                  Accès complet : toutes les communautés, les événements, les conventions, les documents confidentiels, la Mémoire et les bilans, la synchronisation Notion, la{" "}
                   <Link href="/comptes" className="font-semibold text-blue hover:text-blue-hover">gestion des comptes</Link> et le{" "}
                   <Link href="/journal" className="font-semibold text-blue hover:text-blue-hover">journal d&apos;audit</Link>.
                 </p>
