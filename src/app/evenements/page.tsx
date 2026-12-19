@@ -17,6 +17,7 @@ const pick = <T extends string>(value: string | undefined, allowed: Record<T, un
 export default async function EventsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const raw = Object.fromEntries(Object.entries(await searchParams).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v]));
   const data = await getScopedData();
+  const admin = data.actor.role === "ADMIN_IFT";
   const manager = data.actor.role === "COMMUNITY_MANAGER";
   const today = todayIso();
   const [events, communities, documents] = await Promise.all([data.listEvents({ sort: "date-desc" }), data.listCommunities(), data.listDocuments()]);
@@ -42,7 +43,9 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
         lead={
           manager
             ? "Les événements rattachés aux communautés dont vous êtes responsable. Proposez une fiche, mettez-la à jour, relevez les participants et la note d’impact jeunesse."
-            : "Programmation passée et à venir de l’IFT. Filtrez, ouvrez une fiche pour la mettre à jour, relevez les participants et la note d’impact jeunesse."
+            : admin
+              ? "Programmation passée et à venir de l’IFT. Filtrez, ouvrez une fiche pour la mettre à jour, relevez les participants et la note d’impact jeunesse."
+              : "Programmation passée et à venir de l’Institut Français du Togo. Dates, lieux et communautés organisatrices."
         }
         actions={
           <>
