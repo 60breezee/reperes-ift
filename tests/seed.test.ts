@@ -81,7 +81,7 @@ describe("données publiées de l'IFT", () => {
   });
 });
 
-describe("Mémoire IA sur les données publiées", () => {
+describe("Mémoire sur les données publiées", () => {
   it("liste l'agenda de décembre 2026", () => {
     const a = ask("Quels événements ont lieu en décembre 2026 ?");
     for (const t of ["Intouchables", "Alumni & Cadets", "TECH MEET UP", "DEOTANTA", "Circus Baobab"]) expect(a.answer).toContain(t);

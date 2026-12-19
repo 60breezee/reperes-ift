@@ -24,7 +24,7 @@ const visible = (access: Access) => access !== "forbidden" && access !== "hidden
 
 /**
  * Lecture des données limitée au périmètre d'un rôle. Les pages, les routes API, les exports et
- * l'assistant IA lisent tous à travers cette classe : ce qu'elle ne renvoie pas n'atteint ni une
+ * la Mémoire lisent tous à travers cette classe : ce qu'elle ne renvoie pas n'atteint ni une
  * réponse HTTP, ni un modèle de langage.
  *
  * Les filtres sont appliqués après la projection : une recherche plein texte ne peut donc pas

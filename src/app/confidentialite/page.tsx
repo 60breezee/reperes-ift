@@ -49,9 +49,9 @@ export default function PrivacyPage() {
           </ul>
         </Panel>
 
-        <Panel title="Assistant IA et Notion">
+        <Panel title="Mémoire et Notion">
           <ul className={list}>
-            <li>L&apos;assistant ne répond qu&apos;à partir des informations accessibles au rôle de la personne qui l&apos;interroge.</li>
+            <li>La Mémoire ne répond qu&apos;à partir des informations accessibles au rôle de la personne qui l&apos;interroge.</li>
             <li>Les conventions, les documents confidentiels et les coordonnées des référents ne sont jamais transmis au modèle de langage externe : les questions qui les concernent sont traitées par le moteur intégré au portail.</li>
             <li>L&apos;analyse d&apos;un document confidentiel par le modèle externe n&apos;est possible que sur autorisation explicite d&apos;un administrateur, accompagnée d&apos;une justification écrite, toutes deux consignées au journal.</li>
             <li>La synchronisation Notion ne porte que sur les fiches d&apos;événements et la présentation des communautés. Aucune convention, aucun document, aucune liste nominative et aucun nom d&apos;intervenant n&apos;y sont envoyés.</li>

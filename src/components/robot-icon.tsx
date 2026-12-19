@@ -1,7 +1,7 @@
 import type { SVGProps } from "react";
 
 /**
- * Illustration minimaliste d'un robot pour la Mémoire IA : tête arrondie, antenne, visière et deux yeux.
+ * Pictogramme de la Mémoire : tête arrondie, antenne, visière et deux yeux.
  * Trait 1,7 en currentColor, lisible dès 15 px.
  */
 export function RobotIcon({ className, strokeWidth = 1.7, ...props }: SVGProps<SVGSVGElement> & { strokeWidth?: number }) {

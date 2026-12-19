@@ -106,7 +106,7 @@ export function computeImpact(allEvents: Event[], communities: Community[], docu
   };
 }
 
-/** Résumé en une phrase, réutilisé par la Mémoire IA. */
+/** Résumé en une phrase, réutilisé par la Mémoire. */
 export function describeImpact(impact: Impact): string {
   return [
     `Participants enregistrés : ${impact.attendeesTotal} sur ${impact.eventsWithAttendance} événement${impact.eventsWithAttendance > 1 ? "s" : ""} relevé${impact.eventsWithAttendance > 1 ? "s" : ""}.`,

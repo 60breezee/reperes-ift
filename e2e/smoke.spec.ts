@@ -49,7 +49,7 @@ test.describe("pages et boutons principaux", () => {
     await expect(page.getByRole("tab", { name: "Numérique et communautés tech" })).toHaveAttribute("aria-selected", "true");
   });
 
-  test("la Mémoire IA répond à une question de référence", async ({ page }) => {
+  test("la Mémoire répond à une question de référence", async ({ page }) => {
     await page.goto("/recherche");
     await page.getByPlaceholder("Programmation, espaces, organisations partenaires…").fill("Quelles communautés sont partenaires de l'IFT ?");
     const t0 = Date.now();

@@ -13,7 +13,7 @@ Projet open source, publié sous licence MIT (voir `LICENSE`).
 
 ## Vitrine publique et espace de gestion
 
-Le portail a deux faces. La **vitrine publique** se consulte sans compte : page d'accueil, annuaire des communautés, agenda et pages d'événement, impact, Mémoire IA, à propos. L'**espace de gestion** (tableau de bord, conventions, comptes rendus internes, Notion, comptes, journal) n'est accessible qu'aux comptes autorisés ; un visiteur n'y voit ni bouton d'écriture, ni rubrique réservée.
+Le portail a deux faces. La **vitrine publique** se consulte sans compte : page d'accueil, annuaire des communautés, agenda et pages d'événement, impact, Mémoire, à propos. L'**espace de gestion** (tableau de bord, conventions, comptes rendus internes, Notion, comptes, journal) n'est accessible qu'aux comptes autorisés ; un visiteur n'y voit ni bouton d'écriture, ni rubrique réservée.
 
 | Page publique | Route | Contenu |
 |---|---|---|
@@ -38,7 +38,7 @@ Les informations publiques d'une communauté (thématiques, site, adresse de con
 
 En bonus :
 
-- **Mémoire IA** (`Ctrl K` ou `⌘ K`, page `/recherche`) : questions en langage naturel sur les événements, espaces, communautés, conventions, comptes rendus et indicateurs d'impact, avec citations cliquables.
+- **Mémoire** (`Ctrl K` ou `⌘ K`, page `/recherche`) : questions en langage naturel sur les événements, espaces, communautés, conventions, comptes rendus et indicateurs d'impact, avec citations cliquables.
 - **Notion** (`/notion`, administration) : import et export de la base Événements, journal des synchronisations.
 - **Comptes et rôles** (`/comptes`) et **journal d'audit** (`/journal`), réservés à l'administration ; **mon compte** (`/compte`) ; **confidentialité** (`/confidentialite`).
 
@@ -58,7 +58,7 @@ npm run dev
 | `npm run build` / `npm start` | build et serveur de production |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | génération des types de routes puis `tsc --noEmit` |
-| `npm test` | tests Vitest : contrôle d'accès par rôle à travers les routes réelles (`tests/rbac.test.ts`), politique, comptes, sessions et journal d'audit (mémoire et Postgres embarqué), cloisonnement de l'assistant (`tests/ai-access.test.ts`), questions de référence de la Mémoire IA (contexte et réponses), import/export Notion contre un faux serveur Notion local (aucun doublon), lecture des fichiers, liste de présence, vitrine publique (`tests/vitrine.test.ts`), tâches, rythme mensuel et fil d'activité du tableau de bord (`tests/dashboard.test.ts`) ; persistance Postgres si `DATABASE_URL` est défini (espace de noms jetable, nettoyé à la fin) |
+| `npm test` | tests Vitest : contrôle d'accès par rôle à travers les routes réelles (`tests/rbac.test.ts`), politique, comptes, sessions et journal d'audit (mémoire et Postgres embarqué), cloisonnement de la Mémoire (`tests/ai-access.test.ts`), questions de référence de la Mémoire (contexte et réponses), import/export Notion contre un faux serveur Notion local (aucun doublon), lecture des fichiers, liste de présence, vitrine publique (`tests/vitrine.test.ts`), tâches, rythme mensuel et fil d'activité du tableau de bord (`tests/dashboard.test.ts`) ; persistance Postgres si `DATABASE_URL` est défini (espace de noms jetable, nettoyé à la fin) |
 | `npm run test:e2e` | Playwright à 1440 px et 375 px : toutes les pages sans erreur, sans débordement ni chaîne interdite, programme tech par défaut, refus des écritures et des lectures réservées sans session, connexion, création, 20 relectures et suppression d'une fiche, vues du visiteur, du responsable et de l'administration, activation d'un compte (`e2e/roles.spec.ts`), vitrine publique : accueil, filtres de l'annuaire, informations publiques d'une communauté, accord des intervenants, partage (`e2e/vitrine.spec.ts`), tableau de bord vivant de chaque rôle et saisie du référent d'une communauté (`e2e/gestion.spec.ts`). Le build doit exister (`npm run build`) ; le serveur d'essai utilise des fichiers temporaires et des comptes d'essai créés au démarrage (`e2e/global-setup.ts`), jamais la base de production |
 | `REPERES_LIVE_URL=https://… npm run test:ai-live` | questions de référence contre le modèle réel, via le site déployé, avec un plafond de latence |
 | `npm run verify:prod` | vérification du site en ligne sans rien modifier : pages, chaînes interdites, refus sans session (conventions, comptes, journal, Notion), indicateurs publics sans chiffre de convention, redirection `/documents`, questions de référence. `-- --persistence` ajoute une fiche d'essai créée, relue 20 fois puis supprimée, avec un compte administrateur déjà activé (`VERIFY_ADMIN_EMAIL`, `VERIFY_ADMIN_PASSWORD`, jamais affichés). Adresse : `REPERES_PROD_URL` |
@@ -140,7 +140,7 @@ Chaque personne a son propre compte. Les droits sont décidés à un seul endroi
 | Documents | documents marqués « public » | ceux de ses communautés, hors « confidentiel » ; dépôt de comptes rendus | tout, y compris « confidentiel » |
 | Tableau de bord (`/gestion`) | aucun accès | ses communautés | tout |
 | Indicateurs, export | totaux publics | ceux de ses communautés | tout |
-| Mémoire IA | données publiques | données de ses communautés | tout ; bilans |
+| Mémoire | données publiques | données de ses communautés | tout ; bilans |
 | Notion, comptes, journal d'audit | aucun accès | aucun accès | gestion |
 
 Un visiteur reçoit 401 (`AUTH_REQUIRED`) sur une ressource réservée, un compte hors périmètre 403 (`FORBIDDEN`).
@@ -155,7 +155,7 @@ Un visiteur reçoit 401 (`AUTH_REQUIRED`) sur une ressource réservée, un compt
 
 **Journal d'audit.** Connexions (réussies ou non), déconnexions, consultations de conventions et de documents confidentiels, créations, modifications, suppressions, refus d'accès, gestion des comptes, synchronisations Notion et transmissions à un modèle externe sont enregistrés : compte, rôle, action, type et identifiant de ressource, date, résultat. Le journal est en ajout seul : l'application n'expose aucune modification ni suppression, et la base les refuse par déclencheur. Seule l'administration le consulte (`/journal`, `GET /api/audit`).
 
-**Données confidentielles, IA et Notion.** L'assistant ne lit que ce que le rôle connecté peut lire. Les conventions, les documents confidentiels et les coordonnées des référents ne sont jamais joints à une requête vers un modèle externe : les questions qui les concernent sont traitées par le moteur intégré, sur le serveur. Le texte d'une convention n'est transmis à un modèle externe que si l'administrateur l'autorise explicitement et le justifie ; cette transmission est journalisée. La synchronisation Notion ne porte que sur les événements ; les conventions n'y sont jamais envoyées.
+**Données confidentielles, Mémoire et Notion.** La Mémoire ne lit que ce que le rôle connecté peut lire. Les conventions, les documents confidentiels et les coordonnées des référents ne sont jamais joints à une requête vers un modèle externe : les questions qui les concernent sont traitées par le moteur intégré, sur le serveur. Le texte d'une convention n'est transmis à un modèle externe que si l'administrateur l'autorise explicitement et le justifie ; cette transmission est journalisée. La synchronisation Notion ne porte que sur les événements ; les conventions n'y sont jamais envoyées.
 
 **Données personnelles.** Un compte ne contient qu'un nom, une adresse e-mail professionnelle, un rôle et les communautés attribuées. Les noms des participants importés ne sont visibles que de l'administration ; le public ne voit que les totaux.
 
@@ -233,7 +233,7 @@ Mesures du 17 décembre 2026 sur le build de production (`npm run build`, `npm s
 | Événements `/evenements` | 427 Ko | 494 Ko | 30 | 0,7 s | 2,4 s |
 | Page événement | 336 Ko | 346 Ko | 31 | 0,7 s | 1,9 s |
 | Impact `/impact` | 295 Ko | 338 Ko | 28 | 0,7 s | 1,7 s |
-| Mémoire IA `/recherche` | 274 Ko | 277 Ko | 28 | 0,7 s | 1,6 s |
+| Mémoire `/recherche` | 274 Ko | 277 Ko | 28 | 0,7 s | 1,6 s |
 | À propos `/a-propos` | 372 Ko | 378 Ko | 28 | 0,7 s | 2,0 s |
 | Connexion `/connexion` | 270 Ko | 275 Ko | 26 | 0,7 s | 1,6 s |
 | Tableau de bord `/gestion` (administration) | 359 Ko | 482 Ko | 37 | 0,8 s | 1,9 s |
