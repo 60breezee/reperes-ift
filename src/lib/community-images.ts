@@ -25,7 +25,7 @@ export const COMMUNITY_VISUALS: Record<string, CommunityVisual> = {
     height: 512,
     kind: "officiel",
     source: "https://www.lesprosdelatech.com/landing/laptop-girl.png",
-    credit: "Illustration du site officiel Les Pros de la Tech",
+    credit: "Visuel du site officiel Les Pros de la Tech",
   },
   "notion-togo": {
     src: "/images/communautes/notion-togo.webp",
@@ -33,7 +33,7 @@ export const COMMUNITY_VISUALS: Record<string, CommunityVisual> = {
     height: 410,
     kind: "officiel",
     source: "https://luma.com/e8dby31v",
-    credit: "Visuel « Notion Brief » publié par Notion Togo (recadrage de l'illustration)",
+    credit: "Visuel « Notion Brief » publié par Notion Togo",
   },
   "friends-of-figma-lome": {
     src: "/images/communautes/friends-of-figma-lome.webp",

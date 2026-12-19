@@ -43,7 +43,7 @@ function NavLinks({ pathname, id, compact }: { pathname: string; id: string; com
         key={item.href}
         href={item.href}
         aria-current={active ? "page" : undefined}
-        className={`relative flex shrink-0 items-center whitespace-nowrap text-[14px] font-medium text-[#475569] transition-colors hover:text-blue aria-[current=page]:font-semibold aria-[current=page]:text-blue ${compact ? "h-11 px-1" : "h-16 px-3"}`}
+        className={`relative flex shrink-0 items-center whitespace-nowrap font-medium text-[#475569] transition-colors hover:text-blue aria-[current=page]:font-semibold aria-[current=page]:text-blue ${compact ? "h-11 px-0 text-[13px] min-[360px]:text-[14px]" : "h-16 px-3 text-[14px]"}`}
       >
         {item.label}
         {active ? (
@@ -97,25 +97,26 @@ export function SiteHeader() {
   const account = Boolean(session.user);
   return (
     <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white">
-      <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-4 px-5 md:px-10 min-[1360px]:gap-7">
-        <Link href="/" className="flex shrink-0 items-center" aria-label={`${BRAND.name}, accueil`}>
-          <Image src={BRAND.logo.src} alt={BRAND.logo.alt} width={BRAND.logo.width} height={BRAND.logo.height} priority unoptimized className="h-8 w-auto" />
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-2 px-3 min-[360px]:gap-3 min-[360px]:px-5 md:gap-4 md:px-10 min-[1360px]:gap-7">
+        <Link href="/" className="flex min-w-0 shrink items-center" aria-label={`${BRAND.name}, accueil`}>
+          <Image src={BRAND.logo.src} alt={BRAND.logo.alt} width={BRAND.logo.width} height={BRAND.logo.height} priority unoptimized className="h-7 w-auto max-w-[118px] min-[360px]:h-8 min-[360px]:max-w-none" />
         </Link>
         <nav aria-label="Navigation principale" className={`ml-1.5 hidden h-16 items-center gap-0.5 ${account ? "min-[1360px]:flex" : "lg:flex"}`}>
           <NavLinks pathname={pathname} id="nav-desktop" />
         </nav>
-        <div className="ml-auto flex items-center gap-2.5">
+        <div className="ml-auto flex shrink-0 items-center gap-1.5 min-[360px]:gap-2.5">
           <MemorySearch />
           <NewEventCta />
           <AdminStatus />
         </div>
       </div>
-      <div className={`relative ${account ? "min-[1360px]:hidden" : "lg:hidden"}`}>
-        <nav aria-label="Navigation principale (mobile)" className="flex gap-5 overflow-x-auto border-t border-[#E2E8F0] px-5 pr-12 md:px-10">
+      <div className={account ? "min-[1360px]:hidden" : "lg:hidden"}>
+        <nav
+          aria-label="Navigation principale (mobile)"
+          className={`flex items-center border-t border-[#E2E8F0] px-3 min-[360px]:px-4 md:px-10 ${account ? "flex-wrap gap-x-3 gap-y-0 min-[360px]:gap-x-4" : "flex-nowrap justify-between gap-x-2"}`}
+        >
           <NavLinks pathname={pathname} id="nav-mobile" compact />
         </nav>
-        {/* Indice de défilement : les rubriques continuent à droite. */}
-        <span aria-hidden className="pointer-events-none absolute inset-y-px right-0 w-12 bg-gradient-to-l from-white to-transparent" />
       </div>
       <PendingBanner />
     </header>

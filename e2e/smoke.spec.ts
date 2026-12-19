@@ -16,6 +16,15 @@ test.describe("pages et boutons principaux", () => {
       await expectNoBannedText(page);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow, `débordement horizontal sur ${route}`).toBeLessThanOrEqual(1);
+      const clippedNav = await page.evaluate(() => {
+        const nav = document.querySelector('nav[aria-label="Navigation principale (mobile)"]');
+        if (!nav || getComputedStyle(nav).display === "none") return [];
+        return [...nav.querySelectorAll("a")].flatMap((link) => {
+          const box = link.getBoundingClientRect();
+          return box.left < -1 || box.right > window.innerWidth + 1 ? [link.textContent ?? ""] : [];
+        });
+      });
+      expect(clippedNav, `rubrique coupée sur ${route}`).toEqual([]);
     }
     expect(errors, errors.join("\n")).toEqual([]);
   });

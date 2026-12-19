@@ -213,4 +213,33 @@ test.describe("vitrine publique", () => {
     await expectNoBannedText(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
   });
+
+  test("l'agenda public n'affiche pas la consigne de gestion", async ({ page }) => {
+    await page.goto("/evenements");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByText("Programmation passée et à venir de l’Institut Français du Togo. Dates, lieux et communautés organisatrices.")).toBeVisible();
+    await expect(page.getByText(/ouvrez une fiche pour la mettre à jour/)).toHaveCount(0);
+    await expectNoBannedText(page);
+  });
+
+  test("les fiches communautés portent une légende sobre, sans le mot illustration", async ({ page }) => {
+    await page.goto("/communautes/les-pros-de-la-tech");
+    await expect(page.getByText("Visuel du site officiel Les Pros de la Tech")).toBeVisible();
+    await expectNoBannedText(page);
+
+    await page.goto("/communautes/notion-togo");
+    await expect(page.getByText("Visuel « Notion Brief » publié par Notion Togo")).toBeVisible();
+    await expectNoBannedText(page);
+  });
+
+  test("la page confidentialité cite le RGPD et la loi togolaise", async ({ page }) => {
+    await page.goto("/confidentialite");
+    await expect(page.getByRole("heading", { name: "Cadre applicable" })).toBeVisible();
+    await expect(page.getByText(/règlement général sur la protection des données \(RGPD\)/)).toBeVisible();
+    await expect(page.getByText(/loi togolaise n°\s*2019-014 du 29 octobre 2019/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Registre des conventions" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Journalisation" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Vos droits" })).toBeVisible();
+    await expectNoBannedText(page);
+  });
 });

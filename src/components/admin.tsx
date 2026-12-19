@@ -197,7 +197,7 @@ export function AdminGate({ children, scope, communityIds }: { children: ReactNo
 }
 
 const STATUS_CLASS =
-  "inline-flex h-[38px] items-center gap-1.5 whitespace-nowrap rounded-[2px] border border-[#E2E8F0] bg-white px-3 text-[13px] font-semibold text-[#334155] transition-colors hover:border-blue hover:text-blue";
+  "inline-flex h-[38px] items-center gap-1.5 whitespace-nowrap rounded-[2px] border border-[#E2E8F0] bg-white px-2 text-[12.5px] font-semibold text-[#334155] transition-colors hover:border-blue hover:text-blue min-[360px]:px-3 min-[360px]:text-[13px]";
 
 /** État de la session dans l'en-tête : accès à l'espace de gestion pour un visiteur, compte et déconnexion sinon. */
 export function AdminStatus() {
